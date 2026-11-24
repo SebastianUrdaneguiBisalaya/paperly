@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "pdf-parse": "2.4.5",
+    "@napi-rs/canvas": "1.2.0",
+    "pdfjs-dist": "6.5.438",
     "zod": "catalog:"
   },
   "devDependencies": {
