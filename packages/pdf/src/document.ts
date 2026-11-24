@@ -4,7 +4,7 @@
  * @module
  */
 
-import { PDFParse } from 'pdf-parse';
+import { getException, PDFParse } from 'pdf-parse';
 import type { z } from 'zod';
 import { failure, fromZodError, PdfError, success, toPdfError } from './errors';
 import {
@@ -173,7 +173,7 @@ export class PdfDocument {
 				await this.#parser.destroy();
 				return success(undefined);
 			} catch (cause) {
-				return failure(toPdfError(cause));
+				return failure(toPdfError(getException(cause)));
 			}
 		});
 	}
@@ -197,7 +197,7 @@ export class PdfDocument {
 			try {
 				return success(await task(this.#parser));
 			} catch (cause) {
-				return failure(toPdfError(cause));
+				return failure(toPdfError(getException(cause)));
 			}
 		});
 	}

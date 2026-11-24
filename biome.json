@@ -211,5 +211,6 @@
     "clientKind": "git",
     "enabled": true,
     "useIgnoreFile": true
-  }
+  },
+  "plugins": ["./biome/no-any-unknown-never.grit"]
 }

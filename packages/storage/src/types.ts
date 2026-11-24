@@ -210,13 +210,13 @@ export interface DeleteReport {
 /** A successful operation carrying its data. */
 export interface StorageSuccess<T> {
 	readonly data: T;
-	readonly error?: never;
+	readonly error?: undefined;
 	readonly ok: true;
 }
 
 /** A failed operation carrying a typed {@link StorageError}. */
 export interface StorageFailure {
-	readonly data?: never;
+	readonly data?: undefined;
 	readonly error: StorageError;
 	readonly ok: false;
 }

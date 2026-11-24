@@ -25,7 +25,7 @@ export type StorageErrorCode = 'validation_error' | 'invalid_configuration' | 'u
 /** Optional details attached to a {@link StorageError}. */
 export interface StorageErrorOptions {
 	/** The underlying error, if any. */
-	readonly cause?: unknown;
+	readonly cause?: Error;
 	/** Every validation problem found, one human-readable entry each. */
 	readonly issues?: readonly string[];
 	/** The HTTP status code returned by S3, if any. */
