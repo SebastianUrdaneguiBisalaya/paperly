@@ -43,17 +43,41 @@
         "typescript": "catalog:",
       },
     },
+    "packages/auth": {
+      "name": "@paperly/auth",
+    },
+    "packages/database": {
+      "name": "@paperly/database",
+    },
+    "packages/ocr": {
+      "name": "@paperly/ocr",
+    },
+    "packages/pdf": {
+      "name": "@paperly/pdf",
+    },
+    "packages/rag": {
+      "name": "@paperly/rag",
+    },
+    "packages/ui": {
+      "name": "@paperly/ui",
+    },
   },
   "trustedDependencies": [
     "sharp",
   ],
   "catalog": {
+    "@ai-sdk/groq": "4.0.86",
+    "@ai-sdk/openai": "4.0.122",
     "@tailwindcss/turbopack": "4.3.5",
     "@types/node": "26.6.6",
+    "@types/pg": "8.23.1",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "ai": "7.0.181",
     "babel-plugin-react-compiler": "1.0.0",
+    "better-auth": "1.7.27",
     "next": "16.4.6",
+    "pg": "8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "tailwindcss": "4.3.5",
@@ -253,6 +277,18 @@
     "@nodelib/fs.stat": ["@nodelib/fs.stat@2.0.5", "", {}, "sha512-RkhPPp2zrqDAQA/2jNhnztcPAlv64XdhIp7a7454A5ovI7Bukxgt7MX7udwAu3zg1DcpPU0rz3VV1SeaqvY4+A=="],
 
     "@nodelib/fs.walk": ["@nodelib/fs.walk@1.2.8", "", { "dependencies": { "@nodelib/fs.scandir": "2.1.5", "fastq": "^1.6.0" } }, "sha512-oGB+UxlgWcgQkgwo8GcEGwemoTFt3FIO9ababBmaGwXIoBKZ+GTy0pP185beGg7Llih/NSHSV2XAs1lnznocSg=="],
+
+    "@paperly/auth": ["@paperly/auth@workspace:packages/auth"],
+
+    "@paperly/database": ["@paperly/database@workspace:packages/database"],
+
+    "@paperly/ocr": ["@paperly/ocr@workspace:packages/ocr"],
+
+    "@paperly/pdf": ["@paperly/pdf@workspace:packages/pdf"],
+
+    "@paperly/rag": ["@paperly/rag@workspace:packages/rag"],
+
+    "@paperly/ui": ["@paperly/ui@workspace:packages/ui"],
 
     "@paperly/web": ["@paperly/web@workspace:apps/web"],
 
