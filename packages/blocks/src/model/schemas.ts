@@ -20,9 +20,15 @@ export const inlineSchema = z
 /** The inline content of a heading, paragraph, list item or table cell. */
 export const inlinesSchema = z.array(inlineSchema).readonly();
 
-/** Fields shared by every block: a stable `id` and the 1-based `page` it comes from. */
+/** Fields shared by every block. */
 const blockBaseShape = {
+	/** Stable identifier of the block within its document. */
 	id: z.string().min(1),
+	/**
+	 * The 1-based unit the block comes from: a page (PDF), a slide (PPTX) or a
+	 * section (DOCX, Markdown). Named `page` because the viewer and citations
+	 * show it as such.
+	 */
 	page: z.number().int().positive(),
 };
 
