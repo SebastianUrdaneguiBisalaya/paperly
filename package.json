@@ -28,12 +28,19 @@
       "ai": "7.0.181",
       "@ai-sdk/groq": "4.0.86",
       "@ai-sdk/openai": "4.0.122",
-      "resend": "6.39.0"
+      "resend": "6.39.0",
+      "drizzle-orm": "0.45.4",
+      "drizzle-kit": "0.31.11",
+      "auth": "1.7.27"
     }
   },
   "scripts": {
+    "auth:generate": "bun run --filter @paperly/auth auth:generate",
     "build": "bun run --filter '@paperly/*' build",
     "check": "biome check --write .",
+    "db:generate": "bun run --filter @paperly/database db:generate",
+    "db:migrate": "bun run --filter @paperly/database db:migrate",
+    "db:studio": "bun run --filter @paperly/database db:studio",
     "dev:web": "bun run --filter @paperly/web dev",
     "format": "biome format --write .",
     "lint": "biome check .",

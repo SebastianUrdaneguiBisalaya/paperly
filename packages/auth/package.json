@@ -5,5 +5,24 @@
   "author": {
     "name": "Sebastian Marat Urdanegui Bisalaya",
     "url": "https://sebastianurdanegui.com"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts"
+  },
+  "scripts": {
+    "auth:generate": "auth generate --config src/auth.ts --output ../database/src/schema/auth.ts --yes && biome format --write ../database/src/schema/auth.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@paperly/database": "workspace:*",
+    "@paperly/mailing": "workspace:*",
+    "better-auth": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "auth": "catalog:",
+    "typescript": "catalog:"
   }
 }
