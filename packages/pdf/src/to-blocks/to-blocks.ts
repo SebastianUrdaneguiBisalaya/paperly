@@ -5,7 +5,7 @@
  * @module
  */
 
-import type { Block, ExtractedAsset, Inline } from '@paperly/blocks';
+import type { Block, BoundingBox, ExtractedAsset, Inline } from '@paperly/blocks';
 import type { PDFPageProxy } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { pageImages } from '../images/page-images';
 import { toPng } from '../images/to-png';
@@ -55,6 +55,7 @@ interface Draft {
  * annotations, lists from bullets or numbering plus indentation, ruled tables
  * and figures, in column-aware reading order. Lines drawn under text are ignored.
  *
+ * Every block has a `bbox` (PDF points) to highlight it on the original page.
  * Block ids are `p{page}-b{index}`; figure assets are `p{page}-i{index}` and
  * `figure` blocks reference them through `assetKey`, with an empty description.
  *
@@ -97,10 +98,10 @@ export async function toBlocks(page: PDFPageProxy, { bodyFontSize, minImageSize 
 	for (const item of readingOrder(items)) {
 		if (item.kind === 'table') {
 			flush();
-			blocks.push({ id: id(), page: pageNumber, rows: item.rows.map(row => row.map(cell => (cell ? [{ text: cell }] : []))), type: 'table' });
+			blocks.push({ bbox: bboxOf([item]), id: id(), page: pageNumber, rows: item.rows.map(row => row.map(cell => (cell ? [{ text: cell }] : []))), type: 'table' });
 		} else if (item.kind === 'figure') {
 			flush();
-			blocks.push({ assetKey: item.assetId, description: '', id: id(), page: pageNumber, type: 'figure' });
+			blocks.push({ assetKey: item.assetId, bbox: bboxOf([item]), description: '', id: id(), page: pageNumber, type: 'figure' });
 		} else {
 			const next = place(draft, item, bodyFontSize);
 			if (next !== draft) flush();
@@ -158,8 +159,9 @@ function toBlock(draft: Draft, id: string, page: number): Block {
 		return text ? [{ ...first, text }, ...rest] : rest;
 	});
 	const content = toInlines(runs);
-	if (draft.type === 'heading') return { content, id, level: draft.level ?? 3, page, type: 'heading' };
-	return { content, id, page, type: draft.type };
+	const bbox = bboxOf(draft.lines);
+	if (draft.type === 'heading') return { bbox, content, id, level: draft.level ?? 3, page, type: 'heading' };
+	return { bbox, content, id, page, type: draft.type };
 }
 
 /** Joins lines with spaces (undoing end-of-line hyphenation) and merges runs with the same formatting. */
@@ -189,6 +191,17 @@ export function toInlines(lines: readonly (readonly LinkedRun[])[]): Inline[] {
 		});
 	});
 	return inlines.map(inline => ({ ...inline, text: inline.text.replace(/\s+/g, ' ') })).filter(inline => inline.text !== '');
+}
+
+/** The smallest box around `boxes`, rounded to hundredths of a point. */
+function bboxOf(boxes: readonly Box[]): BoundingBox {
+	const round = (value: number) => Math.round(value * 100) / 100;
+	return [
+		round(Math.min(...boxes.map(box => box.x1))),
+		round(Math.min(...boxes.map(box => box.bottom))),
+		round(Math.max(...boxes.map(box => box.x2))),
+		round(Math.max(...boxes.map(box => box.top))),
+	];
 }
 
 function contains([x1, y1, x2, y2]: readonly [number, number, number, number], x: number, y: number): boolean {

@@ -20,8 +20,19 @@ export const inlineSchema = z
 /** The inline content of a heading, paragraph, list item or table cell. */
 export const inlinesSchema = z.array(inlineSchema).readonly();
 
+/**
+ * Where a block is on its page: `[x1, y1, x2, y2]` in PDF points, origin at
+ * the bottom-left. Used to highlight citations on the original document.
+ */
+export const bboxSchema = z
+	.tuple([z.number(), z.number(), z.number(), z.number()])
+	.readonly()
+	.refine(([x1, y1, x2, y2]) => x1 <= x2 && y1 <= y2, { error: 'Expected [x1, y1, x2, y2] with x1 <= x2 and y1 <= y2.' });
+
 /** Fields shared by every block. */
 const blockBaseShape = {
+	/** Position on the page. Missing when it is unknown (e.g. blocks read by a vision model). */
+	bbox: bboxSchema.optional(),
 	/** Stable identifier of the block within its document. */
 	id: z.string().min(1),
 	/**

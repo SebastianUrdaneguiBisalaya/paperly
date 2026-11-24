@@ -177,6 +177,25 @@ describe('toBlocks', () => {
 	});
 });
 
+describe('toBlocks bounding boxes', () => {
+	test('every block gets a bbox that contains its content', async () => {
+		const [page] = await convert({
+			figure: { height: 100, width: 100, x: 72, y: 300 },
+			lines: [{ runs: [{ text: 'Title' }], size: 24, x: 72, y: 740 }, body(700, 'First line of the paragraph'), body(686, 'and its second line.', 72)],
+			table: [['a', 'b']],
+		});
+		const boxes = Object.fromEntries((page?.blocks ?? []).map(block => [block.type, block.bbox]));
+
+		expect(page?.blocks.every(block => block.bbox !== undefined)).toBe(true);
+		const [hx1, hy1, , hy2] = boxes.heading ?? [];
+		expect([hx1, (hy1 ?? 0) < 740, (hy2 ?? 0) > 740 + 12]).toEqual([72, true, true]);
+		const [px1, py1, px2, py2] = boxes.paragraph ?? [];
+		expect([px1, (py1 ?? 0) < 686, (py2 ?? 0) > 700, (px2 ?? 0) > 200]).toEqual([72, true, true, true]);
+		expect(boxes.table).toEqual([72, 576, 312, 600]);
+		expect(boxes.figure).toEqual([72, 300, 172, 400]);
+	});
+});
+
 describe('bodyFontSize', () => {
 	test('returns the most used size, preferring the smaller one on ties', () => {
 		expect(
