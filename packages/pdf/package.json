@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@napi-rs/canvas": "1.2.0",
+    "@paperly/blocks": "workspace:*",
     "pdfjs-dist": "6.5.438",
     "zod": "catalog:"
   },
