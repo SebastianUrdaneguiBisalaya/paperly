@@ -1,0 +1,9 @@
+{
+  "name": "@paperly/database",
+  "private": true,
+  "license": "UNLICENSED",
+  "author": {
+    "name": "Sebastian Marat Urdanegui Bisalaya",
+    "url": "https://sebastianurdanegui.com"
+  }
+}
