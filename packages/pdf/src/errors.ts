@@ -4,7 +4,7 @@
  * @module
  */
 
-import { AbortException, FormatError, InvalidPDFException, PasswordException, ResponseException, UnknownErrorException } from 'pdf-parse';
+import { AbortException, InvalidPDFException, PasswordException, PasswordResponses, RenderingCancelledException, ResponseException } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import type { z } from 'zod';
 import type { PdfFailure, PdfSuccess } from './types';
 
@@ -19,9 +19,20 @@ import type { PdfFailure, PdfSuccess } from './types';
  * - `network_error`: downloading the PDF from its URL failed.
  * - `aborted`: the operation was cancelled.
  * - `document_closed`: the document was used after `close()`.
+ * - `callback_error`: a callback passed to `eachPage`, `eachImage`, `eachRender` or `eachTable` threw.
  * - `unknown_error`: any other failure reported by pdf.js or the runtime.
  */
-export type PdfErrorCode = 'validation_error' | 'invalid_pdf' | 'malformed_pdf' | 'password_required' | 'incorrect_password' | 'network_error' | 'aborted' | 'document_closed' | 'unknown_error';
+export type PdfErrorCode =
+	| 'validation_error'
+	| 'invalid_pdf'
+	| 'malformed_pdf'
+	| 'password_required'
+	| 'incorrect_password'
+	| 'network_error'
+	| 'aborted'
+	| 'document_closed'
+	| 'callback_error'
+	| 'unknown_error';
 
 /** Optional details attached to a {@link PdfError}. */
 export interface PdfErrorOptions {
@@ -93,23 +104,21 @@ function describeIssues(issues: readonly z.core.$ZodIssue[], parentPath: readonl
 	});
 }
 
-/** pdf.js `PasswordResponses.INCORRECT_PASSWORD`. */
-const INCORRECT_PASSWORD = 2;
-
 /**
- * Converts an error thrown by `pdf-parse` or pdf.js into a {@link PdfError}.
- * Callers normalize the caught value first with `pdf-parse`'s `getException`.
+ * Converts an error thrown by pdf.js into a {@link PdfError}. pdf.js rebuilds
+ * worker errors as its exported exception classes; `FormatError` and
+ * `UnknownErrorException` are not exported, so they are matched by name.
  *
- * @param error - The normalized error.
+ * @param error - The caught error.
  */
 export function toPdfError(error: Error): PdfError {
 	const options = { cause: error };
 
 	if (error instanceof PdfError) return error;
 	if (error instanceof InvalidPDFException) return new PdfError('invalid_pdf', error.message || 'The data is not a valid PDF.', options);
-	if (error instanceof FormatError) return new PdfError('malformed_pdf', error.message || 'The PDF is malformed.', options);
+	if (error.name === 'FormatError') return new PdfError('malformed_pdf', error.message || 'The PDF is malformed.', options);
 	if (error instanceof PasswordException) {
-		return readNumber(error, 'code') === INCORRECT_PASSWORD
+		return readNumber(error, 'code') === PasswordResponses.INCORRECT_PASSWORD
 			? new PdfError('incorrect_password', 'The password is incorrect.', options)
 			: new PdfError('password_required', 'The PDF is encrypted and requires a password.', options);
 	}
@@ -117,8 +126,7 @@ export function toPdfError(error: Error): PdfError {
 		const status = readNumber(error, 'status');
 		return new PdfError('network_error', error.message || 'The PDF could not be downloaded.', { ...options, status });
 	}
-	if (error instanceof AbortException) return new PdfError('aborted', error.message || 'The operation was aborted.', options);
-	if (error instanceof UnknownErrorException) return new PdfError('unknown_error', error.message || 'pdf.js reported an unknown error.', options);
+	if (error instanceof AbortException || error instanceof RenderingCancelledException) return new PdfError('aborted', error.message || 'The operation was aborted.', options);
 	return new PdfError('unknown_error', error.message || 'Unexpected error while processing the PDF.', options);
 }
 

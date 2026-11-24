@@ -1,30 +1,32 @@
 /**
- * `@paperly/pdf`: a fully typed PDF extraction service backed by pdf-parse and validated with Zod.
+ * `@paperly/pdf`: a fully typed, memory-conscious PDF service on top of pdf.js,
+ * validated with Zod.
  *
- * Extracts text (optionally with Markdown hyperlinks), tables, embedded images,
- * page renders (for charts and vector graphics) and document information
- * (metadata, outline, permissions, links). The file is parsed once and shared
- * by every extraction. Every error is returned as a {@link PdfResult}; nothing is thrown.
+ * The document is loaded once. Pages are processed one at a time and delivered
+ * through awaited callbacks (`eachPage`, `eachImage`, `eachRender`), so results
+ * never pile up in memory. `analyzePages` tells digital pages from scanned ones.
+ * Every error is returned as a {@link PdfResult}; nothing is thrown.
  *
  * @example
  * ```ts
  * import { PdfDocument } from '@paperly/pdf';
  *
- * const result = await PdfDocument.extract(await Bun.file('report.pdf').bytes(), {
- * 	text: true,
- * 	tables: true,
- * 	images: { imageThreshold: 120 },
- * });
+ * const opened = await PdfDocument.open(bytes, { maxImageSize: 16_000_000 });
+ * if (!opened.ok) return console.error(opened.error.code, opened.error.issues);
  *
- * if (!result.ok) return console.error(result.error.code, result.error.issues);
- * result.data.text.text; // full text
- * result.data.tables.mergedTables; // string[][][]
- * result.data.images.pages; // PNG bytes per page
+ * const pdf = opened.data;
+ * try {
+ * 	const analysis = await pdf.analyzePages();
+ * 	await pdf.eachImage(({ pageNumber, index, png }) => save(pageNumber, index, png));
+ * } finally {
+ * 	await pdf.close();
+ * }
  * ```
  *
  * @packageDocumentation
  */
 
-export { PdfDocument } from './document';
+export { PdfDocument } from './document/document';
 export { PdfError, type PdfErrorCode, type PdfErrorOptions } from './errors';
+export { DEFAULT_MAX_IMAGE_SIZE, MAX_RENDER_SCALE, MAX_RENDER_WIDTH } from './schemas';
 export type * from './types';
