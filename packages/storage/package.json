@@ -1,0 +1,25 @@
+{
+  "name": "@paperly/storage",
+  "private": true,
+  "license": "UNLICENSED",
+  "author": {
+    "name": "Sebastian Marat Urdanegui Bisalaya",
+    "url": "https://sebastianurdanegui.com"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "3.1176.0",
+    "@aws-sdk/s3-presigned-post": "3.1176.0",
+    "@aws-sdk/s3-request-presigner": "3.1176.0",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}
