@@ -44,3 +44,4 @@ temp/
 
 # Claude Code (local settings only)
 .claude/settings.local.json
+.trigger
