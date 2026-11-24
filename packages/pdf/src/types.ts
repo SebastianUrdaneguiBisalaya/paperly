@@ -1,40 +1,14 @@
 /**
  * Public types of the `@paperly/pdf` package. Inputs are inferred from the Zod
- * schemas and outputs reuse `pdf-parse`'s own result types, so nothing drifts.
+ * schemas, so the types and the runtime validation never drift apart.
  *
  * @module
  */
 
-import type { DateNode, ImageResult, PageLinkResult, ScreenshotResult, TableResult, TextResult } from 'pdf-parse';
+import type { PDFPageProxy } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import type { z } from 'zod';
 import type { PdfError } from './errors';
-import type {
-	extractRequestSchema,
-	imageOptionsSchema,
-	infoOptionsSchema,
-	PdfOutlineItem,
-	pageSelectionSchema,
-	pdfSourceSchema,
-	screenshotOptionsSchema,
-	tableOptionsSchema,
-	textOptionsSchema,
-} from './schemas';
-
-export type {
-	DateNode,
-	EmbeddedImage,
-	ImageResult,
-	PageImages,
-	PageLinkResult,
-	PageTableResult,
-	PageTextResult,
-	Screenshot,
-	ScreenshotResult,
-	TableArray,
-	TableResult,
-	TextResult,
-} from 'pdf-parse';
-export type { PdfOutlineItem } from './schemas';
+import type { analyzeOptionsSchema, imageOptionsSchema, openOptionsSchema, pageOptionsSchema, pageSelectionSchema, pdfSourceSchema, renderOptionsSchema } from './schemas';
 
 /* -------------------------------------------------------------------------- */
 /*                                   Inputs                                   */
@@ -47,31 +21,31 @@ export type { PdfOutlineItem } from './schemas';
  * ```ts
  * const fromBytes: PdfSource = await Bun.file('report.pdf').bytes();
  * const encrypted: PdfSource = { data: bytes, password: 'secret' };
- * const remote: PdfSource = { url: 'https://example.com/report.pdf', httpHeaders: { Authorization: 'Bearer …' } };
+ * const remote: PdfSource = { url: presignedUrl };
  * ```
  */
 export type PdfSource = z.input<typeof pdfSourceSchema>;
 
+/** Options applied when the document is loaded. */
+export type OpenOptions = z.input<typeof openOptionsSchema>;
+
 /** Which pages to process: `[1, 3]`, `{ from: 2, to: 5 }`, `{ first: 3 }` or `{ last: 3 }`. */
 export type PageSelection = z.input<typeof pageSelectionSchema>;
 
-/** Options for `PdfDocument.text`. */
-export type TextOptions = z.input<typeof textOptionsSchema>;
+/** Options for `PdfDocument.eachPage`. */
+export type PageOptions = z.input<typeof pageOptionsSchema>;
 
-/** Options for `PdfDocument.tables`. */
-export type TableOptions = z.input<typeof tableOptionsSchema>;
-
-/** Options for `PdfDocument.images`. */
+/** Options for `PdfDocument.eachImage`. */
 export type ImageOptions = z.input<typeof imageOptionsSchema>;
 
-/** Options for `PdfDocument.screenshots`. */
-export type ScreenshotOptions = z.input<typeof screenshotOptionsSchema>;
+/** Options for `PdfDocument.eachRender`. */
+export type RenderOptions = z.input<typeof renderOptionsSchema>;
 
-/** Options for `PdfDocument.info`. */
-export type InfoOptions = z.input<typeof infoOptionsSchema>;
+/** Options for `PdfDocument.analyzePages`. */
+export type AnalyzeOptions = z.input<typeof analyzeOptionsSchema>;
 
-/** What `PdfDocument.extract` should return. */
-export type ExtractRequest = z.input<typeof extractRequestSchema>;
+/** A callback awaited once per item before the next one is produced. */
+export type Visitor<T> = (item: T) => void | Promise<void>;
 
 /* -------------------------------------------------------------------------- */
 /*                                   Outputs                                  */
@@ -80,53 +54,72 @@ export type ExtractRequest = z.input<typeof extractRequestSchema>;
 /** Document-level information. Fields missing from the PDF are `null`. */
 export interface PdfInfo {
 	readonly author: string | null;
+	readonly creationDate: Date | null;
 	readonly creator: string | null;
-	/** Creation and modification dates from the Info dictionary and XMP metadata. */
-	readonly dates: DateNode;
-	/** Stable identifiers of the file, useful for caching and de-duplication. */
-	readonly fingerprints: readonly string[];
-	readonly hasAcroForm: boolean;
-	readonly hasSignatures: boolean;
-	readonly hasXfa: boolean;
-	readonly isLinearized: boolean;
+	/** A stable identifier of the file, useful for caching and de-duplication. */
+	readonly fingerprint: string;
 	readonly keywords: string | null;
 	readonly language: string | null;
-	/** The bookmarks tree. Empty when the PDF has none. */
-	readonly outline: readonly PdfOutlineItem[];
+	readonly modificationDate: Date | null;
 	/** Total number of pages. */
 	readonly pageCount: number;
-	/** Per-page links, labels and sizes. Only filled when `parsePageInfo` is `true`. */
-	readonly pages: readonly PageLinkResult[];
 	/** The PDF version, e.g. `'1.7'`. */
 	readonly pdfVersion: string | null;
-	/** Permission flags, or `null` when the PDF is unrestricted. */
-	readonly permissions: readonly number[] | null;
 	readonly producer: string | null;
 	readonly subject: string | null;
 	readonly title: string | null;
-	/** The raw XMP metadata packet, when present. */
-	readonly xmp: string | null;
 }
-
-/** The output of each extractor. */
-export interface ExtractorOutputs {
-	readonly images: ImageResult;
-	readonly info: PdfInfo;
-	readonly screenshots: ScreenshotResult;
-	readonly tables: TableResult;
-	readonly text: TextResult;
-}
-
-/** The name of an extractor. */
-export type ExtractorName = keyof ExtractorOutputs;
 
 /**
- * The output of `PdfDocument.extract`: exactly the extractors that were
- * requested. Extractors passed as a possibly-`undefined` value are optional.
+ * A loaded page. `page` is only valid during the callback: its resources are
+ * released as soon as the callback settles.
  */
-export type Extraction<R extends ExtractRequest> = {
-	readonly [K in Extract<keyof R, ExtractorName>]: undefined extends R[K] ? ExtractorOutputs[K] | undefined : ExtractorOutputs[K];
-};
+export interface PdfPage {
+	/** Height in points. */
+	readonly height: number;
+	/** The pdf.js page, for text content and operator lists. */
+	readonly page: PDFPageProxy;
+	/** 1-based page number. */
+	readonly pageNumber: number;
+	/** Width in points. */
+	readonly width: number;
+}
+
+/** A PNG image: an embedded image or a page render. */
+export interface PdfPng {
+	/** Height in pixels. */
+	readonly height: number;
+	/** 1-based page number. */
+	readonly pageNumber: number;
+	/** The PNG bytes. */
+	readonly png: Uint8Array;
+	/** Width in pixels. */
+	readonly width: number;
+}
+
+/** An embedded raster image, converted to PNG. */
+export interface PdfImage extends PdfPng {
+	/** 0-based position of the image on its page. */
+	readonly index: number;
+}
+
+/** Why a page was classified as it was. */
+export type PageReason = 'text' | 'no_text' | 'full_page_image' | 'unreadable_text';
+
+/** The classification of one page. */
+export interface PageAnalysis {
+	/** Largest fraction of the page area covered by a single image, from `0` to `1`. */
+	readonly imageCoverage: number;
+	/** Fraction of non-whitespace characters that are invalid (replacement, private-use or control). */
+	readonly invalidCharRatio: number;
+	/** `digital`: extract text with pdf.js. `scanned`: read the page with a vision model. */
+	readonly kind: 'digital' | 'scanned';
+	/** 1-based page number. */
+	readonly pageNumber: number;
+	readonly reason: PageReason;
+	/** Number of non-whitespace characters in the text layer. */
+	readonly textLength: number;
+}
 
 /* -------------------------------------------------------------------------- */
 /*                                   Results                                  */
