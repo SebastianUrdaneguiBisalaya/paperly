@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono, Outfit, Space_Grotesk } from 'next/font/google';
 import './globals.css';
+import { Toaster } from '@paperly/ui/components/toast';
+import { TooltipProvider } from '@paperly/ui/components/tooltip';
+import { cn } from '@paperly/ui/lib/utils';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
-import { Toaster } from '@/components/ui/toast';
-import { TooltipProvider } from '@/components/ui/tooltip';
-import { cn } from '@/lib/utils';
 
 const outfitHeading = Outfit({ subsets: ['latin'], variable: '--font-heading' });
 

@@ -27,7 +27,7 @@
       "!**/generated",
       "!**/.agents",
       "!**/.claude",
-      "!apps/web/src/components/ui",
+      "!packages/ui/src/components",
       "!apps/web/ui.json"
     ]
   },

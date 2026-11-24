@@ -1,7 +1,7 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-	/* config options here */
+	transpilePackages: ['@paperly/ui'],
 	cacheComponents: true,
 	partialPrefetching: true,
 	reactCompiler: true,
