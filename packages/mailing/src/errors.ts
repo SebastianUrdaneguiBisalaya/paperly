@@ -26,7 +26,7 @@ export type MailingErrorCode = 'validation_error' | 'invalid_configuration' | 'u
 /** Optional details attached to a {@link MailingError}. */
 export interface MailingErrorOptions {
 	/** The underlying error, if any. */
-	readonly cause?: unknown;
+	readonly cause?: Error;
 	/** Every validation problem found, one human-readable entry each. */
 	readonly issues?: readonly string[];
 	/** The name of the provider that produced the error. */

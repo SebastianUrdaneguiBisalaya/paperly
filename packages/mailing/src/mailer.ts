@@ -95,8 +95,8 @@ export class Mailer {
 
 		try {
 			return success(new Mailer(new Resend(parsed.data.apiKey), parsed.data.defaults ?? {}));
-		} catch (cause) {
-			return failure(unexpectedError('invalid_configuration', cause));
+		} catch (thrown) {
+			return failure(unexpectedError('invalid_configuration', thrown instanceof Error ? thrown : new Error('Unexpected mailing failure.', { cause: thrown })));
 		}
 	}
 
@@ -251,14 +251,13 @@ export class Mailer {
 async function request<T>(operation: () => Promise<MailingResult<T>>): Promise<MailingResult<T>> {
 	try {
 		return await operation();
-	} catch (cause) {
-		return failure(unexpectedError('transport_error', cause));
+	} catch (thrown) {
+		return failure(unexpectedError('transport_error', thrown instanceof Error ? thrown : new Error('Unexpected mailing failure.', { cause: thrown })));
 	}
 }
 
-function unexpectedError(code: MailingErrorCode, cause: unknown): MailingError {
-	const message = cause instanceof Error ? cause.message : 'Unexpected mailing failure.';
-	return new MailingError(code, message, { cause, provider: PROVIDER });
+function unexpectedError(code: MailingErrorCode, cause: Error): MailingError {
+	return new MailingError(code, cause.message || 'Unexpected mailing failure.', { cause, provider: PROVIDER });
 }
 
 function resendError(error: ResendError): MailingError {

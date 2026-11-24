@@ -110,8 +110,8 @@ export class Storage {
 		try {
 			const { credentials, region } = parsed.data;
 			return success(new Storage(new S3Client({ region, ...(credentials ? { credentials } : {}) }), parsed.data));
-		} catch (cause) {
-			return failure(unexpectedError('invalid_configuration', cause));
+		} catch (thrown) {
+			return failure(unexpectedError('invalid_configuration', thrown instanceof Error ? thrown : new Error('Unexpected storage failure.', { cause: thrown })));
 		}
 	}
 
@@ -486,22 +486,19 @@ export class Storage {
 async function attempt<T>(operation: () => Promise<T>): Promise<StorageResult<T>> {
 	try {
 		return success(await operation());
-	} catch (cause) {
-		return failure(awsError(cause));
+	} catch (thrown) {
+		return failure(awsError(thrown instanceof Error ? thrown : new Error('Unexpected storage failure.', { cause: thrown })));
 	}
 }
 
-function awsError(cause: unknown): StorageError {
-	if (cause instanceof Error) {
-		const statusCode = (cause as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode ?? null;
-		const code = S3_ERROR_CODES[cause.name] ?? (statusCode === 404 ? 'not_found' : statusCode === 403 ? 'unauthorized' : 'transport_error');
-		return new StorageError(code, cause.message || cause.name, { cause, statusCode });
-	}
-	return unexpectedError('transport_error', cause);
+function awsError(cause: Error): StorageError {
+	const statusCode = (cause as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode ?? null;
+	const code = S3_ERROR_CODES[cause.name] ?? (statusCode === 404 ? 'not_found' : statusCode === 403 ? 'unauthorized' : 'transport_error');
+	return new StorageError(code, cause.message || cause.name, { cause, statusCode });
 }
 
-function unexpectedError(code: StorageErrorCode, cause: unknown): StorageError {
-	return new StorageError(code, cause instanceof Error ? cause.message : 'Unexpected storage failure.', { cause });
+function unexpectedError(code: StorageErrorCode, cause: Error): StorageError {
+	return new StorageError(code, cause.message || 'Unexpected storage failure.', { cause });
 }
 
 /** `<visibility>/<prefix>/<uuid>.<ext>`. */

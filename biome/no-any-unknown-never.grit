@@ -1,0 +1,7 @@
+language js
+
+or {
+	TsAnyType(),
+	TsUnknownType(),
+	TsNeverType()
+} as $type where { register_diagnostic(span=$type, message="Do not write `any`, `unknown` or `never`. Use a concrete type, a Zod-inferred type or a narrowed union instead.", severity="error") }

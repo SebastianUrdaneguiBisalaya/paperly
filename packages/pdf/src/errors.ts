@@ -4,7 +4,7 @@
  * @module
  */
 
-import { AbortException, FormatError, getException, InvalidPDFException, PasswordException, ResponseException, UnknownErrorException } from 'pdf-parse';
+import { AbortException, FormatError, InvalidPDFException, PasswordException, ResponseException, UnknownErrorException } from 'pdf-parse';
 import type { z } from 'zod';
 import type { PdfFailure, PdfSuccess } from './types';
 
@@ -97,25 +97,24 @@ function describeIssues(issues: readonly z.core.$ZodIssue[], parentPath: readonl
 const INCORRECT_PASSWORD = 2;
 
 /**
- * Converts anything thrown by `pdf-parse` or pdf.js into a {@link PdfError}.
- * Normalization is delegated to `pdf-parse`'s own `getException`.
+ * Converts an error thrown by `pdf-parse` or pdf.js into a {@link PdfError}.
+ * Callers normalize the caught value first with `pdf-parse`'s `getException`.
  *
- * @param thrown - The caught value.
+ * @param error - The normalized error.
  */
-export function toPdfError(thrown: unknown): PdfError {
-	const error = getException(thrown);
+export function toPdfError(error: Error): PdfError {
 	const options = { cause: error };
 
 	if (error instanceof PdfError) return error;
 	if (error instanceof InvalidPDFException) return new PdfError('invalid_pdf', error.message || 'The data is not a valid PDF.', options);
 	if (error instanceof FormatError) return new PdfError('malformed_pdf', error.message || 'The PDF is malformed.', options);
 	if (error instanceof PasswordException) {
-		return readNumber(error.cause, 'code') === INCORRECT_PASSWORD
+		return readNumber(error, 'code') === INCORRECT_PASSWORD
 			? new PdfError('incorrect_password', 'The password is incorrect.', options)
 			: new PdfError('password_required', 'The PDF is encrypted and requires a password.', options);
 	}
 	if (error instanceof ResponseException) {
-		const status = readNumber(error, 'status') ?? readNumber(error.cause, 'status');
+		const status = readNumber(error, 'status');
 		return new PdfError('network_error', error.message || 'The PDF could not be downloaded.', { ...options, status });
 	}
 	if (error instanceof AbortException) return new PdfError('aborted', error.message || 'The operation was aborted.', options);
@@ -123,9 +122,12 @@ export function toPdfError(thrown: unknown): PdfError {
 	return new PdfError('unknown_error', error.message || 'Unexpected error while processing the PDF.', options);
 }
 
-/** Reads a numeric property from an error-like value without trusting its type. */
-function readNumber(value: unknown, key: 'code' | 'status'): number | null {
-	if (typeof value !== 'object' || value === null) return null;
-	const field = key === 'code' ? ('code' in value ? value.code : null) : 'status' in value ? value.status : null;
-	return typeof field === 'number' ? field : null;
+/** Reads a numeric property from an error or its `cause`, without trusting their types. */
+function readNumber(error: Error, key: 'code' | 'status'): number | null {
+	for (const value of [error, error.cause]) {
+		if (typeof value !== 'object' || value === null || !(key in value)) continue;
+		const field = Reflect.get(value, key);
+		if (typeof field === 'number') return field;
+	}
+	return null;
 }
