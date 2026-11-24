@@ -28,5 +28,8 @@
 
 export { PdfDocument } from './document/document';
 export { PdfError, type PdfErrorCode, type PdfErrorOptions } from './errors';
+export { pdfExtractor, VISION_RENDER_WIDTH } from './extractor/pdf-extractor';
 export { DEFAULT_MAX_IMAGE_SIZE, MAX_RENDER_SCALE, MAX_RENDER_WIDTH } from './schemas';
+export { bodyFontSize, countFontSizes, type FontSizeHistogram } from './to-blocks/font-size';
+export { type PageBlocks, type ToBlocksOptions, toBlocks } from './to-blocks/to-blocks';
 export type * from './types';

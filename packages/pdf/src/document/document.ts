@@ -24,6 +24,9 @@ const assetPath = (folder: string) => new URL(`${folder}/`, PDFJS_ROOT).pathname
 const LOAD_DEFAULTS = {
 	cMapPacked: true,
 	cMapUrl: assetPath('cmaps'),
+	// Exposes font names (e.g. `Helvetica-Bold`) to detect bold and italic text.
+	// Glyph outlines of rendered pages stay cached per font, bounded by the distinct glyphs used.
+	fontExtraProperties: true,
 	iccUrl: assetPath('iccs'),
 	// Never evaluate code embedded in the PDF.
 	isEvalSupported: false,
@@ -153,7 +156,7 @@ export class PdfDocument {
 		return this.#run(() =>
 			this.#visitPages(pages, async page => {
 				let index = 0;
-				for await (const image of pageImages(page)) {
+				for await (const { image } of pageImages(page)) {
 					if (image.width < minSize || image.height < minSize) continue;
 					const png = await toPng(image);
 					if (png) await invoke(callback, { height: image.height, index: index++, pageNumber: page.pageNumber, png, width: image.width });
