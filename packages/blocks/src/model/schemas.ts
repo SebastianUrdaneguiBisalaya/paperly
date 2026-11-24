@@ -1,0 +1,80 @@
+/**
+ * Zod schemas of the document block model. Types are inferred from them in
+ * `./types`, so validation and typing never drift apart.
+ *
+ * @module
+ */
+
+import { z } from 'zod';
+
+/** A run of text sharing the same formatting, optionally linked. */
+export const inlineSchema = z
+	.object({
+		text: z.string(),
+		bold: z.boolean().optional(),
+		italic: z.boolean().optional(),
+		href: z.url().optional(),
+	})
+	.readonly();
+
+/** The inline content of a heading, paragraph, list item or table cell. */
+export const inlinesSchema = z.array(inlineSchema).readonly();
+
+/** Fields shared by every block: a stable `id` and the 1-based `page` it comes from. */
+const blockBaseShape = {
+	id: z.string().min(1),
+	page: z.number().int().positive(),
+};
+
+/** A section heading, level 1 to 3. */
+export const headingBlockSchema = z
+	.object({
+		...blockBaseShape,
+		type: z.literal('heading'),
+		level: z.literal([1, 2, 3]),
+		content: inlinesSchema,
+	})
+	.readonly();
+
+/** A paragraph of text. */
+export const paragraphBlockSchema = z
+	.object({
+		...blockBaseShape,
+		type: z.literal('paragraph'),
+		content: inlinesSchema,
+	})
+	.readonly();
+
+/** One item of a list. */
+export const listItemBlockSchema = z
+	.object({
+		...blockBaseShape,
+		type: z.literal('list_item'),
+		content: inlinesSchema,
+	})
+	.readonly();
+
+/** A table: rows of cells, each cell holding inline content. The first row is the header. */
+export const tableBlockSchema = z
+	.object({
+		...blockBaseShape,
+		type: z.literal('table'),
+		rows: z.array(z.array(inlinesSchema).readonly()).readonly(),
+	})
+	.readonly();
+
+/** An image or chart, stored as an asset and described by an LLM. */
+export const figureBlockSchema = z
+	.object({
+		...blockBaseShape,
+		type: z.literal('figure'),
+		assetKey: z.string().min(1),
+		description: z.string(),
+	})
+	.readonly();
+
+/** Any block of a document. */
+export const blockSchema = z.discriminatedUnion('type', [headingBlockSchema, paragraphBlockSchema, listItemBlockSchema, tableBlockSchema, figureBlockSchema]);
+
+/** The blocks of a document or page, in reading order. */
+export const blocksSchema = z.array(blockSchema).readonly();
