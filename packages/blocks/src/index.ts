@@ -35,6 +35,7 @@ export type {
 } from './extraction/types';
 export { toMarkdown } from './markdown/to-markdown';
 export {
+	bboxSchema,
 	blockSchema,
 	blocksSchema,
 	figureBlockSchema,
@@ -45,4 +46,4 @@ export {
 	paragraphBlockSchema,
 	tableBlockSchema,
 } from './model/schemas';
-export type { Block, BlockType, FigureBlock, HeadingBlock, Inline, ListItemBlock, ParagraphBlock, TableBlock } from './model/types';
+export type { Block, BlockType, BoundingBox, FigureBlock, HeadingBlock, Inline, ListItemBlock, ParagraphBlock, TableBlock } from './model/types';

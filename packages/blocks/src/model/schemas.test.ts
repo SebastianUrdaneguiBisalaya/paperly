@@ -33,4 +33,12 @@ describe('blockSchema', () => {
 	test('rejects a figure without an asset key', () => {
 		expect(blockSchema.safeParse({ id: 'b1', page: 1, type: 'figure', assetKey: '', description: 'x' }).success).toBe(false);
 	});
+
+	test('accepts an optional bbox and rejects an inverted one', () => {
+		const block = { id: 'b1', page: 1, type: 'paragraph', content: [] };
+		expect(blockSchema.safeParse(block).success).toBe(true);
+		expect(blockSchema.safeParse({ ...block, bbox: [72, 700, 300, 712] }).success).toBe(true);
+		expect(blockSchema.safeParse({ ...block, bbox: [300, 700, 72, 712] }).success).toBe(false);
+		expect(blockSchema.safeParse({ ...block, bbox: [72, 712, 300, 700] }).success).toBe(false);
+	});
 });

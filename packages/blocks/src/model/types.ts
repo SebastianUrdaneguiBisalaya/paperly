@@ -5,7 +5,10 @@
  */
 
 import type { z } from 'zod';
-import type { blockSchema, figureBlockSchema, headingBlockSchema, inlineSchema, listItemBlockSchema, paragraphBlockSchema, tableBlockSchema } from './schemas';
+import type { bboxSchema, blockSchema, figureBlockSchema, headingBlockSchema, inlineSchema, listItemBlockSchema, paragraphBlockSchema, tableBlockSchema } from './schemas';
+
+/** Where a block is on its page: `[x1, y1, x2, y2]` in PDF points, origin at the bottom-left. */
+export type BoundingBox = z.output<typeof bboxSchema>;
 
 /** A run of text sharing the same formatting, optionally linked. */
 export type Inline = z.output<typeof inlineSchema>;
