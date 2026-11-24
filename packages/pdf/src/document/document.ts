@@ -12,7 +12,8 @@ import { pageImages } from '../images/page-images';
 import { toPng } from '../images/to-png';
 import { renderPage } from '../render/render-page';
 import { analyzeOptionsSchema, imageOptionsSchema, infoDictionarySchema, openOptionsSchema, pageOptionsSchema, type pageSelectionSchema, pdfSourceSchema, renderOptionsSchema } from '../schemas';
-import type { AnalyzeOptions, ImageOptions, OpenOptions, PageAnalysis, PageOptions, PdfImage, PdfInfo, PdfPage, PdfPng, PdfResult, PdfSource, RenderOptions, Visitor } from '../types';
+import { detectTables } from '../tables/detect-tables';
+import type { AnalyzeOptions, ImageOptions, OpenOptions, PageAnalysis, PageOptions, PdfImage, PdfInfo, PdfPage, PdfPng, PdfResult, PdfSource, PdfTable, RenderOptions, Visitor } from '../types';
 import { pageNumbers } from './page-numbers';
 
 /** Folder of the installed `pdfjs-dist`, for its fonts, CMaps, color profiles and WASM decoders. */
@@ -178,6 +179,27 @@ export class PdfDocument {
 			this.#visitPages(pages, async page => {
 				const rendered = await renderPage(page, size);
 				await invoke(callback, { ...rendered, pageNumber: page.pageNumber });
+			})
+		);
+	}
+
+	/**
+	 * Calls `callback` with each table drawn with ruling lines, page by page,
+	 * with its cells filled from the text layer. Borderless tables are not
+	 * detected. Meant for `digital` pages.
+	 *
+	 * @example
+	 * ```ts
+	 * await pdf.eachTable(({ pageNumber, rows }) => tables.push({ pageNumber, rows }), { pages: digitalPages });
+	 * ```
+	 */
+	eachTable(callback: Visitor<PdfTable>, options: PageOptions = {}): Promise<PdfResult<void>> {
+		const parsed = pageOptionsSchema.safeParse(options);
+		if (!parsed.success) return Promise.resolve(failure(fromZodError('Invalid options.', parsed.error)));
+		return this.#run(() =>
+			this.#visitPages(parsed.data.pages, async page => {
+				const tables = await detectTables(page);
+				for (const [index, table] of tables.entries()) await invoke(callback, { ...table, index, pageNumber: page.pageNumber });
 			})
 		);
 	}

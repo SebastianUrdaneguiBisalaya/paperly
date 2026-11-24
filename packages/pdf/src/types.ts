@@ -103,6 +103,18 @@ export interface PdfImage extends PdfPng {
 	readonly index: number;
 }
 
+/** A table drawn with ruling lines. */
+export interface PdfTable {
+	/** Bounding box in PDF points, origin at the bottom-left: `[x1, y1, x2, y2]`. */
+	readonly bbox: readonly [number, number, number, number];
+	/** 0-based position of the table on its page, top to bottom. */
+	readonly index: number;
+	/** 1-based page number. */
+	readonly pageNumber: number;
+	/** Cell texts, top row first. A spanning cell keeps its text in the cell where it starts; the others are empty. */
+	readonly rows: readonly (readonly string[])[];
+}
+
 /** Why a page was classified as it was. */
 export type PageReason = 'text' | 'no_text' | 'full_page_image' | 'unreadable_text';
 

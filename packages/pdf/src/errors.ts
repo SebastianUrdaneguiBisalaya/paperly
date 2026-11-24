@@ -19,7 +19,7 @@ import type { PdfFailure, PdfSuccess } from './types';
  * - `network_error`: downloading the PDF from its URL failed.
  * - `aborted`: the operation was cancelled.
  * - `document_closed`: the document was used after `close()`.
- * - `callback_error`: a callback passed to `eachPage`, `eachImage` or `eachRender` threw.
+ * - `callback_error`: a callback passed to `eachPage`, `eachImage`, `eachRender` or `eachTable` threw.
  * - `unknown_error`: any other failure reported by pdf.js or the runtime.
  */
 export type PdfErrorCode =
