@@ -52,6 +52,15 @@
         "typescript": "catalog:",
       },
     },
+    "packages/blocks": {
+      "name": "@paperly/blocks",
+      "dependencies": {
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
     "packages/database": {
       "name": "@paperly/database",
       "dependencies": {
@@ -564,6 +573,8 @@
     "@opentelemetry/semantic-conventions": ["@opentelemetry/semantic-conventions@1.41.1", "", {}, "sha512-/UhIkaZgPutTFmQ7RnIJGgDXZmtEJ7Dvi86xNTFWcnRxVRNk/aotsqDJYeEvDP+FSMB2SdW+pQzNMcWP0rwuNA=="],
 
     "@paperly/auth": ["@paperly/auth@workspace:packages/auth"],
+
+    "@paperly/blocks": ["@paperly/blocks@workspace:packages/blocks"],
 
     "@paperly/database": ["@paperly/database@workspace:packages/database"],
 
