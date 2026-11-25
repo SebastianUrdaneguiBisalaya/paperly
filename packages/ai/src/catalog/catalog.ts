@@ -1,118 +1,76 @@
 /**
- * The model catalog: every model Paperly can call, what it may be used for and
- * what it costs. Prices are USD per 1M tokens, Standard tier. Changing a price
- * here changes the cost of every later call; past usage keeps the cost
- * computed at call time.
- *
- * Sources (2026-11-24): OpenAI https://developers.openai.com/api/docs/pricing,
- * Groq https://groq.com/blog/gpt-oss-improvements-prompt-caching-and-lower-pricing.
+ * Catalog types and fixed choices. The models and their price history live in
+ * PostgreSQL (`ai_models`, `model_prices`); this module only maps those rows.
+ * Type-only imports from the database, so it loads without a connection.
  *
  * @module
  */
 
-/** What a model may be used for. */
-export const CAPABILITIES = ['chat', 'vision', 'embedding', 'structured_output'] as const;
+import type { aiCapability, aiModels, aiProvider, modelPrices } from '@paperly/database/schema';
 
-/** What a model may be used for: `structured_output` is report generation. */
-export type Capability = (typeof CAPABILITIES)[number];
+/** What a model may be used for; `structured_output` is report generation. */
+export type Capability = (typeof aiCapability.enumValues)[number];
 
 /** The two providers Paperly uses. */
-export type Provider = 'groq' | 'openai';
+export type Provider = (typeof aiProvider.enumValues)[number];
 
-/** Prices in USD per 1M tokens. */
+/** Capabilities a caller can pick a model for; embeddings are fixed. */
+export type SelectableCapability = Exclude<Capability, 'embedding'>;
+
+/** Prices in USD per 1M tokens (equal to micro-USD per token). */
 export interface TokenPrices {
 	readonly cachedInput: number;
 	readonly input: number;
 	readonly output: number;
 }
 
-/** One model of the catalog. */
+/** An active model with the price in effect when it was loaded. */
 export interface CatalogModel {
-	/** What it may be used for. */
 	readonly capabilities: readonly Capability[];
 	/** The provider's model id. */
 	readonly id: string;
 	/** Prices that replace {@link CatalogModel.prices} when a call's input exceeds `thresholdTokens`. */
 	readonly longContext: { readonly prices: TokenPrices; readonly thresholdTokens: number } | null;
+	/** Since when this price applies. */
+	readonly priceEffectiveFrom: Date;
+	/** The `model_prices` row in effect; store it with the usage. */
+	readonly priceId: string;
 	/** Prices of a normal call. */
 	readonly prices: TokenPrices;
 	readonly provider: Provider;
 }
 
-/** OpenAI bills prompts over 272K input tokens at the long-context rate. */
-const OPENAI_LONG_CONTEXT_TOKENS = 272_000;
-
-/** Every model Paperly can call. */
-export const MODEL_CATALOG = [
-	{
-		capabilities: ['chat'],
-		id: 'openai/gpt-oss-20b',
-		longContext: null,
-		prices: { cachedInput: 0.0375, input: 0.075, output: 0.3 },
-		provider: 'groq',
-	},
-	{
-		capabilities: ['chat'],
-		id: 'openai/gpt-oss-120b',
-		longContext: null,
-		prices: { cachedInput: 0.075, input: 0.15, output: 0.6 },
-		provider: 'groq',
-	},
-	{
-		capabilities: ['chat', 'vision', 'structured_output'],
-		id: 'gpt-6-luna',
-		longContext: { prices: { cachedInput: 0.02, input: 0.2, output: 0.75 }, thresholdTokens: OPENAI_LONG_CONTEXT_TOKENS },
-		prices: { cachedInput: 0.01, input: 0.1, output: 0.5 },
-		provider: 'openai',
-	},
-	{
-		capabilities: ['chat', 'vision'],
-		id: 'gpt-6.1-terra',
-		longContext: { prices: { cachedInput: 0.1, input: 2, output: 7.5 }, thresholdTokens: OPENAI_LONG_CONTEXT_TOKENS },
-		prices: { cachedInput: 0.05, input: 1, output: 5 },
-		provider: 'openai',
-	},
-	{
-		capabilities: ['structured_output'],
-		id: 'gpt-6.2-sol',
-		longContext: { prices: { cachedInput: 0.2, input: 4, output: 15 }, thresholdTokens: OPENAI_LONG_CONTEXT_TOKENS },
-		prices: { cachedInput: 0.1, input: 2, output: 10 },
-		provider: 'openai',
-	},
-	{
-		capabilities: ['embedding'],
-		id: 'text-embedding-3-small',
-		longContext: null,
-		prices: { cachedInput: 0, input: 0.02, output: 0 },
-		provider: 'openai',
-	},
-] as const satisfies readonly CatalogModel[];
-
-/** The id of a catalog model. */
-export type ModelId = (typeof MODEL_CATALOG)[number]['id'];
-
-/** Capabilities a caller can pick a model for; embeddings are fixed. */
-export type SelectableCapability = Exclude<Capability, 'embedding'>;
-
 /** The model used when a caller does not pick one. */
-export const DEFAULT_MODELS: Readonly<Record<SelectableCapability, ModelId>> = {
+export const DEFAULT_MODELS: Readonly<Record<SelectableCapability, string>> = {
 	chat: 'openai/gpt-oss-20b',
 	structured_output: 'gpt-6-luna',
 	vision: 'gpt-6-luna',
 };
 
 /** The only embedding model. Changing it requires re-embedding every chunk. */
-export const EMBEDDING_MODEL_ID = 'text-embedding-3-small' satisfies ModelId;
+export const EMBEDDING_MODEL_ID = 'text-embedding-3-small';
 
 /** Dimensions of every embedding (`chunks.embedding` is `vector(1536)`). */
 export const EMBEDDING_DIMENSIONS = 1536;
 
+type ModelRow = Pick<typeof aiModels.$inferSelect, 'capabilities' | 'id' | 'provider'>;
+type PriceRow = typeof modelPrices.$inferSelect;
+
 /**
- * Looks a model up by id.
+ * Combines a model row with its price row.
  *
- * @param id - Any string, e.g. from a request.
- * @returns The model, or `null` when it is not in the catalog.
+ * @param model - An `ai_models` row.
+ * @param price - The `model_prices` row in effect for it.
  */
-export function findModel(id: string): CatalogModel | null {
-	return MODEL_CATALOG.find(model => model.id === id) ?? null;
+export function toCatalogModel(model: ModelRow, price: PriceRow): CatalogModel {
+	const { longContextCachedInputUsdPer1m: cachedInput, longContextInputUsdPer1m: input, longContextOutputUsdPer1m: output, longContextThresholdTokens: thresholdTokens } = price;
+	return {
+		capabilities: model.capabilities,
+		id: model.id,
+		longContext: thresholdTokens !== null && input !== null && cachedInput !== null && output !== null ? { prices: { cachedInput, input, output }, thresholdTokens } : null,
+		priceEffectiveFrom: price.effectiveFrom,
+		priceId: price.id,
+		prices: { cachedInput: price.cachedInputUsdPer1m, input: price.inputUsdPer1m, output: price.outputUsdPer1m },
+		provider: model.provider,
+	};
 }

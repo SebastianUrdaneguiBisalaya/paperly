@@ -7,12 +7,13 @@
 /**
  * Machine-readable error categories:
  *
- * - `unknown_model`: the id is not in the catalog.
+ * - `unknown_model`: the id is not an active model with a price.
  * - `unsupported_capability`: the model exists but cannot do what was asked.
  * - `invalid_usage`: token counts are negative or not integers.
  * - `invalid_configuration`: a provider API key is missing.
+ * - `database_error`: the catalog could not be read.
  */
-export type AiErrorCode = 'unknown_model' | 'unsupported_capability' | 'invalid_usage' | 'invalid_configuration';
+export type AiErrorCode = 'unknown_model' | 'unsupported_capability' | 'invalid_usage' | 'invalid_configuration' | 'database_error';
 
 /** The single error type returned by the AI package. */
 export class AiError extends Error {

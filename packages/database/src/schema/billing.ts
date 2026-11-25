@@ -6,14 +6,13 @@
  */
 
 import { bigint, index, integer, numeric, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { aiModels, aiProvider, modelPrices } from './ai';
 import { user } from './auth';
 import { createdAt, id, updatedAt } from './columns';
 import { workspaces } from './workspaces';
 
 /** What an AI call was made for. */
 export const usageFeature = pgEnum('usage_feature', ['vision', 'figure', 'embedding', 'chat', 'report']);
-
-export const aiProvider = pgEnum('ai_provider', ['openai', 'groq']);
 
 export const plans = pgTable('plans', {
 	/** A stable slug, e.g. `free`. */
@@ -59,7 +58,13 @@ export const usageEvents = pgTable(
 		workspaceId: uuid('workspace_id').references(() => workspaces.id, { onDelete: 'set null' }),
 		feature: usageFeature('feature').notNull(),
 		provider: aiProvider('provider').notNull(),
-		model: text('model').notNull(),
+		model: text('model')
+			.notNull()
+			.references(() => aiModels.id, { onDelete: 'restrict' }),
+		/** The price row the cost was computed with, so price changes can be shown to the user. */
+		modelPriceId: uuid('model_price_id')
+			.notNull()
+			.references(() => modelPrices.id, { onDelete: 'restrict' }),
 		inputTokens: integer('input_tokens').default(0).notNull(),
 		cachedInputTokens: integer('cached_input_tokens').default(0).notNull(),
 		outputTokens: integer('output_tokens').default(0).notNull(),

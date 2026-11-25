@@ -16,7 +16,9 @@
   "dependencies": {
     "@ai-sdk/groq": "catalog:",
     "@ai-sdk/openai": "catalog:",
+    "@paperly/database": "workspace:*",
     "ai": "catalog:",
+    "drizzle-orm": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

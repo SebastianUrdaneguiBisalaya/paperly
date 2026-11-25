@@ -36,6 +36,20 @@
       "when": 1795570355377,
       "tag": "0004_seed_free_plan",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795572353290,
+      "tag": "0005_ai_models",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795572353588,
+      "tag": "0006_seed_ai_models",
+      "breakpoints": true
     }
   ]
 }

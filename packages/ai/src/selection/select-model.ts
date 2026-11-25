@@ -1,38 +1,31 @@
 /**
- * Capability-based model selection.
+ * Model selection with the catalog loaded from the database and the prices in
+ * effect now.
  *
  * @module
  */
 
-import { type CatalogModel, DEFAULT_MODELS, findModel, MODEL_CATALOG, type SelectableCapability } from '../catalog/catalog';
-import { type AiResult, failure, success } from '../errors';
+import type { CatalogModel, SelectableCapability } from '../catalog/catalog';
+import { loadModels } from '../catalog/repository';
+import type { AiResult } from '../errors';
+import { chooseEmbeddingModel, chooseModel } from './choose-model';
 
 /**
- * Picks the model for a task. Without an id, the capability's default is used;
- * with one, it must exist and support the capability.
- *
- * @param capability - What the model will be used for.
- * @param id - The model the user picked, if any.
- * @returns The model, `unknown_model` or `unsupported_capability`.
+ * Loads the catalog and picks the model for a task, with the price in effect now.
  *
  * @example
  * ```ts
- * const model = selectModel('chat', body.model);
+ * const model = await selectModel('chat', body.model);
  * if (!model.ok) return apiFailure('validation_error', model.error.message);
  * ```
  */
-export function selectModel(capability: SelectableCapability, id?: string): AiResult<CatalogModel> {
-	const model = findModel(id ?? DEFAULT_MODELS[capability]);
-	if (!model) return failure('unknown_model', `Unknown model "${id}".`);
-	if (!model.capabilities.includes(capability)) return failure('unsupported_capability', `The model "${model.id}" does not support ${capability}.`);
-	return success(model);
+export async function selectModel(capability: SelectableCapability, id?: string): Promise<AiResult<CatalogModel>> {
+	const models = await loadModels();
+	return models.ok ? chooseModel(models.data, capability, id) : models;
 }
 
-/**
- * Every model a user can pick for a capability, e.g. to fill a model picker.
- *
- * @param capability - What the model will be used for.
- */
-export function modelsFor(capability: SelectableCapability): readonly CatalogModel[] {
-	return MODEL_CATALOG.filter(model => model.capabilities.some(supported => supported === capability));
+/** Loads the catalog and returns the embedding model with the price in effect now. */
+export async function selectEmbeddingModel(): Promise<AiResult<CatalogModel>> {
+	const models = await loadModels();
+	return models.ok ? chooseEmbeddingModel(models.data) : models;
 }

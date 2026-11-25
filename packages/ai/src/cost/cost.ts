@@ -1,12 +1,12 @@
 /**
- * Cost and credits of an AI call, from the AI SDK `usage` and the catalog
- * prices in effect when it is computed. 1 credit = $0.001 = 1000 micro-USD.
+ * Cost and credits of an AI call, from the AI SDK `usage` and the price the
+ * model had when it was loaded for the call. 1 credit = $0.001 = 1000 micro-USD.
  *
  * @module
  */
 
 import type { EmbeddingModelUsage, LanguageModelUsage } from 'ai';
-import { type CatalogModel, findModel, type TokenPrices } from '../catalog/catalog';
+import type { CatalogModel, TokenPrices } from '../catalog/catalog';
 import { type AiResult, failure, success } from '../errors';
 
 /** Micro-USD per credit. */
@@ -28,6 +28,8 @@ export interface CallCost extends TokenUsage {
 	/** Credits charged: `costMicroUsd / 1000`, up to 3 decimals. */
 	readonly credits: number;
 	readonly modelId: string;
+	/** The `model_prices` row used; store it in `usage_events.model_price_id`. */
+	readonly modelPriceId: string;
 }
 
 /**
@@ -52,23 +54,21 @@ export function fromEmbeddingUsage(usage: EmbeddingModelUsage): TokenUsage {
 }
 
 /**
- * Computes the cost of one call with the model's current catalog price,
- * using the long-context price when the call's whole input exceeds it.
+ * Computes the cost of one call with the price the model carries (the one in
+ * effect when it was loaded), using the long-context price when the call's
+ * whole input exceeds it.
  *
- * @param modelId - The catalog id of the model that was called.
+ * @param model - The model that was called, from `selectModel` / `selectEmbeddingModel`.
  * @param usage - Its token counts (see {@link fromLanguageModelUsage}).
- * @returns The cost and credits, `unknown_model` or `invalid_usage`.
+ * @returns The cost and credits, or `invalid_usage`.
  *
  * @example
  * ```ts
  * const result = await generateText({ model, prompt });
- * const cost = computeCost(selected.id, fromLanguageModelUsage(result.usage));
+ * const cost = computeCost(selected, fromLanguageModelUsage(result.usage));
  * ```
  */
-export function computeCost(modelId: string, usage: TokenUsage): AiResult<CallCost> {
-	const model = findModel(modelId);
-	if (!model) return failure('unknown_model', `Unknown model "${modelId}".`);
-
+export function computeCost(model: CatalogModel, usage: TokenUsage): AiResult<CallCost> {
 	const counts = [usage.inputTokens, usage.cachedInputTokens, usage.outputTokens];
 	if (!counts.every(count => Number.isInteger(count) && count >= 0)) return failure('invalid_usage', 'Token counts must be non-negative integers.');
 
@@ -78,7 +78,7 @@ export function computeCost(modelId: string, usage: TokenUsage): AiResult<CallCo
 	// Strip floating point noise (e.g. 0.30000000000000004) before rounding up.
 	const costMicroUsd = Math.ceil(Number(exact.toFixed(6)));
 
-	return success({ ...usage, costMicroUsd, credits: costMicroUsd / MICRO_USD_PER_CREDIT, modelId: model.id });
+	return success({ ...usage, costMicroUsd, credits: costMicroUsd / MICRO_USD_PER_CREDIT, modelId: model.id, modelPriceId: model.priceId });
 }
 
 function pricesFor(model: CatalogModel, totalInputTokens: number): TokenPrices {

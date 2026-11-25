@@ -1,39 +1,40 @@
 /**
- * `@paperly/ai`: the model catalog, capability-based selection, providers
- * (Groq and OpenAI, through the Vercel AI SDK) and cost computation.
+ * `@paperly/ai`: models and their price history (PostgreSQL), capability-based
+ * selection, providers (Groq and OpenAI, through the Vercel AI SDK) and cost
+ * computation.
  *
  * @example
  * ```ts
  * import { computeCost, fromLanguageModelUsage, languageModel, selectModel } from '@paperly/ai';
  * import { generateText } from 'ai';
  *
- * const selected = selectModel('chat', requestedModelId);
+ * const selected = await selectModel('chat', requestedModelId); // price in effect now
  * if (!selected.ok) return selected;
  * const model = languageModel(selected.data);
  * if (!model.ok) return model;
  *
  * const result = await generateText({ model: model.data, prompt });
- * const cost = computeCost(selected.data.id, fromLanguageModelUsage(result.usage));
+ * const cost = computeCost(selected.data, fromLanguageModelUsage(result.usage));
+ * // store cost.data.modelPriceId, costMicroUsd and credits in usage_events
  * ```
  *
  * @packageDocumentation
  */
 
 export {
-	CAPABILITIES,
 	type Capability,
 	type CatalogModel,
 	DEFAULT_MODELS,
 	EMBEDDING_DIMENSIONS,
 	EMBEDDING_MODEL_ID,
-	findModel,
-	MODEL_CATALOG,
-	type ModelId,
 	type Provider,
 	type SelectableCapability,
 	type TokenPrices,
+	toCatalogModel,
 } from './catalog/catalog';
+export { getPriceHistory, loadModels, type PriceHistoryEntry } from './catalog/repository';
 export { type CallCost, computeCost, fromEmbeddingUsage, fromLanguageModelUsage, MICRO_USD_PER_CREDIT, type TokenUsage } from './cost/cost';
 export { AiError, type AiErrorCode, type AiFailure, type AiResult, type AiSuccess } from './errors';
 export { embeddingModel, languageModel } from './providers/providers';
-export { modelsFor, selectModel } from './selection/select-model';
+export { chooseEmbeddingModel, chooseModel, modelsFor } from './selection/choose-model';
+export { selectEmbeddingModel, selectModel } from './selection/select-model';
