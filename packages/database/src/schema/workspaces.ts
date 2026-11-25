@@ -19,7 +19,7 @@ export const workspaces = pgTable(
 	'workspaces',
 	{
 		id: id(),
-		ownerId: text('owner_id')
+		ownerId: uuid('owner_id')
 			.notNull()
 			.references(() => user.id, { onDelete: 'cascade' }),
 		name: text('name').notNull(),
@@ -36,7 +36,7 @@ export const workspaceMembers = pgTable(
 		workspaceId: uuid('workspace_id')
 			.notNull()
 			.references(() => workspaces.id, { onDelete: 'cascade' }),
-		userId: text('user_id')
+		userId: uuid('user_id')
 			.notNull()
 			.references(() => user.id, { onDelete: 'cascade' }),
 		role: workspaceRole('role').notNull(),

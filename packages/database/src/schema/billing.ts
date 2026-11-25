@@ -32,7 +32,7 @@ export const plans = pgTable('plans', {
 /** One row per user: the plan they are on and the current billing period. */
 export const subscriptions = pgTable('subscriptions', {
 	id: id(),
-	userId: text('user_id')
+	userId: uuid('user_id')
 		.notNull()
 		.unique()
 		.references(() => user.id, { onDelete: 'cascade' }),
@@ -53,7 +53,7 @@ export const usageEvents = pgTable(
 	'usage_events',
 	{
 		id: id(),
-		userId: text('user_id')
+		userId: uuid('user_id')
 			.notNull()
 			.references(() => user.id, { onDelete: 'cascade' }),
 		workspaceId: uuid('workspace_id').references(() => workspaces.id, { onDelete: 'set null' }),
