@@ -31,7 +31,8 @@
       "resend": "6.39.0",
       "drizzle-orm": "0.45.4",
       "drizzle-kit": "0.31.11",
-      "auth": "1.7.27"
+      "auth": "1.7.27",
+      "@trigger.dev/sdk": "4.8.10"
     }
   },
   "scripts": {
@@ -49,7 +50,7 @@
     "typecheck": "bun run --filter '@paperly/*' typecheck"
   },
   "dependencies": {
-    "@trigger.dev/sdk": "4.8.10"
+    "@trigger.dev/sdk": "catalog:"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.8",

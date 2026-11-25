@@ -12,6 +12,12 @@ describe('periodAt', () => {
 		expect(periodAt(stored, new Date('2026-11-01T00:00:00Z'))).toEqual({ end: new Date('2026-12-01T00:00:00Z'), start: new Date('2026-11-01T00:00:00Z') });
 		expect(periodAt(stored, new Date('2027-02-10T00:00:00Z'))).toEqual({ end: new Date('2027-03-01T00:00:00Z'), start: new Date('2027-02-01T00:00:00Z') });
 	});
+
+	test('is idempotent, so a renewal can run twice the same day', () => {
+		const at = new Date('2027-02-10T12:00:00Z');
+		const renewed = periodAt(stored, at);
+		expect(periodAt(renewed, at)).toEqual(renewed);
+	});
 });
 
 describe('creditBalance', () => {

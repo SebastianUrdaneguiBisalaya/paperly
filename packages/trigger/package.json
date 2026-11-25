@@ -1,0 +1,23 @@
+{
+  "name": "@paperly/trigger",
+  "private": true,
+  "license": "UNLICENSED",
+  "author": {
+    "name": "Sebastian Marat Urdanegui Bisalaya",
+    "url": "https://sebastianurdanegui.com"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@paperly/billing": "workspace:*",
+    "@trigger.dev/sdk": "catalog:"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}
