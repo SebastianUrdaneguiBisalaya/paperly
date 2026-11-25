@@ -4,6 +4,7 @@ export {
 	documentPrefix,
 	documentSourceKey,
 	documentTmpPrefix,
+	documentUploadPrefix,
 	figureAssetKey,
 	type PageKeyInput,
 	pageRenderKey,

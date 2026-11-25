@@ -7,6 +7,7 @@
 
 import type { AuthError, AuthErrorCode } from '@paperly/auth';
 import type { BillingError, BillingErrorCode } from '@paperly/billing';
+import type { StorageError, StorageErrorCode } from '@paperly/storage';
 import type { z } from 'zod';
 import { type ApiErrorCode, type ApiFailure, apiFailure } from './envelope';
 
@@ -57,6 +58,28 @@ const BILLING_CODES: Readonly<Record<BillingErrorCode, ApiErrorCode>> = {
 export function fromBillingError(error: Pick<BillingError, 'code' | 'message'>): ApiFailure {
 	const code = BILLING_CODES[error.code];
 	return apiFailure(code, code === 'internal_error' ? INTERNAL_MESSAGE : error.message);
+}
+
+const STORAGE_CODES: Readonly<Record<StorageErrorCode, ApiErrorCode>> = {
+	invalid_configuration: 'internal_error',
+	not_found: 'not_found',
+	rate_limited: 'rate_limited',
+	transport_error: 'internal_error',
+	unauthorized: 'internal_error',
+	validation_error: 'validation_error',
+};
+
+/**
+ * Turns a `StorageError` from `@paperly/storage` into an {@link ApiFailure}.
+ * Validation errors keep their message and issues; configuration, credential
+ * and transport failures become a generic `internal_error`, never leaking details.
+ *
+ * @param error - The storage error.
+ */
+export function fromStorageError(error: Pick<StorageError, 'code' | 'issues' | 'message'>): ApiFailure {
+	const code = STORAGE_CODES[error.code];
+	if (code === 'internal_error') return apiFailure(code, INTERNAL_MESSAGE);
+	return apiFailure(code, error.message, code === 'validation_error' ? error.issues : []);
 }
 
 /** The message of every `internal_error`. */

@@ -53,6 +53,16 @@ export function documentPrefix(input: DocumentKeyInput): StorageResult<string> {
 	return build(documentSchema, input, ({ documentId, workspaceId }) => `${documentRoot(workspaceId, documentId)}/`);
 }
 
+/**
+ * The `prefix` of a browser upload of a document's original, relative to the
+ * visibility root (`Storage.createUpload` adds `private/` and a generated file
+ * name): `workspaces/{workspaceId}/documents/{documentId}`. The resulting key
+ * is inside {@link documentPrefix}, so deleting the document removes it.
+ */
+export function documentUploadPrefix(input: DocumentKeyInput): StorageResult<string> {
+	return build(documentSchema, input, ({ documentId, workspaceId }) => `workspaces/${workspaceId}/documents/${documentId}`);
+}
+
 /** The uploaded original: `.../documents/{documentId}/source.pdf`. */
 export function documentSourceKey(input: DocumentKeyInput): StorageResult<string> {
 	return build(documentSchema, input, ({ documentId, workspaceId }) => `${documentRoot(workspaceId, documentId)}/source.pdf`);
