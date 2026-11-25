@@ -77,6 +77,17 @@
         "typescript": "catalog:",
       },
     },
+    "packages/billing": {
+      "name": "@paperly/billing",
+      "dependencies": {
+        "@paperly/ai": "workspace:*",
+        "@paperly/database": "workspace:*",
+        "drizzle-orm": "catalog:",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
     "packages/blocks": {
       "name": "@paperly/blocks",
       "dependencies": {
@@ -617,6 +628,8 @@
     "@paperly/api": ["@paperly/api@workspace:packages/api"],
 
     "@paperly/auth": ["@paperly/auth@workspace:packages/auth"],
+
+    "@paperly/billing": ["@paperly/billing@workspace:packages/billing"],
 
     "@paperly/blocks": ["@paperly/blocks@workspace:packages/blocks"],
 
