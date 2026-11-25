@@ -9,7 +9,8 @@
  *   (`twoFactor.sendOtp` + `twoFactor.verifyOtp`).
  * - **Forgot password**: `emailOtp.requestPasswordReset` emails an OTP, then
  *   `emailOtp.resetPassword` takes the OTP and the new password.
- * - Every new account (email or Google) receives a welcome email.
+ * - Every new account (email or Google) gets the Free plan, a personal workspace
+ *   and a welcome email.
  *
  * @module
  */
@@ -24,6 +25,7 @@ import { emailOTP, twoFactor } from 'better-auth/plugins';
 import { z } from 'zod';
 import { sendOtpEmail, sendWelcomeEmail } from './emails';
 import { env } from './env';
+import { provisionUser } from './provisioning';
 
 const verifyOtpBodySchema = z.object({ trustDevice: z.boolean().optional() });
 
@@ -36,8 +38,15 @@ export const auth = betterAuth({
 	databaseHooks: {
 		user: {
 			create: {
-				/** Sends the welcome email to every new account, whatever the sign-up method. */
+				/**
+				 * Sets up every new account (Free plan + personal workspace), whatever the
+				 * sign-up method, then sends the welcome email. Better Auth runs this after
+				 * the user row is committed, so a failure cannot undo the sign-up: it is
+				 * logged, and `requireAccount` (used by `GET /api/me`) repairs the account later.
+				 */
 				after: async user => {
+					const provisioned = await provisionUser(user.id);
+					if (!provisioned.ok) console.error('[auth] Failed to provision user:', user.id, provisioned.error.message, provisioned.error.cause);
 					await sendWelcomeEmail(user);
 				},
 				/**

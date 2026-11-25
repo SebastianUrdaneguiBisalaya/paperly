@@ -45,6 +45,7 @@
         "@paperly/database": "workspace:*",
         "@paperly/mailing": "workspace:*",
         "better-auth": "catalog:",
+        "drizzle-orm": "catalog:",
         "zod": "catalog:",
       },
       "devDependencies": {
