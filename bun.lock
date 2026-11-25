@@ -5,7 +5,7 @@
     "": {
       "name": "paperly",
       "dependencies": {
-        "@trigger.dev/sdk": "4.8.10",
+        "@trigger.dev/sdk": "catalog:",
       },
       "devDependencies": {
         "@biomejs/biome": "2.6.8",
@@ -152,6 +152,16 @@
         "typescript": "catalog:",
       },
     },
+    "packages/trigger": {
+      "name": "@paperly/trigger",
+      "dependencies": {
+        "@paperly/billing": "workspace:*",
+        "@trigger.dev/sdk": "catalog:",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
     "packages/ui": {
       "name": "@paperly/ui",
       "dependencies": {
@@ -187,6 +197,7 @@
     "@ai-sdk/groq": "4.0.86",
     "@ai-sdk/openai": "4.0.122",
     "@tailwindcss/turbopack": "4.3.5",
+    "@trigger.dev/sdk": "4.8.10",
     "@types/node": "26.6.6",
     "@types/pg": "8.23.1",
     "@types/react": "19.3.0",
@@ -645,6 +656,8 @@
     "@paperly/rag": ["@paperly/rag@workspace:packages/rag"],
 
     "@paperly/storage": ["@paperly/storage@workspace:packages/storage"],
+
+    "@paperly/trigger": ["@paperly/trigger@workspace:packages/trigger"],
 
     "@paperly/ui": ["@paperly/ui@workspace:packages/ui"],
 
