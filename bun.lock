@@ -124,6 +124,14 @@
     },
     "packages/ocr": {
       "name": "@paperly/ocr",
+      "dependencies": {
+        "@paperly/blocks": "workspace:*",
+        "ai": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
     },
     "packages/pdf": {
       "name": "@paperly/pdf",
