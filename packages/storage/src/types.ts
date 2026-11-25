@@ -14,6 +14,7 @@ import type {
 	downloadRequestSchema,
 	listRequestSchema,
 	metadataSchema,
+	putRequestSchema,
 	storageConfigSchema,
 	uploadDefaultsSchema,
 	uploadRequestSchema,
@@ -54,6 +55,9 @@ export type ListRequest = z.input<typeof listRequestSchema>;
 
 /** A server-side copy or move to a new, generated key. */
 export type CopyRequest = z.input<typeof copyRequestSchema>;
+
+/** A server-side write of bytes to an exact key. */
+export type PutRequest = z.input<typeof putRequestSchema>;
 
 /** Static AWS credentials. */
 export type StorageCredentials = z.input<typeof credentialsSchema>;
@@ -185,6 +189,18 @@ export interface ObjectReference {
 	readonly visibility: Visibility;
 }
 
+/** An object's bytes, as returned by `Storage.get`. */
+export interface ObjectContent {
+	/** The object's bytes. */
+	readonly body: Uint8Array;
+	/** The object's MIME type, or `null` when S3 has none. */
+	readonly contentType: string | null;
+	/** The object's key. */
+	readonly key: string;
+	/** Size in bytes. */
+	readonly size: number;
+}
+
 /** A key that `Storage.deleteMany` could not delete. */
 export interface DeleteFailure {
 	/** S3's error code, e.g. `AccessDenied`. */
@@ -195,7 +211,7 @@ export interface DeleteFailure {
 	readonly message: string;
 }
 
-/** The outcome of `Storage.deleteMany`. */
+/** The outcome of `Storage.deleteMany` and `Storage.deleteByPrefix`. */
 export interface DeleteReport {
 	/** Keys deleted (or that did not exist; S3 deletes are idempotent). */
 	readonly deleted: readonly string[];

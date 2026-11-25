@@ -4,21 +4,37 @@
  * @module
  */
 
-import { CopyObjectCommand, DeleteObjectCommand, DeleteObjectsCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, S3Client } from '@aws-sdk/client-s3';
+import { CopyObjectCommand, DeleteObjectCommand, DeleteObjectsCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { createPresignedPost, type PresignedPostOptions } from '@aws-sdk/s3-presigned-post';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import type { z } from 'zod';
 import { failure, fromZodError, StorageError, type StorageErrorCode, success } from './errors';
-import { copyRequestSchema, downloadBatchSchema, downloadRequestSchema, keySchema, keysSchema, listRequestSchema, storageConfigSchema, uploadBatchSchema, uploadRequestSchema } from './schemas';
+import {
+	copyRequestSchema,
+	downloadBatchSchema,
+	downloadRequestSchema,
+	keyPrefixSchema,
+	keySchema,
+	keysSchema,
+	listRequestSchema,
+	MAX_DELETE_BATCH,
+	putRequestSchema,
+	storageConfigSchema,
+	uploadBatchSchema,
+	uploadRequestSchema,
+} from './schemas';
 import type {
 	CopyRequest,
+	DeleteFailure,
 	DeleteReport,
 	DownloadRequest,
 	ListRequest,
+	ObjectContent,
 	ObjectPage,
 	ObjectReference,
 	PresignedDownload,
 	PresignedUpload,
+	PutRequest,
 	StorageConfig,
 	StorageEnvironment,
 	StorageResult,
@@ -321,6 +337,65 @@ export class Storage {
 	}
 
 	/* ------------------------------------------------------------------------ */
+	/*                           Server-side read/write                         */
+	/* ------------------------------------------------------------------------ */
+
+	/**
+	 * Writes bytes the server already holds to an exact key, overwriting any
+	 * existing object. Meant for Trigger.dev tasks (page renders, figure images,
+	 * reports); Next.js routes must keep using presigned uploads.
+	 *
+	 * @param request - The key, the bytes and their content type.
+	 * @returns The written object, or a {@link StorageError}.
+	 *
+	 * @example
+	 * ```ts
+	 * const key = pageRenderKey({ workspaceId, documentId, page: 3 });
+	 * if (!key.ok) return key;
+	 * await storage.put({ key: key.data, body: png, contentType: 'image/png' });
+	 * ```
+	 */
+	async put(request: PutRequest): Promise<StorageResult<ObjectReference>> {
+		const parsed = putRequestSchema.safeParse(request);
+		if (!parsed.success) return failure(fromZodError('validation_error', 'Invalid put request.', parsed.error));
+
+		const { body, contentType, key } = parsed.data;
+		const visibility = visibilityOf(key);
+		return await attempt(async () => {
+			await this.#client.send(
+				new PutObjectCommand({
+					Body: body,
+					Bucket: this.#config.bucket,
+					ContentLength: body.byteLength,
+					ContentType: contentType,
+					Key: key,
+					...(visibility === 'public' && this.#config.publicReadAcl ? { ACL: 'public-read' } : {}),
+				})
+			);
+			return { key, publicUrl: this.#publicUrl(key), visibility };
+		});
+	}
+
+	/**
+	 * Reads an object's bytes into memory, e.g. the source PDF for pdf.js.
+	 * Only for Trigger.dev tasks; Next.js routes must never hold file bytes.
+	 *
+	 * @param key - The object's key.
+	 * @returns The bytes and content type, a `not_found` error, or another {@link StorageError}.
+	 */
+	async get(key: string): Promise<StorageResult<ObjectContent>> {
+		const parsed = keySchema.safeParse(key);
+		if (!parsed.success) return failure(fromZodError('validation_error', 'Invalid key.', parsed.error));
+
+		return await attempt(async () => {
+			const output = await this.#client.send(new GetObjectCommand({ Bucket: this.#config.bucket, Key: parsed.data }));
+			if (!output.Body) throw new Error('S3 returned an empty body.');
+			const body = await output.Body.transformToByteArray();
+			return { body, contentType: output.ContentType ?? null, key: parsed.data, size: body.byteLength };
+		});
+	}
+
+	/* ------------------------------------------------------------------------ */
 	/*                                Copy / move                               */
 	/* ------------------------------------------------------------------------ */
 
@@ -397,12 +472,46 @@ export class Storage {
 		const parsed = keysSchema.safeParse(keys);
 		if (!parsed.success) return failure(fromZodError('validation_error', 'Invalid keys.', parsed.error));
 
+		return await attempt(() => this.#deleteKeys(parsed.data));
+	}
+
+	/**
+	 * Deletes every object under a folder, listing and deleting in batches of
+	 * 1000. Keys S3 refuses to delete are reported instead of failing the call.
+	 * A whole visibility root (`private/`, `public/`) cannot be deleted.
+	 *
+	 * @param prefix - The folder, e.g. `private/workspaces/1/documents/2/tmp/`; a trailing `/` is added when missing.
+	 * @returns The deleted and failed keys, or a {@link StorageError}.
+	 *
+	 * @example
+	 * ```ts
+	 * const tmp = documentTmpPrefix({ workspaceId, documentId });
+	 * if (tmp.ok) await storage.deleteByPrefix(tmp.data);
+	 * ```
+	 */
+	async deleteByPrefix(prefix: string): Promise<StorageResult<DeleteReport>> {
+		const parsed = keyPrefixSchema.safeParse(prefix);
+		if (!parsed.success) return failure(fromZodError('validation_error', 'Invalid prefix.', parsed.error));
+
 		return await attempt(async () => {
-			const output = await this.#client.send(new DeleteObjectsCommand({ Bucket: this.#config.bucket, Delete: { Objects: parsed.data.map(Key => ({ Key })), Quiet: false } }));
-			return {
-				deleted: (output.Deleted ?? []).flatMap(entry => (entry.Key ? [entry.Key] : [])),
-				failed: (output.Errors ?? []).flatMap(entry => (entry.Key ? [{ code: entry.Code ?? 'Unknown', key: entry.Key, message: entry.Message ?? '' }] : [])),
-			};
+			const deleted: string[] = [];
+			const failed: DeleteFailure[] = [];
+			let cursor: string | undefined;
+
+			do {
+				const page = await this.#client.send(
+					new ListObjectsV2Command({ Bucket: this.#config.bucket, MaxKeys: MAX_DELETE_BATCH, Prefix: parsed.data, ...(cursor ? { ContinuationToken: cursor } : {}) })
+				);
+				const keys = (page.Contents ?? []).flatMap(object => (object.Key ? [object.Key] : []));
+				if (keys.length > 0) {
+					const report = await this.#deleteKeys(keys);
+					deleted.push(...report.deleted);
+					failed.push(...report.failed);
+				}
+				cursor = page.IsTruncated ? page.NextContinuationToken : undefined;
+			} while (cursor);
+
+			return { deleted, failed };
 		});
 	}
 
@@ -472,6 +581,15 @@ export class Storage {
 			})
 		);
 		return { key, publicUrl: this.#publicUrl(key), visibility };
+	}
+
+	/** Deletes up to 1000 keys in one `DeleteObjects` request. */
+	async #deleteKeys(keys: readonly string[]): Promise<DeleteReport> {
+		const output = await this.#client.send(new DeleteObjectsCommand({ Bucket: this.#config.bucket, Delete: { Objects: keys.map(Key => ({ Key })), Quiet: false } }));
+		return {
+			deleted: (output.Deleted ?? []).flatMap(entry => (entry.Key ? [entry.Key] : [])),
+			failed: (output.Errors ?? []).flatMap(entry => (entry.Key ? [{ code: entry.Code ?? 'Unknown', key: entry.Key, message: entry.Message ?? '' }] : [])),
+		};
 	}
 
 	/** The permanent URL of a `public/` key; `null` for private keys. */

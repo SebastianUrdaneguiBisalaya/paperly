@@ -1,9 +1,11 @@
 /**
  * `@paperly/storage`: a fully typed Amazon S3 file service validated with Zod.
  *
- * The service never processes file bytes. It signs browser uploads (presigned
- * POST with enforced content type and exact size) and downloads (presigned GET),
- * and manages objects: metadata, listing, copy, move and deletion. Each upload
+ * It signs browser uploads (presigned POST with enforced content type and exact
+ * size) and downloads (presigned GET), and manages objects: metadata, listing,
+ * copy, move and deletion (by key or by prefix). Trigger.dev tasks can also
+ * `put` and `get` bytes directly; Next.js routes never do. Deterministic keys
+ * for documents, temporary renders and reports come from the key builder. Each upload
  * is `private` (presigned URLs only) or `public` (permanent public URL).
  * Every error is returned as a {@link StorageResult}; nothing is thrown.
  *
@@ -26,6 +28,7 @@
  */
 
 export { StorageError, type StorageErrorCode, type StorageErrorOptions } from './errors';
+export { type AssetKeyInput, type DocumentKeyInput, documentSourceKey, documentTmpPrefix, figureAssetKey, type PageKeyInput, pageRenderKey, type ReportKeyInput, reportKey } from './keys';
 export {
 	DEFAULT_ALLOWED_CONTENT_TYPES,
 	DEFAULT_DOWNLOAD_EXPIRES_IN,
@@ -45,11 +48,13 @@ export type {
 	DownloadRequest,
 	ListedObject,
 	ListRequest,
+	ObjectContent,
 	ObjectMetadata,
 	ObjectPage,
 	ObjectReference,
 	PresignedDownload,
 	PresignedUpload,
+	PutRequest,
 	StorageConfig,
 	StorageCredentials,
 	StorageEnvironment,
