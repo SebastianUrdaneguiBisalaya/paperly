@@ -6,6 +6,7 @@
  */
 
 import type { AuthError, AuthErrorCode } from '@paperly/auth';
+import type { BillingError, BillingErrorCode } from '@paperly/billing';
 import type { z } from 'zod';
 import { type ApiErrorCode, type ApiFailure, apiFailure } from './envelope';
 
@@ -37,6 +38,24 @@ const AUTH_CODES: Readonly<Record<AuthErrorCode, ApiErrorCode>> = {
  */
 export function fromAuthError(error: Pick<AuthError, 'code' | 'message'>): ApiFailure {
 	const code = AUTH_CODES[error.code];
+	return apiFailure(code, code === 'internal_error' ? INTERNAL_MESSAGE : error.message);
+}
+
+const BILLING_CODES: Readonly<Record<BillingErrorCode, ApiErrorCode>> = {
+	database_error: 'internal_error',
+	no_subscription: 'internal_error',
+	quota_exceeded: 'quota_exceeded',
+};
+
+/**
+ * Turns a `BillingError` from `@paperly/billing` into an {@link ApiFailure}.
+ * `quota_exceeded` keeps its message; every other code becomes a generic
+ * `internal_error`, never leaking details.
+ *
+ * @param error - The billing error.
+ */
+export function fromBillingError(error: Pick<BillingError, 'code' | 'message'>): ApiFailure {
+	const code = BILLING_CODES[error.code];
 	return apiFailure(code, code === 'internal_error' ? INTERNAL_MESSAGE : error.message);
 }
 
