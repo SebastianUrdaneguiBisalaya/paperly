@@ -9,7 +9,6 @@ import { recordUsage, type UsageFeature } from '@paperly/billing';
 import { Storage } from '@paperly/storage';
 import { logger } from '@trigger.dev/sdk';
 import type { LanguageModel, LanguageModelUsage } from 'ai';
-import type { DocumentRecord } from '../documents/repository';
 
 let storage: Storage | undefined;
 
@@ -38,13 +37,20 @@ export async function loadVisionModel(): Promise<VisionModel> {
 	return { catalog, model: orThrow(languageModel(catalog)) };
 }
 
+/** What a recorded usage is charged to, and the document or report that spent it (for logs). */
+export interface UsageOwner {
+	readonly id: string;
+	readonly userId: string;
+	readonly workspaceId: string;
+}
+
 /**
- * Records the tokens of one language model call for the document's owner.
+ * Records the tokens of one language model call for the owner's user.
  * A recording failure is logged, not thrown: retrying would pay for the call again.
  */
-export async function recordModelUsage(document: DocumentRecord, catalog: CatalogModel, usage: LanguageModelUsage, feature: UsageFeature): Promise<void> {
+export async function recordModelUsage(owner: UsageOwner, catalog: CatalogModel, usage: LanguageModelUsage, feature: UsageFeature): Promise<void> {
 	const cost = computeCost(catalog, fromLanguageModelUsage(usage));
-	if (!cost.ok) return logger.error('Could not compute the usage cost', { documentId: document.id, error: cost.error.message, feature });
-	const recorded = await recordUsage({ cost: cost.data, feature, provider: catalog.provider, userId: document.userId, workspaceId: document.workspaceId });
-	if (!recorded.ok) logger.error('Could not record the usage', { documentId: document.id, error: recorded.error.message, feature });
+	if (!cost.ok) return logger.error('Could not compute the usage cost', { error: cost.error.message, feature, id: owner.id });
+	const recorded = await recordUsage({ cost: cost.data, feature, provider: catalog.provider, userId: owner.userId, workspaceId: owner.workspaceId });
+	if (!recorded.ok) logger.error('Could not record the usage', { error: recorded.error.message, feature, id: owner.id });
 }

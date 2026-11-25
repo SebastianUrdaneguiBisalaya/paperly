@@ -21,6 +21,7 @@
     "@paperly/ocr": "workspace:*",
     "@paperly/pdf": "workspace:*",
     "@paperly/rag": "workspace:*",
+    "@paperly/report": "workspace:*",
     "@paperly/storage": "workspace:*",
     "@trigger.dev/sdk": "catalog:",
     "ai": "catalog:",
