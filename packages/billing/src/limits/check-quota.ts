@@ -6,8 +6,8 @@
  */
 
 import { db } from '@paperly/database';
-import { documents, workspaces } from '@paperly/database/schema';
-import { and, count, eq } from 'drizzle-orm';
+import { ABANDONED_UPLOAD_AFTER_MS, documents, workspaces } from '@paperly/database/schema';
+import { and, count, eq, gte, ne, or } from 'drizzle-orm';
 import { attempt, type BillingResult } from '../errors';
 import { creditBalance } from '../plans/plan';
 import { getUsedCredits, getUserPlan } from '../plans/repository';
@@ -55,7 +55,14 @@ export async function checkQuota(userId: string, request: QuotaRequest): Promise
 	const creditsRemaining = creditBalance(plan.monthlyCredits, used.data, period).remaining;
 
 	if (request.kind === 'upload_document') {
-		const existing = await attempt('Could not count documents.', () => db.select({ total: count() }).from(documents).where(eq(documents.workspaceId, request.workspaceId)));
+		// Abandoned uploads (still `uploading` after ABANDONED_UPLOAD_AFTER_MS) do not count.
+		const abandonedBefore = new Date(Date.now() - ABANDONED_UPLOAD_AFTER_MS);
+		const existing = await attempt('Could not count documents.', () =>
+			db
+				.select({ total: count() })
+				.from(documents)
+				.where(and(eq(documents.workspaceId, request.workspaceId), or(ne(documents.status, 'uploading'), gte(documents.createdAt, abandonedBefore))))
+		);
 		if (!existing.ok) return existing;
 		return evaluateQuota(plan, { creditsRemaining, documentCount: existing.data[0]?.total ?? 0, kind: 'upload_document', sizeBytes: request.sizeBytes });
 	}

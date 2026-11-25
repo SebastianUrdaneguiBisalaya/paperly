@@ -12,6 +12,13 @@ import { bigint, index, integer, jsonb, pgEnum, pgTable, text, unique, uuid } fr
 import { createdAt, id, updatedAt } from './columns';
 import { workspaces } from './workspaces';
 
+/**
+ * After this long in `uploading`, an upload is abandoned: it no longer counts
+ * toward the plan's document limit, cannot be confirmed, and the
+ * `expire-uploads` task deletes it.
+ */
+export const ABANDONED_UPLOAD_AFTER_MS = 60 * 60 * 1000;
+
 /** Where a document is in the upload and processing pipeline. */
 export const documentStatus = pgEnum('document_status', ['uploading', 'processing', 'ready', 'failed']);
 
@@ -30,8 +37,8 @@ export const documents = pgTable(
 		status: documentStatus('status').default('uploading').notNull(),
 		/** S3 key of the original file. */
 		storageKey: text('storage_key').notNull().unique(),
-		/** Hex SHA-256 of the original file. */
-		sha256: text('sha256').notNull(),
+		/** Hex SHA-256 of the original file, computed by `ingest-document` from the stored object; `null` until then. */
+		sha256: text('sha256'),
 		sizeBytes: bigint('size_bytes', { mode: 'number' }).notNull(),
 		contentType: text('content_type').notNull(),
 		/** Pages, slides or sections; `null` until the file has been read. */

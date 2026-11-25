@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { keyPrefixSchema, keySchema } from '../schemas';
-import { documentPrefix, documentSourceKey, documentTmpPrefix, figureAssetKey, pageRenderKey, reportKey, workspacePrefix } from './keys';
+import { documentPrefix, documentSourceKey, documentTmpPrefix, documentUploadPrefix, figureAssetKey, pageRenderKey, reportKey, workspacePrefix } from './keys';
 
 const ids = { documentId: 'doc_1', workspaceId: 'ws_1' };
 
@@ -21,6 +21,7 @@ describe('key builder', () => {
 		expect(document.startsWith(workspace)).toBe(true);
 		expect(documentSourceKey(ids).data?.startsWith(document)).toBe(true);
 		expect(documentTmpPrefix(ids).data?.startsWith(document)).toBe(true);
+		expect(`private/${documentUploadPrefix(ids).data ?? ''}/`).toBe(document);
 		expect(reportKey({ reportId: 'rep_9', workspaceId: 'ws_1' }).data?.startsWith(workspace)).toBe(true);
 		expect(documentPrefix({ documentId: 'doc_10', workspaceId: 'ws_1' }).data?.startsWith(document)).toBe(false);
 	});

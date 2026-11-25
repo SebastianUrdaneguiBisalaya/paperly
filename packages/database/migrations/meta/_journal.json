@@ -50,6 +50,13 @@
       "when": 1795572353588,
       "tag": "0006_seed_ai_models",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795649710863,
+      "tag": "0007_document_sha256_nullable",
+      "breakpoints": true
     }
   ]
 }

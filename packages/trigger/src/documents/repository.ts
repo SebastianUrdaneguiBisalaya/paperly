@@ -8,12 +8,14 @@
 import { type Block, blocksSchema, type FigureBlock } from '@paperly/blocks';
 import { db } from '@paperly/database';
 import { documentBlocks, documents, documentUnits, workspaces } from '@paperly/database/schema';
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, lt, sql } from 'drizzle-orm';
 
 /** What the tasks need about a document. */
 export interface DocumentRecord {
 	readonly contentType: string;
 	readonly id: string;
+	/** Hex SHA-256 of the original file; `null` until `ingest-document` computes it. */
+	readonly sha256: string | null;
 	readonly storageKey: string;
 	/** The workspace owner, charged for the document's AI usage. */
 	readonly userId: string;
@@ -29,7 +31,7 @@ export type UnitKind = (typeof documentUnits.kind.enumValues)[number];
 /** Loads a document with its workspace owner, or `null` when it no longer exists. */
 export async function loadDocument(documentId: string): Promise<DocumentRecord | null> {
 	const [row] = await db
-		.select({ contentType: documents.contentType, id: documents.id, storageKey: documents.storageKey, userId: workspaces.ownerId, workspaceId: documents.workspaceId })
+		.select({ contentType: documents.contentType, id: documents.id, sha256: documents.sha256, storageKey: documents.storageKey, userId: workspaces.ownerId, workspaceId: documents.workspaceId })
 		.from(documents)
 		.innerJoin(workspaces, eq(workspaces.id, documents.workspaceId))
 		.where(eq(documents.id, documentId))
@@ -43,6 +45,11 @@ export async function setDocumentStatus(documentId: string, status: DocumentStat
 		.update(documents)
 		.set(unitCount === undefined ? { status } : { status, unitCount })
 		.where(eq(documents.id, documentId));
+}
+
+/** Stores the SHA-256 of the original file. */
+export async function setDocumentSha256(documentId: string, sha256: string): Promise<void> {
+	await db.update(documents).set({ sha256 }).where(eq(documents.id, documentId));
 }
 
 /** Records how a unit was read; a retry overwrites it. */
@@ -114,4 +121,30 @@ export async function saveFigureDescription(documentId: string, figure: FigureBl
 		.update(documentBlocks)
 		.set({ content })
 		.where(and(eq(documentBlocks.documentId, documentId), eq(documentBlocks.blockId, figure.id)));
+}
+
+/** A document whose upload was never confirmed. */
+export interface AbandonedUpload {
+	readonly id: string;
+	readonly workspaceId: string;
+}
+
+/**
+ * Documents still `uploading` that were created before `before`, oldest first.
+ *
+ * @param before - Uploads created earlier are abandoned.
+ * @param limit - Most documents to return.
+ */
+export async function abandonedUploads(before: Date, limit: number): Promise<readonly AbandonedUpload[]> {
+	return await db
+		.select({ id: documents.id, workspaceId: documents.workspaceId })
+		.from(documents)
+		.where(and(eq(documents.status, 'uploading'), lt(documents.createdAt, before)))
+		.orderBy(asc(documents.createdAt))
+		.limit(limit);
+}
+
+/** Deletes a document row only while it is still `uploading`, so a late confirmation is never lost. */
+export async function deleteAbandonedUpload(documentId: string): Promise<void> {
+	await db.delete(documents).where(and(eq(documents.id, documentId), eq(documents.status, 'uploading')));
 }

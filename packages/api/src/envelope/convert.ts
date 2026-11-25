@@ -7,6 +7,8 @@
 
 import type { AuthError, AuthErrorCode } from '@paperly/auth';
 import type { BillingError, BillingErrorCode } from '@paperly/billing';
+import type { DocumentError, DocumentErrorCode } from '@paperly/documents';
+import type { WorkspaceError, WorkspaceErrorCode } from '@paperly/workspaces';
 import type { z } from 'zod';
 import { type ApiErrorCode, type ApiFailure, apiFailure } from './envelope';
 
@@ -57,6 +59,54 @@ const BILLING_CODES: Readonly<Record<BillingErrorCode, ApiErrorCode>> = {
 export function fromBillingError(error: Pick<BillingError, 'code' | 'message'>): ApiFailure {
 	const code = BILLING_CODES[error.code];
 	return apiFailure(code, code === 'internal_error' ? INTERNAL_MESSAGE : error.message);
+}
+
+const WORKSPACE_CODES: Readonly<Record<WorkspaceErrorCode, ApiErrorCode>> = {
+	billing_error: 'internal_error',
+	database_error: 'internal_error',
+	not_found: 'not_found',
+	quota_exceeded: 'quota_exceeded',
+	task_error: 'internal_error',
+};
+
+/**
+ * Turns a `WorkspaceError` from `@paperly/workspaces` into an {@link ApiFailure}.
+ * Internal failures are logged with their cause and sent as a generic
+ * `internal_error`, never leaking details.
+ *
+ * @param error - The workspace error.
+ */
+export function fromWorkspaceError(error: Pick<WorkspaceError, 'cause' | 'code' | 'message'>): ApiFailure {
+	return toFailure(WORKSPACE_CODES[error.code], error);
+}
+
+const DOCUMENT_CODES: Readonly<Record<DocumentErrorCode, ApiErrorCode>> = {
+	billing_error: 'internal_error',
+	database_error: 'internal_error',
+	invalid_upload: 'validation_error',
+	not_found: 'not_found',
+	quota_exceeded: 'quota_exceeded',
+	storage_error: 'internal_error',
+	task_error: 'internal_error',
+	upload_missing: 'validation_error',
+};
+
+/**
+ * Turns a `DocumentError` from `@paperly/documents` into an {@link ApiFailure}.
+ * `invalid_upload` keeps its issues. Internal failures are logged with their
+ * cause and sent as a generic `internal_error`, never leaking details.
+ *
+ * @param error - The document error.
+ */
+export function fromDocumentError(error: Pick<DocumentError, 'cause' | 'code' | 'issues' | 'message'>): ApiFailure {
+	return toFailure(DOCUMENT_CODES[error.code], error, error.issues);
+}
+
+/** Builds the failure of a mapped code, logging internal errors instead of sending them. */
+function toFailure(code: ApiErrorCode, error: Pick<Error, 'cause' | 'message'>, issues: readonly string[] = []): ApiFailure {
+	if (code !== 'internal_error') return apiFailure(code, error.message, issues);
+	console.error(`[api] ${error.message}`, error.cause);
+	return apiFailure(code, INTERNAL_MESSAGE);
 }
 
 /** The message of every `internal_error`. */

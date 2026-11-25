@@ -8,12 +8,9 @@
 
 import { documentPrefix, workspacePrefix } from '@paperly/storage';
 import { schemaTask } from '@trigger.dev/sdk';
-import { z } from 'zod';
+import { cleanupPayloadSchema } from '../contracts';
 import { CLEANUP_MACHINE, CLEANUP_MAX_DURATION, cleanupConcurrency } from '../limits';
 import { getStorage, orThrow } from '../shared/services';
-
-/** Payload of `cleanup`: the workspace, plus the document when only that document was removed. */
-export const cleanupPayloadSchema = z.object({ documentId: z.uuid().optional(), workspaceId: z.uuid() });
 
 /** Safe to retry: S3 deletes are idempotent. */
 export const cleanup = schemaTask({
