@@ -82,3 +82,25 @@ export async function getCreditBalance(userId: string, at: Date = new Date()): P
 	if (!used.ok) return used;
 	return success(creditBalance(userPlan.data.plan.monthlyCredits, used.data, userPlan.data.period));
 }
+
+/** A user's plan and the credit balance of the period in effect. */
+export interface BillingSummary {
+	readonly credits: CreditBalance;
+	readonly plan: Plan;
+}
+
+/**
+ * The user's plan and credit balance, reading the plan once.
+ *
+ * @param userId - The session user's id; never from the client.
+ * @param at - The moment to evaluate. Defaults to now.
+ * @returns The summary, `no_subscription`, or a `database_error`.
+ */
+export async function getBillingSummary(userId: string, at: Date = new Date()): Promise<BillingResult<BillingSummary>> {
+	const userPlan = await getUserPlan(userId, at);
+	if (!userPlan.ok) return userPlan;
+	const { period, plan } = userPlan.data;
+	const used = await getUsedCredits(userId, period);
+	if (!used.ok) return used;
+	return success({ credits: creditBalance(plan.monthlyCredits, used.data, period), plan });
+}

@@ -21,7 +21,10 @@
       "dependencies": {
         "@paperly/api": "workspace:*",
         "@paperly/auth": "workspace:*",
+        "@paperly/billing": "workspace:*",
+        "@paperly/documents": "workspace:*",
         "@paperly/ui": "workspace:*",
+        "@paperly/workspaces": "workspace:*",
         "lucide-react": "^1.78.0",
         "next": "catalog:",
         "nuqs": "2.10.3",
@@ -60,15 +63,11 @@
       "dependencies": {
         "@paperly/auth": "workspace:*",
         "@paperly/billing": "workspace:*",
-        "@paperly/blocks": "workspace:*",
-        "@paperly/database": "workspace:*",
-        "@paperly/storage": "workspace:*",
-        "@trigger.dev/sdk": "catalog:",
-        "drizzle-orm": "catalog:",
+        "@paperly/documents": "workspace:*",
+        "@paperly/workspaces": "workspace:*",
         "zod": "catalog:",
       },
       "devDependencies": {
-        "@paperly/trigger": "workspace:*",
         "typescript": "catalog:",
       },
     },
@@ -117,6 +116,23 @@
       "devDependencies": {
         "@types/pg": "catalog:",
         "drizzle-kit": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "packages/documents": {
+      "name": "@paperly/documents",
+      "dependencies": {
+        "@paperly/auth": "workspace:*",
+        "@paperly/billing": "workspace:*",
+        "@paperly/blocks": "workspace:*",
+        "@paperly/database": "workspace:*",
+        "@paperly/storage": "workspace:*",
+        "@paperly/trigger": "workspace:*",
+        "@trigger.dev/sdk": "catalog:",
+        "drizzle-orm": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
         "typescript": "catalog:",
       },
     },
@@ -238,6 +254,21 @@
       "peerDependencies": {
         "react": "catalog:",
         "react-dom": "catalog:",
+      },
+    },
+    "packages/workspaces": {
+      "name": "@paperly/workspaces",
+      "dependencies": {
+        "@paperly/auth": "workspace:*",
+        "@paperly/billing": "workspace:*",
+        "@paperly/database": "workspace:*",
+        "@paperly/trigger": "workspace:*",
+        "@trigger.dev/sdk": "catalog:",
+        "drizzle-orm": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
       },
     },
   },
@@ -699,6 +730,8 @@
 
     "@paperly/database": ["@paperly/database@workspace:packages/database"],
 
+    "@paperly/documents": ["@paperly/documents@workspace:packages/documents"],
+
     "@paperly/mailing": ["@paperly/mailing@workspace:packages/mailing"],
 
     "@paperly/ocr": ["@paperly/ocr@workspace:packages/ocr"],
@@ -716,6 +749,8 @@
     "@paperly/ui": ["@paperly/ui@workspace:packages/ui"],
 
     "@paperly/web": ["@paperly/web@workspace:apps/web"],
+
+    "@paperly/workspaces": ["@paperly/workspaces@workspace:packages/workspaces"],
 
     "@prisma/config": ["@prisma/config@6.19.3", "", { "dependencies": { "c12": "3.1.0", "deepmerge-ts": "7.1.5", "effect": "3.21.0", "empathic": "2.0.0" } }, "sha512-CBPT44BjlQxEt8kiMEauji2WHTDoVBOKl7UlewXmUgBPnr/oPRZC3psci5chJnYmH0ivEIog2OU9PGWoki3DLQ=="],
 

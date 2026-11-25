@@ -1,0 +1,30 @@
+{
+  "name": "@paperly/documents",
+  "private": true,
+  "license": "UNLICENSED",
+  "author": {
+    "name": "Sebastian Marat Urdanegui Bisalaya",
+    "url": "https://sebastianurdanegui.com"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@paperly/auth": "workspace:*",
+    "@paperly/billing": "workspace:*",
+    "@paperly/blocks": "workspace:*",
+    "@paperly/database": "workspace:*",
+    "@paperly/storage": "workspace:*",
+    "@paperly/trigger": "workspace:*",
+    "@trigger.dev/sdk": "catalog:",
+    "drizzle-orm": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}

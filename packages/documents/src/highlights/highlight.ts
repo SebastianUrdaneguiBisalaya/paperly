@@ -10,9 +10,8 @@ import type { WorkspaceAccess } from '@paperly/auth';
 import { db } from '@paperly/database';
 import { documentBlocks, documents } from '@paperly/database/schema';
 import { and, asc, eq, inArray } from 'drizzle-orm';
-import { type ApiResponse, apiFailure, apiSuccess } from '../envelope/envelope';
-import { attempt } from '../shared/services';
-import { isDocumentId } from './documents';
+import { attempt, type DocumentResult, failure, success } from '../errors';
+import { isDocumentId } from '../shared/find-document';
 import { type CitationHighlight, toHighlight } from './to-highlight';
 
 /**
@@ -21,11 +20,11 @@ import { type CitationHighlight, toHighlight } from './to-highlight';
  * @param access - From `requireWorkspaceAccess(..., 'documents:read')`.
  * @param documentId - The cited document.
  * @param blockIds - The cited block ids.
- * @returns The highlight, or `not_found` when the document is not in the workspace or no block exists.
+ * @returns The highlight, `not_found` when the document is not in the workspace or no block exists, or a `database_error`.
  */
-export async function getCitationHighlight(access: WorkspaceAccess, documentId: string, blockIds: readonly string[]): Promise<ApiResponse<CitationHighlight>> {
-	if (!isDocumentId(documentId)) return apiFailure('not_found', 'Citation not found.');
-	const rows = await attempt('Could not load the cited blocks.', () =>
+export async function getCitationHighlight(access: WorkspaceAccess, documentId: string, blockIds: readonly string[]): Promise<DocumentResult<CitationHighlight>> {
+	if (!isDocumentId(documentId)) return failure('not_found', 'Citation not found.');
+	const rows = await attempt('database_error', 'Could not load the cited blocks.', () =>
 		db
 			.select({ content: documentBlocks.content })
 			.from(documentBlocks)
@@ -36,5 +35,5 @@ export async function getCitationHighlight(access: WorkspaceAccess, documentId: 
 	if (!rows.ok) return rows;
 
 	const highlight = toHighlight(rows.data.map(row => row.content));
-	return highlight ? apiSuccess(highlight) : apiFailure('not_found', 'Citation not found.');
+	return highlight ? success(highlight) : failure('not_found', 'Citation not found.');
 }

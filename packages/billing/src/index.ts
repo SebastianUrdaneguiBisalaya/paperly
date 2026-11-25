@@ -20,6 +20,6 @@ export { BillingError, type BillingErrorCode, type BillingFailure, type BillingR
 export { checkQuota, type QuotaRequest } from './limits/check-quota';
 export { evaluateQuota, type QuotaCheck } from './limits/evaluate';
 export { type BillingPeriod, type CreditBalance, creditBalance, type Plan, type PlanLimits, periodAt } from './plans/plan';
-export { getCreditBalance, getUsedCredits, getUserPlan, type UserPlan } from './plans/repository';
+export { type BillingSummary, getBillingSummary, getCreditBalance, getUsedCredits, getUserPlan, type UserPlan } from './plans/repository';
 export { renewEndedPeriods } from './renewal/renew-periods';
 export { recordUsage, type UsageFeature, type UsageRecord } from './usage/record-usage';

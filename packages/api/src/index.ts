@@ -13,7 +13,7 @@
  * @packageDocumentation
  */
 
-export { fromAuthError, fromBillingError, fromStorageError, fromZodError, INTERNAL_MESSAGE } from './envelope/convert';
+export { fromAuthError, fromBillingError, fromDocumentError, fromWorkspaceError, fromZodError, INTERNAL_MESSAGE } from './envelope/convert';
 export {
 	API_ERROR_CODES,
 	API_ERROR_STATUS,

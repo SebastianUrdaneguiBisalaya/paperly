@@ -13,7 +13,10 @@
   "dependencies": {
     "@paperly/api": "workspace:*",
     "@paperly/auth": "workspace:*",
+    "@paperly/billing": "workspace:*",
+    "@paperly/documents": "workspace:*",
     "@paperly/ui": "workspace:*",
+    "@paperly/workspaces": "workspace:*",
     "lucide-react": "^1.78.0",
     "next": "catalog:",
     "nuqs": "2.10.3",
