@@ -20,7 +20,7 @@ export default defineConfig({
 	},
 	dirs: ['packages/trigger'],
 	build: {
-		// Native (canvas) and worker-based (pdf.js) packages must load from node_modules, not the bundle.
-		external: ['@napi-rs/canvas', 'pdfjs-dist'],
+		// Native (canvas), worker-based (pdf.js) and asset-loading (react-pdf: fonts, WASM layout) packages must load from node_modules, not the bundle.
+		external: ['@napi-rs/canvas', 'pdfjs-dist', '@react-pdf/renderer'],
 	},
 });

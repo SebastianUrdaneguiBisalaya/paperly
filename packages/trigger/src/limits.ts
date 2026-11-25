@@ -30,6 +30,7 @@ export const INGEST_MACHINE = 'small-2x';
 export const INGEST_OOM_MACHINE = 'medium-2x';
 export const PAGE_MACHINE = 'small-1x';
 export const EMBED_MACHINE = 'small-1x';
+export const REPORT_MACHINE = 'small-2x';
 export const CLEANUP_MACHINE = 'micro';
 
 /* Maximum compute seconds of one attempt. */
@@ -37,4 +38,5 @@ export const CLEANUP_MACHINE = 'micro';
 export const INGEST_MAX_DURATION = 3600;
 export const PAGE_MAX_DURATION = 600;
 export const EMBED_MAX_DURATION = 1800;
+export const REPORT_MAX_DURATION = 900;
 export const CLEANUP_MAX_DURATION = 600;
