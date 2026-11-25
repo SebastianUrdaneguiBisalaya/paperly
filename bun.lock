@@ -19,6 +19,8 @@
       "name": "@paperly/web",
       "version": "0.1.0",
       "dependencies": {
+        "@paperly/api": "workspace:*",
+        "@paperly/auth": "workspace:*",
         "@paperly/ui": "workspace:*",
         "lucide-react": "^1.78.0",
         "next": "catalog:",
@@ -58,9 +60,15 @@
       "dependencies": {
         "@paperly/auth": "workspace:*",
         "@paperly/billing": "workspace:*",
+        "@paperly/blocks": "workspace:*",
+        "@paperly/database": "workspace:*",
+        "@paperly/storage": "workspace:*",
+        "@trigger.dev/sdk": "catalog:",
+        "drizzle-orm": "catalog:",
         "zod": "catalog:",
       },
       "devDependencies": {
+        "@paperly/trigger": "workspace:*",
         "typescript": "catalog:",
       },
     },

@@ -1,7 +1,8 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-	transpilePackages: ['@paperly/ui'],
+	/** Workspace packages export TypeScript sources. */
+	transpilePackages: ['@paperly/api', '@paperly/auth', '@paperly/billing', '@paperly/blocks', '@paperly/database', '@paperly/mailing', '@paperly/storage', '@paperly/ui'],
 	cacheComponents: true,
 	partialPrefetching: true,
 	reactCompiler: true,

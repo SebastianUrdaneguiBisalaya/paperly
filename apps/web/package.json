@@ -11,6 +11,8 @@
     "typecheck": "next typegen && tsc --noEmit --incremental false"
   },
   "dependencies": {
+    "@paperly/api": "workspace:*",
+    "@paperly/auth": "workspace:*",
     "@paperly/ui": "workspace:*",
     "lucide-react": "^1.78.0",
     "next": "catalog:",
