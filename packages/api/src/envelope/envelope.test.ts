@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { z } from 'zod';
-import { fromAuthError, fromZodError, INTERNAL_MESSAGE } from './convert';
+import { fromAuthError, fromBillingError, fromZodError, INTERNAL_MESSAGE } from './convert';
 import { API_ERROR_CODES, API_ERROR_STATUS, apiFailure, apiSuccess, statusOf } from './envelope';
 
 describe('error codes', () => {
@@ -51,5 +51,18 @@ describe('fromAuthError', () => {
 		expect(fromAuthError({ code: 'not_found', message: 'Workspace not found.' }).error.code).toBe('not_found');
 		expect(fromAuthError({ code: 'forbidden', message: 'No.' }).error.code).toBe('forbidden');
 		expect(fromAuthError({ code: 'database_error', message: 'connection refused at 10.0.0.1' }).error).toEqual({ code: 'internal_error', issues: [], message: INTERNAL_MESSAGE });
+	});
+});
+
+describe('fromBillingError', () => {
+	test('keeps quota_exceeded and its message as a 402', () => {
+		const failure = fromBillingError({ code: 'quota_exceeded', message: 'You have no credits left this period.' });
+		expect(failure.error).toEqual({ code: 'quota_exceeded', issues: [], message: 'You have no credits left this period.' });
+		expect(statusOf(failure)).toBe(402);
+	});
+
+	test('hides other billing errors behind internal_error', () => {
+		expect(fromBillingError({ code: 'no_subscription', message: 'The account has no plan.' }).error).toEqual({ code: 'internal_error', issues: [], message: INTERNAL_MESSAGE });
+		expect(fromBillingError({ code: 'database_error', message: 'connection refused at 10.0.0.1' }).error).toEqual({ code: 'internal_error', issues: [], message: INTERNAL_MESSAGE });
 	});
 });
