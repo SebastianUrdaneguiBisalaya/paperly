@@ -1,0 +1,1 @@
+ALTER TABLE "documents" ALTER COLUMN "sha256" DROP NOT NULL;

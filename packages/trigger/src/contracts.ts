@@ -1,0 +1,37 @@
+/**
+ * `@paperly/trigger/contracts`: ids and payloads of the tasks the backend
+ * triggers, without the task implementations. Backend code (Next.js routes)
+ * imports this entry instead of the tasks, so it never pulls the PDF, OCR or
+ * report code, not even its types. The tasks validate their payload with the
+ * same schemas.
+ *
+ * @example
+ * ```ts
+ * import type { IngestDocumentTask } from '@paperly/trigger/contracts';
+ *
+ * await tasks.trigger<IngestDocumentTask>('ingest-document', { documentId });
+ * ```
+ *
+ * @module
+ */
+
+import type { Task } from '@trigger.dev/sdk';
+import { z } from 'zod';
+
+/** Payload of `ingest-document`: IDs only. */
+export const ingestDocumentPayloadSchema = z.object({ documentId: z.uuid() });
+
+/** Payload of `cleanup`: the workspace, plus the document when only that document was removed. */
+export const cleanupPayloadSchema = z.object({ documentId: z.uuid().optional(), workspaceId: z.uuid() });
+
+/** Payload of `ingest-document`. */
+export type IngestDocumentPayload = z.input<typeof ingestDocumentPayloadSchema>;
+
+/** Payload of `cleanup`. */
+export type CleanupPayload = z.input<typeof cleanupPayloadSchema>;
+
+/** `ingest-document`, as seen by code that triggers it. */
+export type IngestDocumentTask = Task<'ingest-document', IngestDocumentPayload>;
+
+/** `cleanup`, as seen by code that triggers it. */
+export type CleanupTask = Task<'cleanup', CleanupPayload>;

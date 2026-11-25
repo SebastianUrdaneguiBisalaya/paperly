@@ -9,17 +9,15 @@
 import type { ExtractedUnit } from '@paperly/blocks';
 import { documentTmpPrefix, figureAssetKey, pageRenderKey } from '@paperly/storage';
 import { AbortTaskRunError, metadata, schemaTask } from '@trigger.dev/sdk';
-import { z } from 'zod';
+import { ingestDocumentPayloadSchema } from '../contracts';
 import { INGEST_MACHINE, INGEST_MAX_DURATION, INGEST_OOM_MACHINE, ingestConcurrency } from '../limits';
 import { getStorage, orThrow } from '../shared/services';
 import { withAssetKeys } from './assets';
 import { extractorFor, isRetryable } from './extractors';
+import { sha256OfUrl } from './hash';
 import { indexDocument } from './index-document';
 import { processPage } from './process-page';
-import { type DocumentRecord, loadDocument, replacePageBlocks, saveUnit, setDocumentStatus } from './repository';
-
-/** Payload of `ingest-document`: IDs only. */
-export const ingestDocumentPayloadSchema = z.object({ documentId: z.uuid() });
+import { type DocumentRecord, loadDocument, replacePageBlocks, saveUnit, setDocumentSha256, setDocumentStatus } from './repository';
 
 /** Most items in one `batchTriggerAndWait`. */
 const MAX_BATCH_ITEMS = 1000;
@@ -29,6 +27,8 @@ const MAX_BATCH_ITEMS = 1000;
  * `concurrencyKey: userId`. Safe to retry: units, blocks and S3 keys are
  * deterministic and overwritten, and child runs use idempotency keys scoped
  * to this run, so a retry reuses the pages already processed.
+ *
+ * The document's SHA-256 is computed first, streaming the stored file.
  *
  * Metadata: `stage` (`extracting` → `pages` → `indexing` → `ready`),
  * `units` (extracted so far), `pages` (units sent to `process-page`).
@@ -64,6 +64,8 @@ export const ingestDocument = schemaTask({
 		metadata.set('stage', 'extracting').set('units', 0);
 
 		const source = orThrow(await getStorage().createDownload({ key: document.storageKey }));
+		// Computed from the stored object, never taken from the client; a retry reuses the stored hash.
+		if (!document.sha256) await setDocumentSha256(documentId, await sha256OfUrl(source.url));
 		// Only unit numbers are kept; blocks and images leave memory as soon as they are stored.
 		const pages: number[] = [];
 		const extracted = await extractor.extract({ url: source.url }, async unit => {

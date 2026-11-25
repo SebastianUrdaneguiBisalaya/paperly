@@ -30,8 +30,8 @@ export const documents = pgTable(
 		status: documentStatus('status').default('uploading').notNull(),
 		/** S3 key of the original file. */
 		storageKey: text('storage_key').notNull().unique(),
-		/** Hex SHA-256 of the original file. */
-		sha256: text('sha256').notNull(),
+		/** Hex SHA-256 of the original file, computed by `ingest-document` from the stored object; `null` until then. */
+		sha256: text('sha256'),
 		sizeBytes: bigint('size_bytes', { mode: 'number' }).notNull(),
 		contentType: text('content_type').notNull(),
 		/** Pages, slides or sections; `null` until the file has been read. */

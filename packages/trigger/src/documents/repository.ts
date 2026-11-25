@@ -14,6 +14,8 @@ import { and, asc, eq, sql } from 'drizzle-orm';
 export interface DocumentRecord {
 	readonly contentType: string;
 	readonly id: string;
+	/** Hex SHA-256 of the original file; `null` until `ingest-document` computes it. */
+	readonly sha256: string | null;
 	readonly storageKey: string;
 	/** The workspace owner, charged for the document's AI usage. */
 	readonly userId: string;
@@ -29,7 +31,7 @@ export type UnitKind = (typeof documentUnits.kind.enumValues)[number];
 /** Loads a document with its workspace owner, or `null` when it no longer exists. */
 export async function loadDocument(documentId: string): Promise<DocumentRecord | null> {
 	const [row] = await db
-		.select({ contentType: documents.contentType, id: documents.id, storageKey: documents.storageKey, userId: workspaces.ownerId, workspaceId: documents.workspaceId })
+		.select({ contentType: documents.contentType, id: documents.id, sha256: documents.sha256, storageKey: documents.storageKey, userId: workspaces.ownerId, workspaceId: documents.workspaceId })
 		.from(documents)
 		.innerJoin(workspaces, eq(workspaces.id, documents.workspaceId))
 		.where(eq(documents.id, documentId))
@@ -43,6 +45,11 @@ export async function setDocumentStatus(documentId: string, status: DocumentStat
 		.update(documents)
 		.set(unitCount === undefined ? { status } : { status, unitCount })
 		.where(eq(documents.id, documentId));
+}
+
+/** Stores the SHA-256 of the original file. */
+export async function setDocumentSha256(documentId: string, sha256: string): Promise<void> {
+	await db.update(documents).set({ sha256 }).where(eq(documents.id, documentId));
 }
 
 /** Records how a unit was read; a retry overwrites it. */
