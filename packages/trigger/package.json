@@ -14,8 +14,18 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@paperly/ai": "workspace:*",
     "@paperly/billing": "workspace:*",
-    "@trigger.dev/sdk": "catalog:"
+    "@paperly/blocks": "workspace:*",
+    "@paperly/database": "workspace:*",
+    "@paperly/ocr": "workspace:*",
+    "@paperly/pdf": "workspace:*",
+    "@paperly/rag": "workspace:*",
+    "@paperly/storage": "workspace:*",
+    "@trigger.dev/sdk": "catalog:",
+    "ai": "catalog:",
+    "drizzle-orm": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "typescript": "catalog:"

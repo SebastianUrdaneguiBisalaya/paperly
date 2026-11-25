@@ -10,6 +10,9 @@
  * private/workspaces/{workspaceId}/reports/{reportId}.pdf
  * ```
  *
+ * {@link workspacePrefix} and {@link documentPrefix} cover everything a
+ * workspace or document owns, for deleting it with `Storage.deleteByPrefix`.
+ *
  * Temporary objects (page renders and figure images) only exist so a vision
  * LLM can read them through a presigned URL. They share the
  * {@link documentTmpPrefix} of their document and are removed with
@@ -27,6 +30,7 @@ const documentSchema = z.object({ documentId: idSegmentSchema, workspaceId: idSe
 const pageSchema = documentSchema.extend({ page: z.number().int({ error: 'The page must be a whole number.' }).min(1, { error: 'Pages start at 1.' }) });
 const assetSchema = documentSchema.extend({ assetId: idSegmentSchema });
 const reportSchema = z.object({ reportId: idSegmentSchema, workspaceId: idSegmentSchema });
+const workspaceSchema = z.object({ workspaceId: idSegmentSchema });
 
 /** Identifies a document inside a workspace. */
 export type DocumentKeyInput = z.input<typeof documentSchema>;
@@ -36,6 +40,18 @@ export type PageKeyInput = z.input<typeof pageSchema>;
 export type AssetKeyInput = z.input<typeof assetSchema>;
 /** Identifies a report inside a workspace. */
 export type ReportKeyInput = z.input<typeof reportSchema>;
+/** Identifies a workspace. */
+export type WorkspaceKeyInput = z.input<typeof workspaceSchema>;
+
+/** The folder of every object of a workspace, ending with `/`: `private/workspaces/{workspaceId}/`. */
+export function workspacePrefix(input: WorkspaceKeyInput): StorageResult<string> {
+	return build(workspaceSchema, input, ({ workspaceId }) => `${workspaceRoot(workspaceId)}/`);
+}
+
+/** The folder of every object of a document, ending with `/`: `.../documents/{documentId}/`. */
+export function documentPrefix(input: DocumentKeyInput): StorageResult<string> {
+	return build(documentSchema, input, ({ documentId, workspaceId }) => `${documentRoot(workspaceId, documentId)}/`);
+}
 
 /** The uploaded original: `.../documents/{documentId}/source.pdf`. */
 export function documentSourceKey(input: DocumentKeyInput): StorageResult<string> {

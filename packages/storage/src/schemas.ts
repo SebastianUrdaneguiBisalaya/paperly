@@ -281,7 +281,9 @@ export const copyRequestSchema = z.object({
  */
 export const putRequestSchema = z.object({
 	/** The object's bytes. Sent with an explicit `ContentLength`. */
-	body: z.instanceof(Uint8Array, { error: 'The body must be a Uint8Array.' }).refine(body => body.byteLength <= MAX_UPLOAD_BYTES, { error: 'The body must not exceed 5 GB.' }),
+	body: z
+		.custom<Uint8Array>(value => value instanceof Uint8Array, { error: 'The body must be a Uint8Array.' })
+		.refine(body => body.byteLength <= MAX_UPLOAD_BYTES, { error: 'The body must not exceed 5 GB.' }),
 	/** The object's MIME type, e.g. `image/png`. */
 	contentType: contentTypeSchema,
 	/** The exact key to write, usually built with the key builder. */

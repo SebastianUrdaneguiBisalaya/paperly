@@ -174,8 +174,18 @@
     "packages/trigger": {
       "name": "@paperly/trigger",
       "dependencies": {
+        "@paperly/ai": "workspace:*",
         "@paperly/billing": "workspace:*",
+        "@paperly/blocks": "workspace:*",
+        "@paperly/database": "workspace:*",
+        "@paperly/ocr": "workspace:*",
+        "@paperly/pdf": "workspace:*",
+        "@paperly/rag": "workspace:*",
+        "@paperly/storage": "workspace:*",
         "@trigger.dev/sdk": "catalog:",
+        "ai": "catalog:",
+        "drizzle-orm": "catalog:",
+        "zod": "catalog:",
       },
       "devDependencies": {
         "typescript": "catalog:",
