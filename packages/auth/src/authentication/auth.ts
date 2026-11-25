@@ -42,7 +42,7 @@ export const auth = betterAuth({
 				 * Sets up every new account (Free plan + personal workspace), whatever the
 				 * sign-up method, then sends the welcome email. Better Auth runs this after
 				 * the user row is committed, so a failure cannot undo the sign-up: it is
-				 * logged, and `provisionUser` (idempotent) can be run again for that user.
+				 * logged, and `requireAccount` (used by `GET /api/me`) repairs the account later.
 				 */
 				after: async user => {
 					const provisioned = await provisionUser(user.id);

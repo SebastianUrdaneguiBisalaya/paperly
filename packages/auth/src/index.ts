@@ -22,7 +22,7 @@
 
 export { type Auth, auth, type Session } from './authentication/auth';
 export { DEFAULT_PLAN_ID, PERSONAL_WORKSPACE_NAME, type ProvisionedUser, provisionUser } from './authentication/provisioning';
-export { requireSession } from './authentication/session';
+export { requireAccount, requireSession } from './authentication/session';
 export { can, ROLE_PERMISSIONS, WORKSPACE_PERMISSIONS, type WorkspacePermission, type WorkspaceRole } from './authorization/permissions';
 export { requireWorkspaceAccess, type WorkspaceAccess } from './authorization/workspace-access';
 export { AuthError, type AuthErrorCode, type AuthFailure, type AuthResult, type AuthSuccess } from './errors';
