@@ -1,0 +1,55 @@
+/**
+ * Converts errors from Zod and from other packages into {@link ApiFailure}s.
+ * Only type imports from other packages, so this module stays client-safe.
+ *
+ * @module
+ */
+
+import type { AuthError, AuthErrorCode } from '@paperly/auth';
+import type { z } from 'zod';
+import { type ApiErrorCode, type ApiFailure, apiFailure } from './envelope';
+
+type ZodIssue = z.ZodError['issues'][number];
+
+/**
+ * Turns a Zod error into a `validation_error` whose `issues` are
+ * `path: message` entries. For unions, only the closest branch is reported.
+ *
+ * @param error - The Zod error.
+ * @param message - The summary. Defaults to `Invalid request.`.
+ */
+export function fromZodError(error: z.ZodError, message = 'Invalid request.'): ApiFailure {
+	return apiFailure('validation_error', message, describeIssues(error.issues, []));
+}
+
+const AUTH_CODES: Readonly<Record<AuthErrorCode, ApiErrorCode>> = {
+	database_error: 'internal_error',
+	forbidden: 'forbidden',
+	not_found: 'not_found',
+	unauthorized: 'unauthorized',
+};
+
+/**
+ * Turns an `AuthError` from `@paperly/auth` into an {@link ApiFailure}.
+ * Database failures become a generic `internal_error`, never leaking details.
+ *
+ * @param error - The auth error.
+ */
+export function fromAuthError(error: Pick<AuthError, 'code' | 'message'>): ApiFailure {
+	const code = AUTH_CODES[error.code];
+	return apiFailure(code, code === 'internal_error' ? INTERNAL_MESSAGE : error.message);
+}
+
+/** The message of every `internal_error`. */
+export const INTERNAL_MESSAGE = 'Something went wrong. Please try again.';
+
+function describeIssues(issues: readonly ZodIssue[], parentPath: readonly PropertyKey[]): string[] {
+	return issues.flatMap(issue => {
+		const path = [...parentPath, ...issue.path];
+		if (issue.code === 'invalid_union' && issue.errors.length > 0) {
+			const closest = issue.errors.reduce((best, branch) => (branch.length < best.length ? branch : best));
+			return describeIssues(closest, path);
+		}
+		return [path.length > 0 ? `${path.map(String).join('.')}: ${issue.message}` : issue.message];
+	});
+}
