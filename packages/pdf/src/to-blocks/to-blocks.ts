@@ -165,7 +165,7 @@ function toBlock(draft: Draft, id: string, page: number): Block {
 }
 
 /** Joins lines with spaces (undoing end-of-line hyphenation) and merges runs with the same formatting. */
-export function toInlines(lines: readonly (readonly LinkedRun[])[]): Inline[] {
+function toInlines(lines: readonly (readonly LinkedRun[])[]): Inline[] {
 	const inlines: Inline[] = [];
 	const push = (run: LinkedRun, text: string) => {
 		const inline: Inline = { text, ...(run.bold ? { bold: true } : {}), ...(run.italic ? { italic: true } : {}), ...(run.href ? { href: run.href } : {}) };

@@ -1,22 +1,15 @@
 import { describe, expect, test } from 'bun:test';
-import { PdfDocument } from '../document/document';
-import { buildPdf, type FixturePage } from '../testing/fixtures';
-import type { PdfTable } from '../types';
-import { findGrids } from './detect-tables';
+import type { FixturePage } from '../testing/fixtures';
+import { withPages } from '../testing/with-page';
+import { type DetectedTable, detectTables, findGrids } from './detect-tables';
 
-async function tablesOf(...pages: FixturePage[]): Promise<PdfTable[]> {
-	const opened = await PdfDocument.open(buildPdf(pages));
-	if (!opened.ok) throw opened.error;
-	const tables: PdfTable[] = [];
-	const result = await opened.data.eachTable(table => {
-		tables.push(table);
-	});
-	await opened.data.close();
-	if (!result.ok) throw result.error;
-	return tables;
+/** Detected tables of every page, with their 1-based page number. */
+async function tablesOf(...pages: FixturePage[]): Promise<(DetectedTable & { readonly pageNumber: number })[]> {
+	const perPage = await withPages(pages, async page => (await detectTables(page)).map(table => ({ ...table, pageNumber: page.pageNumber })));
+	return perPage.flat();
 }
 
-describe('eachTable', () => {
+describe('detectTables', () => {
 	test('detects a ruled table and fills its cells', async () => {
 		const tables = await tablesOf({
 			table: [
@@ -33,7 +26,7 @@ describe('eachTable', () => {
 			['Invoice 2', '', 'Due soon'],
 		]);
 		expect(tables[0]?.bbox).toEqual([72, 528, 432, 600]);
-		expect([tables[0]?.pageNumber, tables[0]?.index]).toEqual([1, 0]);
+		expect(tables[0]?.pageNumber).toBe(1);
 	});
 
 	test('ignores text outside the table and pages without tables', async () => {
