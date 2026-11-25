@@ -94,6 +94,33 @@ export const keySchema = z
 		{ error: 'The key must start with "private/" or "public/" and contain only safe path segments.' }
 	);
 
+/**
+ * A folder of keys to delete as a whole, e.g. `private/workspaces/1/documents/2/tmp/`.
+ * It must start with a visibility root and contain at least one more segment,
+ * so a whole root can never be deleted. A trailing `/` is added when missing,
+ * so `.../tmp` never matches `.../tmp-old/...`.
+ */
+export const keyPrefixSchema = z
+	.string()
+	.trim()
+	.max(1024, { error: 'The prefix must not exceed 1024 characters.' })
+	.transform(prefix => (prefix.endsWith('/') ? prefix : `${prefix}/`))
+	.refine(
+		prefix => {
+			const [root, ...rest] = prefix.slice(0, -1).split('/');
+			return (VISIBILITIES as readonly string[]).includes(root ?? '') && rest.length > 0 && rest.every(segment => SEGMENT.test(segment));
+		},
+		{ error: 'The prefix must start with "private/" or "public/", contain at least one more folder and only safe path segments.' }
+	);
+
+/** An identifier used as one key segment, e.g. a workspace or document id. */
+export const idSegmentSchema = z
+	.string()
+	.trim()
+	.min(1, { error: 'The id must not be empty.' })
+	.max(128, { error: 'The id must not exceed 128 characters.' })
+	.regex(SEGMENT, { error: 'The id may only contain letters, digits, "_", "." or "-".' });
+
 /** One or more keys to delete: between 1 and 1000, duplicates removed. */
 export const keysSchema = z
 	.array(keySchema)
@@ -242,6 +269,23 @@ export const copyRequestSchema = z.object({
 	source: keySchema,
 	/** Destination visibility. Omitted: the source's visibility. */
 	visibility: visibilitySchema.optional(),
+});
+
+/* -------------------------------------------------------------------------- */
+/*                              Server-side writes                            */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * A server-side write of bytes the server already holds (e.g. a rendered page
+ * or a generated report). The key is written as given, so retries overwrite.
+ */
+export const putRequestSchema = z.object({
+	/** The object's bytes. Sent with an explicit `ContentLength`. */
+	body: z.instanceof(Uint8Array, { error: 'The body must be a Uint8Array.' }).refine(body => body.byteLength <= MAX_UPLOAD_BYTES, { error: 'The body must not exceed 5 GB.' }),
+	/** The object's MIME type, e.g. `image/png`. */
+	contentType: contentTypeSchema,
+	/** The exact key to write, usually built with the key builder. */
+	key: keySchema,
 });
 
 /* -------------------------------------------------------------------------- */

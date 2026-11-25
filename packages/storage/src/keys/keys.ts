@@ -1,0 +1,76 @@
+/**
+ * Deterministic object keys for workspace documents and reports. The same
+ * input always yields the same key, so a retried task overwrites its previous
+ * output instead of leaving duplicates behind.
+ *
+ * ```text
+ * private/workspaces/{workspaceId}/documents/{documentId}/source.pdf
+ * private/workspaces/{workspaceId}/documents/{documentId}/tmp/pages/{page}.png
+ * private/workspaces/{workspaceId}/documents/{documentId}/tmp/assets/{assetId}.png
+ * private/workspaces/{workspaceId}/reports/{reportId}.pdf
+ * ```
+ *
+ * Temporary objects (page renders and figure images) only exist so a vision
+ * LLM can read them through a presigned URL. They share the
+ * {@link documentTmpPrefix} of their document and are removed with
+ * `Storage.deleteByPrefix` when processing ends.
+ *
+ * @module
+ */
+
+import { z } from 'zod';
+import { failure, fromZodError, success } from '../errors';
+import { idSegmentSchema } from '../schemas';
+import type { StorageResult } from '../types';
+
+const documentSchema = z.object({ documentId: idSegmentSchema, workspaceId: idSegmentSchema });
+const pageSchema = documentSchema.extend({ page: z.number().int({ error: 'The page must be a whole number.' }).min(1, { error: 'Pages start at 1.' }) });
+const assetSchema = documentSchema.extend({ assetId: idSegmentSchema });
+const reportSchema = z.object({ reportId: idSegmentSchema, workspaceId: idSegmentSchema });
+
+/** Identifies a document inside a workspace. */
+export type DocumentKeyInput = z.input<typeof documentSchema>;
+/** Identifies one rendered page (1-based) of a document. */
+export type PageKeyInput = z.input<typeof pageSchema>;
+/** Identifies one extracted figure image of a document. */
+export type AssetKeyInput = z.input<typeof assetSchema>;
+/** Identifies a report inside a workspace. */
+export type ReportKeyInput = z.input<typeof reportSchema>;
+
+/** The uploaded original: `.../documents/{documentId}/source.pdf`. */
+export function documentSourceKey(input: DocumentKeyInput): StorageResult<string> {
+	return build(documentSchema, input, ({ documentId, workspaceId }) => `${documentRoot(workspaceId, documentId)}/source.pdf`);
+}
+
+/** The folder of every temporary object of a document, ending with `/`: `.../documents/{documentId}/tmp/`. */
+export function documentTmpPrefix(input: DocumentKeyInput): StorageResult<string> {
+	return build(documentSchema, input, ({ documentId, workspaceId }) => `${documentRoot(workspaceId, documentId)}/tmp/`);
+}
+
+/** A temporary page render: `.../documents/{documentId}/tmp/pages/{page}.png`. */
+export function pageRenderKey(input: PageKeyInput): StorageResult<string> {
+	return build(pageSchema, input, ({ documentId, page, workspaceId }) => `${documentRoot(workspaceId, documentId)}/tmp/pages/${page}.png`);
+}
+
+/** A temporary figure image: `.../documents/{documentId}/tmp/assets/{assetId}.png`. */
+export function figureAssetKey(input: AssetKeyInput): StorageResult<string> {
+	return build(assetSchema, input, ({ assetId, documentId, workspaceId }) => `${documentRoot(workspaceId, documentId)}/tmp/assets/${assetId}.png`);
+}
+
+/** An exported report: `private/workspaces/{workspaceId}/reports/{reportId}.pdf`. */
+export function reportKey(input: ReportKeyInput): StorageResult<string> {
+	return build(reportSchema, input, ({ reportId, workspaceId }) => `${workspaceRoot(workspaceId)}/reports/${reportId}.pdf`);
+}
+
+function workspaceRoot(workspaceId: string): string {
+	return `private/workspaces/${workspaceId}`;
+}
+
+function documentRoot(workspaceId: string, documentId: string): string {
+	return `${workspaceRoot(workspaceId)}/documents/${documentId}`;
+}
+
+function build<S extends z.ZodType>(schema: S, input: z.input<S>, format: (parsed: z.output<S>) => string): StorageResult<string> {
+	const parsed = schema.safeParse(input);
+	return parsed.success ? success(format(parsed.data)) : failure(fromZodError('validation_error', 'Invalid key input.', parsed.error));
+}

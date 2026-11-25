@@ -1,0 +1,54 @@
+import { describe, expect, test } from 'bun:test';
+import { keyPrefixSchema, keySchema } from '../schemas';
+import { documentSourceKey, documentTmpPrefix, figureAssetKey, pageRenderKey, reportKey } from './keys';
+
+const ids = { documentId: 'doc_1', workspaceId: 'ws_1' };
+
+describe('key builder', () => {
+	test('builds the documented keys', () => {
+		expect(documentSourceKey(ids).data).toBe('private/workspaces/ws_1/documents/doc_1/source.pdf');
+		expect(documentTmpPrefix(ids).data).toBe('private/workspaces/ws_1/documents/doc_1/tmp/');
+		expect(pageRenderKey({ ...ids, page: 3 }).data).toBe('private/workspaces/ws_1/documents/doc_1/tmp/pages/3.png');
+		expect(figureAssetKey({ ...ids, assetId: 'fig-7' }).data).toBe('private/workspaces/ws_1/documents/doc_1/tmp/assets/fig-7.png');
+		expect(reportKey({ reportId: 'rep_9', workspaceId: 'ws_1' }).data).toBe('private/workspaces/ws_1/reports/rep_9.pdf');
+	});
+
+	test('is deterministic', () => {
+		expect(pageRenderKey({ ...ids, page: 1 }).data).toBe(pageRenderKey({ ...ids, page: 1 }).data ?? '');
+	});
+
+	test('puts every temporary key under the document tmp prefix', () => {
+		const prefix = documentTmpPrefix(ids).data ?? '';
+		expect(prefix).not.toBe('');
+		expect(pageRenderKey({ ...ids, page: 12 }).data?.startsWith(prefix)).toBe(true);
+		expect(figureAssetKey({ ...ids, assetId: 'a1' }).data?.startsWith(prefix)).toBe(true);
+		expect(documentSourceKey(ids).data?.startsWith(prefix)).toBe(false);
+	});
+
+	test('produces keys the storage service accepts', () => {
+		expect(keySchema.safeParse(documentSourceKey(ids).data).success).toBe(true);
+		expect(keySchema.safeParse(pageRenderKey({ ...ids, page: 2 }).data).success).toBe(true);
+		expect(keyPrefixSchema.safeParse(documentTmpPrefix(ids).data).success).toBe(true);
+	});
+
+	test('rejects unsafe ids and invalid pages', () => {
+		expect(documentSourceKey({ documentId: '../x', workspaceId: 'ws_1' }).error?.code).toBe('validation_error');
+		expect(documentSourceKey({ documentId: 'a/b', workspaceId: 'ws_1' }).ok).toBe(false);
+		expect(reportKey({ reportId: '', workspaceId: 'ws_1' }).ok).toBe(false);
+		expect(pageRenderKey({ ...ids, page: 0 }).ok).toBe(false);
+		expect(pageRenderKey({ ...ids, page: 1.5 }).ok).toBe(false);
+	});
+});
+
+describe('keyPrefixSchema', () => {
+	test('adds the trailing slash', () => {
+		expect(keyPrefixSchema.parse('private/workspaces/ws_1')).toBe('private/workspaces/ws_1/');
+	});
+
+	test('refuses a whole visibility root or an unknown root', () => {
+		expect(keyPrefixSchema.safeParse('private/').success).toBe(false);
+		expect(keyPrefixSchema.safeParse('private').success).toBe(false);
+		expect(keyPrefixSchema.safeParse('other/folder').success).toBe(false);
+		expect(keyPrefixSchema.safeParse('').success).toBe(false);
+	});
+});
