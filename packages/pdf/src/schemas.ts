@@ -86,27 +86,6 @@ const pagesShape = {
 /** Options for `PdfDocument.eachPage`. */
 export const pageOptionsSchema = z.strictObject(pagesShape);
 
-/** Options for `PdfDocument.eachImage`. */
-export const imageOptionsSchema = z.strictObject({
-	...pagesShape,
-	/** Skip images whose width or height is below this many pixels. Default `80`; `0` keeps all. */
-	minSize: z.int().nonnegative().default(80),
-});
-
-/** Largest render zoom factor. */
-export const MAX_RENDER_SCALE = 4;
-/** Largest render width in pixels. */
-export const MAX_RENDER_WIDTH = 4096;
-
-/** Options for `PdfDocument.eachRender`. */
-export const renderOptionsSchema = z.strictObject({
-	...pagesShape,
-	/** Target width in pixels; overrides `scale`. At most {@link MAX_RENDER_WIDTH}. */
-	desiredWidth: z.int().positive().max(MAX_RENDER_WIDTH).optional(),
-	/** Zoom factor: `1` is 72 DPI. Default `1`, at most {@link MAX_RENDER_SCALE}. */
-	scale: z.number().positive().max(MAX_RENDER_SCALE).default(1),
-});
-
 const ratioSchema = z.number().min(0).max(1);
 
 /** Options for `PdfDocument.analyzePages`. */
@@ -121,40 +100,6 @@ export const analyzeOptionsSchema = z.strictObject({
 /* -------------------------------------------------------------------------- */
 /*                            Library output parsing                          */
 /* -------------------------------------------------------------------------- */
-
-/** A string field that may be missing or malformed; blank strings become `null`. */
-const infoTextSchema = z
-	.string()
-	.optional()
-	.catch(undefined)
-	.transform(value => value?.trim() || null);
-
-/** The PDF `Info` dictionary as reported by pdf.js (untyped upstream). */
-export const infoDictionarySchema = z
-	.object({
-		Author: infoTextSchema,
-		CreationDate: infoTextSchema,
-		Creator: infoTextSchema,
-		Keywords: infoTextSchema,
-		Language: infoTextSchema,
-		ModDate: infoTextSchema,
-		PDFFormatVersion: infoTextSchema,
-		Producer: infoTextSchema,
-		Subject: infoTextSchema,
-		Title: infoTextSchema,
-	})
-	.catch({
-		Author: null,
-		CreationDate: null,
-		Creator: null,
-		Keywords: null,
-		Language: null,
-		ModDate: null,
-		PDFFormatVersion: null,
-		Producer: null,
-		Subject: null,
-		Title: null,
-	});
 
 /** A 2D affine matrix `[a, b, c, d, e, f]`, as an array or typed array. */
 export const matrixSchema = z

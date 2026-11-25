@@ -4,16 +4,12 @@
  * @module
  */
 
-import { getDocument, PDFDateString, type PDFDocumentLoadingTask, type PDFDocumentProxy, type PDFPageProxy, VerbosityLevel } from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { getDocument, type PDFDocumentLoadingTask, type PDFDocumentProxy, type PDFPageProxy, VerbosityLevel } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import type { z } from 'zod';
 import { analyzePage } from '../analysis/analyze-page';
 import { failure, fromZodError, PdfError, success, toPdfError } from '../errors';
-import { pageImages } from '../images/page-images';
-import { toPng } from '../images/to-png';
-import { renderPage } from '../render/render-page';
-import { analyzeOptionsSchema, imageOptionsSchema, infoDictionarySchema, openOptionsSchema, pageOptionsSchema, type pageSelectionSchema, pdfSourceSchema, renderOptionsSchema } from '../schemas';
-import { detectTables } from '../tables/detect-tables';
-import type { AnalyzeOptions, ImageOptions, OpenOptions, PageAnalysis, PageOptions, PdfImage, PdfInfo, PdfPage, PdfPng, PdfResult, PdfSource, PdfTable, RenderOptions, Visitor } from '../types';
+import { analyzeOptionsSchema, openOptionsSchema, pageOptionsSchema, type pageSelectionSchema, pdfSourceSchema } from '../schemas';
+import type { AnalyzeOptions, OpenOptions, PageAnalysis, PageOptions, PdfPage, PdfResult, PdfSource, Visitor } from '../types';
 import { pageNumbers } from './page-numbers';
 
 /** Folder of the installed `pdfjs-dist`, for its fonts, CMaps, color profiles and WASM decoders. */
@@ -53,7 +49,7 @@ const LOAD_DEFAULTS = {
  * const pdf = opened.data;
  * try {
  * 	const analysis = await pdf.analyzePages();
- * 	await pdf.eachRender(async ({ pageNumber, png }) => upload(pageNumber, png), { pages: [2], scale: 2 });
+ * 	await pdf.eachPage(async ({ page }) => save(await toBlocks(page, { bodyFontSize: 11 })), { pages: [2] });
  * } finally {
  * 	await pdf.close();
  * }
@@ -98,28 +94,6 @@ export class PdfDocument {
 		return this.#pdf.numPages;
 	}
 
-	/** Reads the page count, the fingerprint and the metadata of the `Info` dictionary. */
-	info(): Promise<PdfResult<PdfInfo>> {
-		return this.#run(async pdf => {
-			const { info } = await pdf.getMetadata();
-			const fields = infoDictionarySchema.parse(info);
-			return {
-				author: fields.Author,
-				creationDate: fields.CreationDate ? PDFDateString.toDateObject(fields.CreationDate) : null,
-				creator: fields.Creator,
-				fingerprint: pdf.fingerprints[0] ?? '',
-				keywords: fields.Keywords,
-				language: fields.Language,
-				modificationDate: fields.ModDate ? PDFDateString.toDateObject(fields.ModDate) : null,
-				pageCount: pdf.numPages,
-				pdfVersion: fields.PDFFormatVersion,
-				producer: fields.Producer,
-				subject: fields.Subject,
-				title: fields.Title,
-			};
-		});
-	}
-
 	/**
 	 * Calls `callback` with each selected page, one at a time. The page is
 	 * released once the callback settles.
@@ -136,73 +110,6 @@ export class PdfDocument {
 			this.#visitPages(parsed.data.pages, page => {
 				const { height, width } = page.getViewport({ scale: 1 });
 				return invoke(callback, { height, page, pageNumber: page.pageNumber, width });
-			})
-		);
-	}
-
-	/**
-	 * Calls `callback` with each embedded raster image as PNG, page by page.
-	 * An image drawn several times on a page is delivered once.
-	 *
-	 * @example
-	 * ```ts
-	 * await pdf.eachImage(({ pageNumber, index, png }) => storage.put(`${pageNumber}-${index}.png`, png), { minSize: 120 });
-	 * ```
-	 */
-	eachImage(callback: Visitor<PdfImage>, options: ImageOptions = {}): Promise<PdfResult<void>> {
-		const parsed = imageOptionsSchema.safeParse(options);
-		if (!parsed.success) return Promise.resolve(failure(fromZodError('Invalid options.', parsed.error)));
-		const { minSize, pages } = parsed.data;
-		return this.#run(() =>
-			this.#visitPages(pages, async page => {
-				let index = 0;
-				for await (const { image } of pageImages(page)) {
-					if (image.width < minSize || image.height < minSize) continue;
-					const png = await toPng(image);
-					if (png) await invoke(callback, { height: image.height, index: index++, pageNumber: page.pageNumber, png, width: image.width });
-				}
-			})
-		);
-	}
-
-	/**
-	 * Calls `callback` with each selected page rendered as PNG. Use it for
-	 * charts, diagrams and scanned pages.
-	 *
-	 * @example
-	 * ```ts
-	 * await pdf.eachRender(({ pageNumber, png }) => describe(pageNumber, png), { desiredWidth: 1600 });
-	 * ```
-	 */
-	eachRender(callback: Visitor<PdfPng>, options: RenderOptions = {}): Promise<PdfResult<void>> {
-		const parsed = renderOptionsSchema.safeParse(options);
-		if (!parsed.success) return Promise.resolve(failure(fromZodError('Invalid options.', parsed.error)));
-		const { pages, ...size } = parsed.data;
-		return this.#run(() =>
-			this.#visitPages(pages, async page => {
-				const rendered = await renderPage(page, size);
-				await invoke(callback, { ...rendered, pageNumber: page.pageNumber });
-			})
-		);
-	}
-
-	/**
-	 * Calls `callback` with each table drawn with ruling lines, page by page,
-	 * with its cells filled from the text layer. Borderless tables are not
-	 * detected. Meant for `digital` pages.
-	 *
-	 * @example
-	 * ```ts
-	 * await pdf.eachTable(({ pageNumber, rows }) => tables.push({ pageNumber, rows }), { pages: digitalPages });
-	 * ```
-	 */
-	eachTable(callback: Visitor<PdfTable>, options: PageOptions = {}): Promise<PdfResult<void>> {
-		const parsed = pageOptionsSchema.safeParse(options);
-		if (!parsed.success) return Promise.resolve(failure(fromZodError('Invalid options.', parsed.error)));
-		return this.#run(() =>
-			this.#visitPages(parsed.data.pages, async page => {
-				const tables = await detectTables(page);
-				for (const [index, table] of tables.entries()) await invoke(callback, { ...table, index, pageNumber: page.pageNumber });
 			})
 		);
 	}

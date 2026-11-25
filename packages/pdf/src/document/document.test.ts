@@ -1,9 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { buildPdf } from '../testing/fixtures';
-import type { PdfImage, PdfPng } from '../types';
 import { PdfDocument } from './document';
-
-const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47];
 
 async function open(...pages: Parameters<typeof buildPdf>[0]) {
 	const opened = await PdfDocument.open(buildPdf(pages));
@@ -47,62 +44,8 @@ describe('PdfDocument.analyzePages', () => {
 	});
 });
 
-describe('PdfDocument callbacks', () => {
-	test('eachImage delivers embedded images as PNG, one page at a time', async () => {
-		const pdf = await open({ imageCoverage: 1 }, { text: 'no image' }, { imageCoverage: 0.5 });
-		const images: PdfImage[] = [];
-		const result = await pdf.eachImage(
-			image => {
-				images.push(image);
-			},
-			{ minSize: 0 }
-		);
-		await pdf.close();
-
-		expect(result.ok).toBe(true);
-		expect(images.map(image => [image.pageNumber, image.index, image.width, image.height])).toEqual([
-			[1, 0, 2, 2],
-			[3, 0, 2, 2],
-		]);
-		expect([...(images[0]?.png.subarray(0, 4) ?? [])]).toEqual(PNG_SIGNATURE);
-	});
-
-	test('eachImage skips images below minSize', async () => {
-		const pdf = await open({ imageCoverage: 1 });
-		let count = 0;
-		await pdf.eachImage(() => {
-			count++;
-		});
-		await pdf.close();
-
-		expect(count).toBe(0);
-	});
-
-	test('eachRender renders the selected pages at the desired width and awaits each callback', async () => {
-		const pdf = await open({ text: 'one' }, { text: 'two' }, { text: 'three' });
-		const order: string[] = [];
-		const renders: PdfPng[] = [];
-		const result = await pdf.eachRender(
-			async render => {
-				order.push(`start ${render.pageNumber}`);
-				await Bun.sleep(5);
-				renders.push(render);
-				order.push(`end ${render.pageNumber}`);
-			},
-			{ desiredWidth: 306, pages: { from: 2, to: 3 } }
-		);
-		await pdf.close();
-
-		expect(result.ok).toBe(true);
-		expect(order).toEqual(['start 2', 'end 2', 'start 3', 'end 3']);
-		expect(renders.map(render => [render.width, render.height])).toEqual([
-			[306, 396],
-			[306, 396],
-		]);
-		expect([...(renders[0]?.png.subarray(0, 4) ?? [])]).toEqual(PNG_SIGNATURE);
-	});
-
-	test('eachPage exposes the page size and text content', async () => {
+describe('PdfDocument.eachPage', () => {
+	test('exposes the page size and text content', async () => {
 		const pdf = await open({ text: 'Hello' });
 		const seen: string[] = [];
 		await pdf.eachPage(async ({ page, pageNumber, width, height }) => {
@@ -113,17 +56,28 @@ describe('PdfDocument callbacks', () => {
 
 		expect(seen).toEqual(['1 612x792 Hello']);
 	});
-});
 
-describe('PdfDocument.info', () => {
-	test('reads the page count and the fingerprint', async () => {
-		const pdf = await open({ text: 'a' }, { text: 'b' });
-		const result = await pdf.info();
+	test('visits the selected pages one at a time, awaiting each callback', async () => {
+		const pdf = await open({ text: 'one' }, { text: 'two' }, { text: 'three' });
+		const order: string[] = [];
+		const result = await pdf.eachPage(
+			async ({ pageNumber }) => {
+				order.push(`start ${pageNumber}`);
+				await Bun.sleep(5);
+				order.push(`end ${pageNumber}`);
+			},
+			{ pages: { from: 2, to: 3 } }
+		);
 		await pdf.close();
 
-		expect(result.ok && result.data.pageCount).toBe(2);
-		expect(result.ok && result.data.fingerprint.length).toBeGreaterThan(0);
-		expect(result.ok && result.data.pdfVersion).toBe('1.7');
+		expect(result.ok).toBe(true);
+		expect(order).toEqual(['start 2', 'end 2', 'start 3', 'end 3']);
+	});
+
+	test('reports the page count', async () => {
+		const pdf = await open({ text: 'a' }, { text: 'b' });
+		expect(pdf.pageCount).toBe(2);
+		await pdf.close();
 	});
 });
 
