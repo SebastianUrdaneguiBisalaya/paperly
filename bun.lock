@@ -147,6 +147,17 @@
     },
     "packages/rag": {
       "name": "@paperly/rag",
+      "dependencies": {
+        "@paperly/ai": "workspace:*",
+        "@paperly/blocks": "workspace:*",
+        "@paperly/database": "workspace:*",
+        "ai": "catalog:",
+        "drizzle-orm": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
     },
     "packages/storage": {
       "name": "@paperly/storage",
