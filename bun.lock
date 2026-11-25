@@ -64,6 +64,7 @@
     "packages/database": {
       "name": "@paperly/database",
       "dependencies": {
+        "@paperly/blocks": "workspace:*",
         "drizzle-orm": "catalog:",
         "pg": "catalog:",
         "zod": "catalog:",
