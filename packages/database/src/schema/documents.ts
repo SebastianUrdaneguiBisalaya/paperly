@@ -12,6 +12,13 @@ import { bigint, index, integer, jsonb, pgEnum, pgTable, text, unique, uuid } fr
 import { createdAt, id, updatedAt } from './columns';
 import { workspaces } from './workspaces';
 
+/**
+ * After this long in `uploading`, an upload is abandoned: it no longer counts
+ * toward the plan's document limit, cannot be confirmed, and the
+ * `expire-uploads` task deletes it.
+ */
+export const ABANDONED_UPLOAD_AFTER_MS = 60 * 60 * 1000;
+
 /** Where a document is in the upload and processing pipeline. */
 export const documentStatus = pgEnum('document_status', ['uploading', 'processing', 'ready', 'failed']);
 

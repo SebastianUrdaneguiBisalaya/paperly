@@ -8,7 +8,7 @@
 import { type Block, blocksSchema, type FigureBlock } from '@paperly/blocks';
 import { db } from '@paperly/database';
 import { documentBlocks, documents, documentUnits, workspaces } from '@paperly/database/schema';
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, lt, sql } from 'drizzle-orm';
 
 /** What the tasks need about a document. */
 export interface DocumentRecord {
@@ -121,4 +121,30 @@ export async function saveFigureDescription(documentId: string, figure: FigureBl
 		.update(documentBlocks)
 		.set({ content })
 		.where(and(eq(documentBlocks.documentId, documentId), eq(documentBlocks.blockId, figure.id)));
+}
+
+/** A document whose upload was never confirmed. */
+export interface AbandonedUpload {
+	readonly id: string;
+	readonly workspaceId: string;
+}
+
+/**
+ * Documents still `uploading` that were created before `before`, oldest first.
+ *
+ * @param before - Uploads created earlier are abandoned.
+ * @param limit - Most documents to return.
+ */
+export async function abandonedUploads(before: Date, limit: number): Promise<readonly AbandonedUpload[]> {
+	return await db
+		.select({ id: documents.id, workspaceId: documents.workspaceId })
+		.from(documents)
+		.where(and(eq(documents.status, 'uploading'), lt(documents.createdAt, before)))
+		.orderBy(asc(documents.createdAt))
+		.limit(limit);
+}
+
+/** Deletes a document row only while it is still `uploading`, so a late confirmation is never lost. */
+export async function deleteAbandonedUpload(documentId: string): Promise<void> {
+	await db.delete(documents).where(and(eq(documents.id, documentId), eq(documents.status, 'uploading')));
 }

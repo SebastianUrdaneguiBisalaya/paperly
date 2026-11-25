@@ -25,6 +25,7 @@
         "@paperly/documents": "workspace:*",
         "@paperly/ui": "workspace:*",
         "@paperly/workspaces": "workspace:*",
+        "better-auth": "catalog:",
         "lucide-react": "^1.78.0",
         "next": "catalog:",
         "nuqs": "2.10.3",

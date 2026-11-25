@@ -17,6 +17,7 @@ export type DocumentStatus = (typeof documentStatus.enumValues)[number];
 
 /** The columns of a document the package functions need. */
 export interface DocumentRow {
+	readonly createdAt: Date;
 	readonly id: string;
 	readonly name: string;
 	readonly sizeBytes: number;
@@ -47,7 +48,7 @@ export async function findDocument(access: WorkspaceAccess, documentId: string):
 	if (!isDocumentId(documentId)) return failure('not_found', 'Document not found.');
 	const rows = await attempt('database_error', 'Could not load the document.', () =>
 		db
-			.select({ id: documents.id, name: documents.name, sizeBytes: documents.sizeBytes, status: documents.status, storageKey: documents.storageKey })
+			.select({ createdAt: documents.createdAt, id: documents.id, name: documents.name, sizeBytes: documents.sizeBytes, status: documents.status, storageKey: documents.storageKey })
 			.from(documents)
 			.where(and(eq(documents.id, documentId), eq(documents.workspaceId, access.workspaceId)))
 			.limit(1)

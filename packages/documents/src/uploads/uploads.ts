@@ -8,7 +8,7 @@
 import type { WorkspaceAccess } from '@paperly/auth';
 import { checkQuota } from '@paperly/billing';
 import { db } from '@paperly/database';
-import { documents } from '@paperly/database/schema';
+import { ABANDONED_UPLOAD_AFTER_MS, documents } from '@paperly/database/schema';
 import { documentUploadPrefix, type PresignedUpload } from '@paperly/storage';
 import type { IngestDocumentTask } from '@paperly/trigger/contracts';
 import { idempotencyKeys, tasks } from '@trigger.dev/sdk';
@@ -77,7 +77,8 @@ export async function signDocumentUpload(access: WorkspaceAccess, file: SignUplo
 /**
  * Confirms that a document's file was uploaded and starts `ingest-document`.
  * The stored object must exist with the declared size. Confirming a document
- * that already left `uploading` changes nothing and returns its status.
+ * that already left `uploading` changes nothing and returns its status; an
+ * abandoned upload (older than `ABANDONED_UPLOAD_AFTER_MS`) cannot be confirmed.
  *
  * @param access - From `requireWorkspaceAccess(..., 'documents:write')`.
  * @param documentId - The document from {@link signDocumentUpload}.
@@ -86,8 +87,9 @@ export async function signDocumentUpload(access: WorkspaceAccess, file: SignUplo
 export async function confirmDocumentUpload(access: WorkspaceAccess, documentId: string): Promise<DocumentResult<ConfirmedUpload>> {
 	const document = await findDocument(access, documentId);
 	if (!document.ok) return document;
-	const { id, sizeBytes, status, storageKey } = document.data;
+	const { createdAt, id, sizeBytes, status, storageKey } = document.data;
 	if (status !== 'uploading') return success({ id, status });
+	if (Date.now() - createdAt.getTime() > ABANDONED_UPLOAD_AFTER_MS) return failure('upload_missing', 'The upload expired. Upload the file again.');
 
 	const storage = getStorage();
 	if (!storage.ok) return storage;
