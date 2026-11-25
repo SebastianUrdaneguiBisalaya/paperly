@@ -68,7 +68,7 @@ export const documentBlocks = pgTable(
 		blockId: text('block_id').notNull(),
 		/** The unit the block belongs to (`Block.page`). */
 		page: integer('page').notNull(),
-		/** Reading order inside the document, from 0. */
+		/** Reading order inside its page, from 0; the document order is `(page, position)`. */
 		position: integer('position').notNull(),
 		/** The block, including its optional `bbox`. Validate it with `blockSchema` from `@paperly/blocks` before writing. */
 		content: jsonb('content').$type<Block>().notNull(),

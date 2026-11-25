@@ -28,7 +28,20 @@
  */
 
 export { StorageError, type StorageErrorCode, type StorageErrorOptions } from './errors';
-export { type AssetKeyInput, type DocumentKeyInput, documentSourceKey, documentTmpPrefix, figureAssetKey, type PageKeyInput, pageRenderKey, type ReportKeyInput, reportKey } from './keys';
+export {
+	type AssetKeyInput,
+	type DocumentKeyInput,
+	documentPrefix,
+	documentSourceKey,
+	documentTmpPrefix,
+	figureAssetKey,
+	type PageKeyInput,
+	pageRenderKey,
+	type ReportKeyInput,
+	reportKey,
+	type WorkspaceKeyInput,
+	workspacePrefix,
+} from './keys';
 export {
 	DEFAULT_ALLOWED_CONTENT_TYPES,
 	DEFAULT_DOWNLOAD_EXPIRES_IN,

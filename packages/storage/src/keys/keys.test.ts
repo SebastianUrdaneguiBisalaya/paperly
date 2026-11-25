@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { keyPrefixSchema, keySchema } from '../schemas';
-import { documentSourceKey, documentTmpPrefix, figureAssetKey, pageRenderKey, reportKey } from './keys';
+import { documentPrefix, documentSourceKey, documentTmpPrefix, figureAssetKey, pageRenderKey, reportKey, workspacePrefix } from './keys';
 
 const ids = { documentId: 'doc_1', workspaceId: 'ws_1' };
 
@@ -11,6 +11,18 @@ describe('key builder', () => {
 		expect(pageRenderKey({ ...ids, page: 3 }).data).toBe('private/workspaces/ws_1/documents/doc_1/tmp/pages/3.png');
 		expect(figureAssetKey({ ...ids, assetId: 'fig-7' }).data).toBe('private/workspaces/ws_1/documents/doc_1/tmp/assets/fig-7.png');
 		expect(reportKey({ reportId: 'rep_9', workspaceId: 'ws_1' }).data).toBe('private/workspaces/ws_1/reports/rep_9.pdf');
+	});
+
+	test('puts every document key under the document and workspace prefixes', () => {
+		const workspace = workspacePrefix({ workspaceId: 'ws_1' }).data ?? '';
+		const document = documentPrefix(ids).data ?? '';
+		expect(workspace).toBe('private/workspaces/ws_1/');
+		expect(document).toBe('private/workspaces/ws_1/documents/doc_1/');
+		expect(document.startsWith(workspace)).toBe(true);
+		expect(documentSourceKey(ids).data?.startsWith(document)).toBe(true);
+		expect(documentTmpPrefix(ids).data?.startsWith(document)).toBe(true);
+		expect(reportKey({ reportId: 'rep_9', workspaceId: 'ws_1' }).data?.startsWith(workspace)).toBe(true);
+		expect(documentPrefix({ documentId: 'doc_10', workspaceId: 'ws_1' }).data?.startsWith(document)).toBe(false);
 	});
 
 	test('is deterministic', () => {
