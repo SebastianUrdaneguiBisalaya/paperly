@@ -8,6 +8,27 @@
       "when": 1795497852987,
       "tag": "0000_init_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795569998305,
+      "tag": "0001_enable_vector",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795569998596,
+      "tag": "0002_product_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795569998893,
+      "tag": "0003_seed_free_plan",
+      "breakpoints": true
     }
   ]
 }
