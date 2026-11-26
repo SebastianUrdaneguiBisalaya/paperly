@@ -26,6 +26,8 @@
       "@trigger.dev/react-hooks": "4.8.10",
       "react-dropzone": "20.2.1",
       "pdfjs-dist": "6.5.438",
+      "@ai-sdk/react": "4.0.186",
+      "streamdown": "2.8.1",
       "react-resizable-panels": "4.24.1",
       "tailwindcss": "4.3.5",
       "typescript": "7.0.2",
