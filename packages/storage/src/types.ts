@@ -96,16 +96,13 @@ export interface StorageEnvironment {
 /* -------------------------------------------------------------------------- */
 
 /**
- * A signed browser upload. The client sends a `multipart/form-data` POST to
- * `url` with every entry of `fields` followed by the file as the **last** field
- * named `file`.
+ * A signed browser upload. The client sends a `PUT` to `url` with the file as
+ * the body and every entry of `headers`; the browser sets `Content-Length`
+ * from the file, which must be exactly `size` bytes.
  *
  * @example
  * ```ts
- * const form = new FormData();
- * for (const [name, value] of Object.entries(upload.fields)) form.append(name, value);
- * form.append('file', file);
- * await fetch(upload.url, { method: 'POST', body: form }); // 204 on success
+ * await fetch(upload.url, { body: file, headers: upload.headers, method: upload.method }); // 200 on success
  * ```
  */
 export interface PresignedUpload {
@@ -113,17 +110,17 @@ export interface PresignedUpload {
 	readonly contentType: string;
 	/** When the policy stops being accepted. */
 	readonly expiresAt: Date;
-	/** Form fields to send before the file. */
-	readonly fields: Readonly<Record<string, string>>;
+	/** Headers to send with the PUT, exactly as given (they are signed). */
+	readonly headers: Readonly<Record<string, string>>;
 	/** The generated key; persist it to reference the file later. */
 	readonly key: string;
-	/** Always `POST`. */
-	readonly method: 'POST';
+	/** Always `PUT`. */
+	readonly method: 'PUT';
 	/** The permanent public URL for `public` uploads; `null` for private ones. */
 	readonly publicUrl: string | null;
 	/** The exact size in bytes S3 will accept. */
 	readonly size: number;
-	/** The bucket endpoint to POST the form to. */
+	/** The presigned URL to PUT the file to. */
 	readonly url: string;
 	/** Who can read the file once uploaded. */
 	readonly visibility: Visibility;

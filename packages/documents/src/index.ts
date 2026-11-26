@@ -1,6 +1,6 @@
 /**
  * `@paperly/documents`: the documents of a workspace. Browser uploads are
- * signed (presigned POST) and confirmed, which starts `ingest-document`; the
+ * signed (presigned PUT) and confirmed, which starts `ingest-document`; the
  * viewer gets a presigned URL of the original and the highlight of each
  * citation; processing is followed with a scoped Trigger.dev token. File
  * bytes never pass through here. Every function takes the `WorkspaceAccess`

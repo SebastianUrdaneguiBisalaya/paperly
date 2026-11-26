@@ -1,7 +1,7 @@
 /**
  * `@paperly/storage`: a fully typed Amazon S3 file service validated with Zod.
  *
- * It signs browser uploads (presigned POST with enforced content type and exact
+ * It signs browser uploads (presigned PUT with enforced content type and exact
  * size) and downloads (presigned GET), and manages objects: metadata, listing,
  * copy, move and deletion (by key or by prefix). Trigger.dev tasks can also
  * `put` and `get` bytes directly; Next.js routes never do. Deterministic keys

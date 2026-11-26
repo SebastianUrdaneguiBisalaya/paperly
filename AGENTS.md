@@ -21,7 +21,7 @@ Rules for any agent working in this repository. Follow them exactly.
 
 ## Document pipeline
 
-1. The client uploads directly to S3 with a presigned POST.
+1. The client uploads directly to S3 with a presigned PUT.
 2. A Trigger.dev task starts the processing.
 3. Digital pages → blocks with pdf.js (no AI).
 4. Scanned or unreadable pages → the same blocks with a vision LLM.
