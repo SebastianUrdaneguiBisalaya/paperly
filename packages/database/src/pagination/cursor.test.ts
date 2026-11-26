@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { DEFAULT_PAGE_LIMIT, decodeCursor, encodeCursor, MAX_PAGE_LIMIT, pageQuerySchema, toPage } from './cursor';
+import { DEFAULT_PAGE_LIMIT, decodeCursor, encodeCursor, escapeLike, MAX_PAGE_LIMIT, pageQuerySchema, toPage } from './cursor';
 
 const cursor = { at: '2026-11-26 04:51:33.123456+00', id: '0b6f1c1e-6a3e-4a8e-9f3b-2f1a7c9d4e5b' };
 
@@ -45,5 +45,12 @@ describe('toPage', () => {
 	test('has no next cursor on the last page', () => {
 		expect(toPage([row(0), row(1)], 2).nextCursor).toBeNull();
 		expect(toPage([], 2)).toEqual({ items: [], nextCursor: null });
+	});
+});
+
+describe('escapeLike', () => {
+	test('escapes the wildcards and the escape character', () => {
+		expect(escapeLike('50%_off\\')).toBe('50\\%\\_off\\\\');
+		expect(escapeLike('Thesis')).toBe('Thesis');
 	});
 });
