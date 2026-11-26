@@ -35,17 +35,18 @@ describe('pageQuerySchema', () => {
 describe('toPage', () => {
 	test('returns a next cursor from the last item when there is an extra row', () => {
 		const rows = [row(0), row(1), row(2)];
-		const page = toPage(rows, 2);
+		const page = toPage(rows, 2, 3);
 		expect(page.items).toEqual([
 			{ id: rows[0]?.id ?? '', name: 'doc-0' },
 			{ id: rows[1]?.id ?? '', name: 'doc-1' },
 		]);
+		expect(page.total).toBe(3);
 		expect(page.nextCursor && decodeCursor(page.nextCursor, pageCursorSchema)).toEqual({ at: rows[1]?.cursorAt ?? '', id: rows[1]?.id ?? '' });
 	});
 
 	test('has no next cursor on the last page', () => {
-		expect(toPage([row(0), row(1)], 2).nextCursor).toBeNull();
-		expect(toPage([], 2)).toEqual({ items: [], nextCursor: null });
+		expect(toPage([row(0), row(1)], 2, 2).nextCursor).toBeNull();
+		expect(toPage([], 2, 0)).toEqual({ items: [], nextCursor: null, total: 0 });
 	});
 });
 
@@ -61,7 +62,7 @@ describe('a cursor by its own key', () => {
 	const versionQuerySchema = cursorQuerySchema(versionCursorSchema);
 
 	test('pages by the key and decodes it back', () => {
-		const page = pageOf([{ version: 9 }, { version: 8 }, { version: 7 }], 2, row => ({ version: row.version }));
+		const page = pageOf([{ version: 9 }, { version: 8 }, { version: 7 }], 2, row => ({ version: row.version }), 3);
 		expect(page.items).toEqual([{ version: 9 }, { version: 8 }]);
 		expect(versionQuerySchema.parse({ cursor: page.nextCursor })).toEqual({ cursor: { version: 8 }, limit: DEFAULT_PAGE_LIMIT });
 	});

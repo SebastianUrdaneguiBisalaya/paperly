@@ -8,9 +8,9 @@
 
 import type { WorkspaceAccess } from '@paperly/auth';
 import { db } from '@paperly/database';
-import { afterCursor, cursorTimestamp, escapeLike, type Page, toPage } from '@paperly/database/pagination';
+import { afterCursor, countOf, cursorTimestamp, escapeLike, type Page, toPage } from '@paperly/database/pagination';
 import { chunks, conversations, documents, messageCitations, type messageRole, messages } from '@paperly/database/schema';
-import { and, asc, desc, eq, ilike, inArray } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import type { MessagePart } from '../answers/parts';
 import { attempt, type ChatResult, failure, success } from '../errors';
@@ -92,19 +92,17 @@ export async function createConversation(access: WorkspaceAccess, body: CreateCo
  */
 export async function listConversations(access: WorkspaceAccess, query: ListConversationsQuery): Promise<ChatResult<Page<ConversationSummary>>> {
 	return await attempt('Could not list conversations.', async () => {
-		const rows = await db
-			.select({ ...summaryColumns, cursorAt: cursorTimestamp(conversations.updatedAt) })
-			.from(conversations)
-			.where(
-				and(
-					eq(conversations.workspaceId, access.workspaceId),
-					query.q ? ilike(conversations.title, `%${escapeLike(query.q)}%`) : undefined,
-					query.cursor ? afterCursor(conversations.updatedAt, conversations.id, query.cursor) : undefined
-				)
-			)
-			.orderBy(desc(conversations.updatedAt), desc(conversations.id))
-			.limit(query.limit + 1);
-		return toPage(rows, query.limit);
+		const filters = and(eq(conversations.workspaceId, access.workspaceId), query.q ? ilike(conversations.title, `%${escapeLike(query.q)}%`) : undefined);
+		const [rows, counted] = await Promise.all([
+			db
+				.select({ ...summaryColumns, cursorAt: cursorTimestamp(conversations.updatedAt) })
+				.from(conversations)
+				.where(and(filters, query.cursor ? afterCursor(conversations.updatedAt, conversations.id, query.cursor) : undefined))
+				.orderBy(desc(conversations.updatedAt), desc(conversations.id))
+				.limit(query.limit + 1),
+			db.select({ total: count() }).from(conversations).where(filters),
+		]);
+		return toPage(rows, query.limit, countOf(counted));
 	});
 }
 
@@ -121,25 +119,29 @@ export async function getConversation(access: WorkspaceAccess, conversationId: s
 	const conversation = await findConversation(access, conversationId);
 	if (!conversation.ok) return conversation;
 
+	const filters = eq(messages.conversationId, conversationId);
 	const rows = await attempt('Could not load the messages.', () =>
-		db
-			.select({ content: messages.content, createdAt: messages.createdAt, cursorAt: cursorTimestamp(messages.createdAt), id: messages.id, parts: messages.parts, role: messages.role })
-			.from(messages)
-			.where(and(eq(messages.conversationId, conversationId), query.cursor ? afterCursor(messages.createdAt, messages.id, query.cursor) : undefined))
-			.orderBy(desc(messages.createdAt), desc(messages.id))
-			.limit(query.limit + 1)
+		Promise.all([
+			db
+				.select({ content: messages.content, createdAt: messages.createdAt, cursorAt: cursorTimestamp(messages.createdAt), id: messages.id, parts: messages.parts, role: messages.role })
+				.from(messages)
+				.where(and(filters, query.cursor ? afterCursor(messages.createdAt, messages.id, query.cursor) : undefined))
+				.orderBy(desc(messages.createdAt), desc(messages.id))
+				.limit(query.limit + 1),
+			db.select({ total: count() }).from(messages).where(filters),
+		])
 	);
 	if (!rows.ok) return rows;
 
-	const page = toPage(rows.data, query.limit);
+	const page = toPage(rows.data[0], query.limit, countOf(rows.data[1]));
 	const citations = await loadCitations(page.items.map(item => item.id));
 	if (!citations.ok) return citations;
 	return success({
 		...conversation.data,
 		messages: {
 			// Queried newest first to take the latest page; shown oldest first.
+			...page,
 			items: [...page.items].reverse().map(({ parts, ...item }) => ({ ...item, citations: citations.data.get(item.id) ?? [], parts: parts ?? [{ text: item.content, type: 'text' }] })),
-			nextCursor: page.nextCursor,
 		},
 	});
 }

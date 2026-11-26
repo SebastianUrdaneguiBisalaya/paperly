@@ -8,6 +8,7 @@
  */
 
 import type { Block } from '@paperly/blocks';
+import { gte, ne, or, type SQL } from 'drizzle-orm';
 import { bigint, index, integer, jsonb, pgEnum, pgTable, text, unique, uuid } from 'drizzle-orm/pg-core';
 import { createdAt, id, updatedAt } from './columns';
 import { workspaces } from './workspaces';
@@ -83,3 +84,13 @@ export const documentBlocks = pgTable(
 	},
 	table => [unique('document_blocks_document_block_key').on(table.documentId, table.blockId), index('document_blocks_document_position_idx').on(table.documentId, table.position)]
 );
+
+/**
+ * The documents that are not abandoned uploads: what the workspace lists and
+ * what counts toward the plan's document limit.
+ *
+ * @param now - The current time, in milliseconds.
+ */
+export function notAbandoned(now: number = Date.now()): SQL | undefined {
+	return or(ne(documents.status, 'uploading'), gte(documents.createdAt, new Date(now - ABANDONED_UPLOAD_AFTER_MS)));
+}

@@ -19,6 +19,39 @@
 
 export { accountKeys, type Me, meQuery, meSchema } from './account/me';
 export { ClientError, type ClientErrorCode } from './api/errors';
+export { type Page, pageParams, pageSchema } from './api/page';
 export { type ClientResult, readEnvelope, requestApi } from './api/request';
+export {
+	confirmDocumentUpload,
+	type DocumentSummary,
+	deleteDocument,
+	documentKeys,
+	documentSchema,
+	documentStatusSchema,
+	documentsQuery,
+	type ProgressToken,
+	progressTokenQuery,
+	progressTokenSchema,
+	type SignedUpload,
+	signDocumentUpload,
+	signedUploadSchema,
+	useDeleteDocument,
+} from './documents/documents';
+export { checkFiles, DOCUMENT_CONTENT_TYPES, type FileCheck, type FileRejection, type PickedFile, type UploadLimits } from './documents/files';
+export { type DocumentProcessing, type ProcessingStage, processingStageSchema, useDocumentProcessing, useUploadProcessing } from './documents/processing';
+export {
+	type DocumentUploadItem,
+	dismissRejections,
+	finishUpload,
+	type RejectedFile,
+	type UploadFailure,
+	type UploadState,
+	useAddDocuments,
+	useDocumentUploads,
+	useFileRejections,
+	useRemoveUpload,
+	useUploadDocuments,
+	withHeaders,
+} from './documents/uploads';
 export { getQueryClient, makeQueryClient } from './query-client/query-client';
 export { canCreateWorkspace, useCreateWorkspace, type WorkspaceSummary, workspaceKeys, workspaceSchema, workspacesQuery } from './workspaces/workspaces';

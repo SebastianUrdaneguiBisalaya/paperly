@@ -3,6 +3,7 @@ import { Skeleton } from '@paperly/ui/components/skeleton';
 import { Suspense } from 'react';
 import { getT } from '@/lib/i18n';
 import { SidebarAccount } from './sidebar-account';
+import { SidebarDocuments } from './sidebar-documents';
 import { SidebarWorkspaces } from './sidebar-workspaces';
 
 /**
@@ -20,9 +21,7 @@ export async function AppSidebar() {
 				</Suspense>
 			</SidebarHeader>
 			<SidebarContent>
-				<SidebarGroup>
-					<SidebarGroupLabel>{t('app.sidebar.documents')}</SidebarGroupLabel>
-				</SidebarGroup>
+				<SidebarDocuments />
 				<SidebarGroup>
 					<SidebarGroupLabel>{t('app.sidebar.chats')}</SidebarGroupLabel>
 				</SidebarGroup>
