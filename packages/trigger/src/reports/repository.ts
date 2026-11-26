@@ -69,3 +69,29 @@ export async function saveFirstVersion(report: ReportRecord, content: ReportDocu
 		return versionId;
 	});
 }
+
+/** What the export task needs about a version. */
+export interface VersionRecord {
+	readonly content: ReportDocument;
+	readonly id: string;
+	readonly reportId: string;
+	/** S3 key of the PDF; `null` until it is exported. */
+	readonly storageKey: string | null;
+	readonly workspaceId: string;
+}
+
+/** Loads a version with its report's workspace, or `null` when it no longer exists. */
+export async function loadVersion(versionId: string): Promise<VersionRecord | null> {
+	const [row] = await db
+		.select({ content: reportVersions.content, id: reportVersions.id, reportId: reportVersions.reportId, storageKey: reportVersions.storageKey, workspaceId: reports.workspaceId })
+		.from(reportVersions)
+		.innerJoin(reports, eq(reports.id, reportVersions.reportId))
+		.where(eq(reportVersions.id, versionId))
+		.limit(1);
+	return row ?? null;
+}
+
+/** Saves the S3 key of a version's PDF. */
+export async function saveVersionFile(versionId: string, storageKey: string): Promise<void> {
+	await db.update(reportVersions).set({ storageKey }).where(eq(reportVersions.id, versionId));
+}

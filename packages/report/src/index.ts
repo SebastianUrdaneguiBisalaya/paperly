@@ -5,8 +5,9 @@
  * stored as versions in `report_versions`.
  *
  * - {@link generateReport} writes the first version's content from `@paperly/rag` results.
+ * - {@link renderReportPdf} renders a version with `@useblocknotes/pdf`.
  *
- * Generation runs only in Trigger.dev tasks. Errors are returned as results,
+ * Generation and rendering run only in Trigger.dev tasks. Errors are returned as results,
  * never thrown.
  *
  * @example
@@ -23,3 +24,5 @@
 
 export { ReportError, type ReportErrorCode, type ReportErrorOptions, type ReportFailure, type ReportResult, type ReportSuccess } from './errors';
 export { type GeneratedReport, type GenerateReportInput, generateReport, MAX_REPORT_SOURCES, type ReportSource, toBlocks } from './generation/generate-report';
+export { chartPdf, REPORT_PDF_BLOCKS, REPORT_PDF_INLINES, tablePdf } from './rendering/blocks-pdf';
+export { REPORT_CONTENT_TYPE, renderReportPdf } from './rendering/render-pdf';

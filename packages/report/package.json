@@ -15,10 +15,15 @@
   },
   "dependencies": {
     "@paperly/report-blocks": "workspace:*",
+    "@react-pdf/renderer": "catalog:",
+    "@useblocknotes/core": "catalog:",
+    "@useblocknotes/pdf": "catalog:",
     "ai": "catalog:",
+    "react": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@types/react": "catalog:",
     "typescript": "catalog:"
   }
 }

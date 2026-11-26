@@ -38,8 +38,8 @@ export {
 	figureAssetKey,
 	type PageKeyInput,
 	pageRenderKey,
-	type ReportKeyInput,
-	reportKey,
+	type ReportVersionKeyInput,
+	reportVersionKey,
 	type WorkspaceKeyInput,
 	workspacePrefix,
 } from './keys';
