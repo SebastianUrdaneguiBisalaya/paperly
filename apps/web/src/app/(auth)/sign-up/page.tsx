@@ -1,0 +1,21 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { AuthCard } from '../_components/auth-card';
+import { SignUpForm } from '../_components/sign-up-form';
+
+export const metadata: Metadata = { title: 'Crear cuenta · Paperly' };
+
+export default function SignUpPage() {
+	return (
+		<AuthCard
+			footer={
+				<>
+					¿Ya tienes una cuenta? <Link href='/sign-in'>Iniciar sesión</Link>
+				</>
+			}
+			title='Crear cuenta'
+		>
+			<SignUpForm />
+		</AuthCard>
+	);
+}
