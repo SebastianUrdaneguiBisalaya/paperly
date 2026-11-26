@@ -32,6 +32,7 @@ export {
 	listConversations,
 	type MessageCitation,
 	type MessageRole,
+	renameConversation,
 } from './conversations/conversations';
 export {
 	type ConversationMessagesQuery,
@@ -42,5 +43,8 @@ export {
 	type ListConversationsQuery,
 	listConversationsQuerySchema,
 	MAX_CONVERSATION_QUERY_LENGTH,
+	MAX_CONVERSATION_TITLE_LENGTH,
+	type RenameConversationBody,
+	renameConversationBodySchema,
 } from './conversations/schemas';
 export { ChatError, type ChatErrorCode, type ChatFailure, type ChatResult, type ChatSuccess } from './errors';
