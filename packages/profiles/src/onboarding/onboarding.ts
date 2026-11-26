@@ -7,6 +7,7 @@
 
 import { db } from '@paperly/database';
 import { userProfiles } from '@paperly/database/schema';
+import type { Locale } from '@paperly/i18n';
 import { eq } from 'drizzle-orm';
 import { attempt, failure, type ProfileResult, success } from '../errors';
 import type { OnboardingAnswers } from './schemas';
@@ -48,13 +49,14 @@ export async function getOnboarding(userId: string): Promise<ProfileResult<Onboa
  *
  * @param userId - The session user's id; never from the client.
  * @param answers - Answers validated with `onboardingAnswersSchema`.
+ * @param locale - The interface language the onboarding was completed in.
  * @returns The completed onboarding, `already_completed`, or a `database_error`.
  */
-export async function completeOnboarding(userId: string, answers: OnboardingAnswers): Promise<ProfileResult<Onboarding>> {
+export async function completeOnboarding(userId: string, answers: OnboardingAnswers, locale: Locale): Promise<ProfileResult<Onboarding>> {
 	const inserted = await attempt('Could not save the onboarding.', () =>
 		db
 			.insert(userProfiles)
-			.values({ ...answers, userId })
+			.values({ ...answers, locale, userId })
 			.onConflictDoNothing({ target: userProfiles.userId })
 			.returning({ completedAt: userProfiles.onboardingCompletedAt })
 	);

@@ -11,6 +11,7 @@ const nextConfig: NextConfig = {
 		'@paperly/chat',
 		'@paperly/database',
 		'@paperly/documents',
+		'@paperly/i18n',
 		'@paperly/mailing',
 		'@paperly/profiles',
 		'@paperly/rag',
