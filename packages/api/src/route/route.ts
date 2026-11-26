@@ -39,8 +39,11 @@ export interface RouteOptions<TBody extends z.ZodType, TQuery extends z.ZodType,
 	readonly auth?: TAuth;
 	/** Schema of the JSON body. */
 	readonly body?: TBody;
-	/** The route logic. It returns the envelope; anything it throws becomes `internal_error`. */
-	readonly handler: (input: RouteInput<z.output<TBody>, z.output<TQuery>, z.output<TParams>, TAuth>) => Promise<ApiResponse<TData>>;
+	/**
+	 * The route logic. It returns the envelope, or a `Response` sent as is (for
+	 * streamed answers); anything it throws becomes `internal_error`.
+	 */
+	readonly handler: (input: RouteInput<z.output<TBody>, z.output<TQuery>, z.output<TParams>, TAuth>) => Promise<ApiResponse<TData> | Response>;
 	/** Schema of the dynamic segments, e.g. `z.object({ workspaceId: z.uuid() })`. */
 	readonly params?: TParams;
 	/** Schema of the search params (every value is a string; use `z.coerce` for numbers). */
@@ -58,7 +61,8 @@ export type RouteHandler = (request: Request, context: RouteContext) => Promise<
 /**
  * Builds a Next.js route handler. Steps, in order: authenticate (401), parse
  * params, query and body (422 with `issues`), run the handler, and send its
- * envelope with the status of its error code. Unexpected exceptions are
+ * envelope with the status of its error code (a returned `Response`, e.g. a
+ * stream, is sent as is). Unexpected exceptions are
  * logged and sent as `internal_error` (500) without details.
  *
  * @param options - Schemas, authentication mode and the handler.
@@ -82,6 +86,7 @@ export function route<TData, TBody extends z.ZodType = z.ZodUndefined, TQuery ex
 ): RouteHandler {
 	return async (request, context) => {
 		const response = await run(options, request, context);
+		if (response instanceof Response) return response;
 		return Response.json(response, { status: statusOf(response) });
 	};
 }
@@ -90,7 +95,7 @@ async function run<TData, TBody extends z.ZodType, TQuery extends z.ZodType, TPa
 	options: RouteOptions<TBody, TQuery, TParams, TAuth, TData>,
 	request: Request,
 	context: RouteContext
-): Promise<ApiResponse<TData>> {
+): Promise<ApiResponse<TData> | Response> {
 	try {
 		const mode: RouteAuth = options.auth ?? 'session';
 		let session: Session | null = null;

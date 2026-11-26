@@ -17,7 +17,9 @@
   "dependencies": {
     "@paperly/auth": "workspace:*",
     "@paperly/billing": "workspace:*",
+    "@paperly/chat": "workspace:*",
     "@paperly/documents": "workspace:*",
+    "@paperly/reports": "workspace:*",
     "@paperly/workspaces": "workspace:*",
     "zod": "catalog:"
   },

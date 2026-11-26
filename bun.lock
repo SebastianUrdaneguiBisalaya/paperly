@@ -22,7 +22,9 @@
         "@paperly/api": "workspace:*",
         "@paperly/auth": "workspace:*",
         "@paperly/billing": "workspace:*",
+        "@paperly/chat": "workspace:*",
         "@paperly/documents": "workspace:*",
+        "@paperly/reports": "workspace:*",
         "@paperly/ui": "workspace:*",
         "@paperly/workspaces": "workspace:*",
         "better-auth": "catalog:",
@@ -64,7 +66,9 @@
       "dependencies": {
         "@paperly/auth": "workspace:*",
         "@paperly/billing": "workspace:*",
+        "@paperly/chat": "workspace:*",
         "@paperly/documents": "workspace:*",
+        "@paperly/reports": "workspace:*",
         "@paperly/workspaces": "workspace:*",
         "zod": "catalog:",
       },
@@ -100,6 +104,22 @@
     "packages/blocks": {
       "name": "@paperly/blocks",
       "dependencies": {
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
+    "packages/chat": {
+      "name": "@paperly/chat",
+      "dependencies": {
+        "@paperly/ai": "workspace:*",
+        "@paperly/auth": "workspace:*",
+        "@paperly/billing": "workspace:*",
+        "@paperly/database": "workspace:*",
+        "@paperly/rag": "workspace:*",
+        "ai": "catalog:",
+        "drizzle-orm": "catalog:",
         "zod": "catalog:",
       },
       "devDependencies": {
@@ -200,6 +220,21 @@
       "name": "@paperly/report-blocks",
       "dependencies": {
         "@useblocknotes/core": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
+    "packages/reports": {
+      "name": "@paperly/reports",
+      "dependencies": {
+        "@paperly/auth": "workspace:*",
+        "@paperly/billing": "workspace:*",
+        "@paperly/database": "workspace:*",
+        "@paperly/trigger": "workspace:*",
+        "@trigger.dev/sdk": "catalog:",
+        "drizzle-orm": "catalog:",
         "zod": "catalog:",
       },
       "devDependencies": {
@@ -740,6 +775,8 @@
 
     "@paperly/blocks": ["@paperly/blocks@workspace:packages/blocks"],
 
+    "@paperly/chat": ["@paperly/chat@workspace:packages/chat"],
+
     "@paperly/database": ["@paperly/database@workspace:packages/database"],
 
     "@paperly/documents": ["@paperly/documents@workspace:packages/documents"],
@@ -755,6 +792,8 @@
     "@paperly/report": ["@paperly/report@workspace:packages/report"],
 
     "@paperly/report-blocks": ["@paperly/report-blocks@workspace:packages/report-blocks"],
+
+    "@paperly/reports": ["@paperly/reports@workspace:packages/reports"],
 
     "@paperly/storage": ["@paperly/storage@workspace:packages/storage"],
 

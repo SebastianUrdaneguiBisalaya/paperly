@@ -3,13 +3,18 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
 	/** Workspace packages export TypeScript sources. */
 	transpilePackages: [
+		'@paperly/ai',
 		'@paperly/api',
 		'@paperly/auth',
 		'@paperly/billing',
 		'@paperly/blocks',
+		'@paperly/chat',
 		'@paperly/database',
 		'@paperly/documents',
 		'@paperly/mailing',
+		'@paperly/rag',
+		'@paperly/report-blocks',
+		'@paperly/reports',
 		'@paperly/storage',
 		'@paperly/ui',
 		'@paperly/workspaces',
