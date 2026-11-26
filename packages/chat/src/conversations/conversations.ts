@@ -10,11 +10,11 @@ import type { WorkspaceAccess } from '@paperly/auth';
 import { db } from '@paperly/database';
 import { afterCursor, countOf, cursorTimestamp, escapeLike, type Page, toPage } from '@paperly/database/pagination';
 import { chunks, conversations, documents, messageCitations, type messageRole, messages } from '@paperly/database/schema';
-import { and, asc, count, desc, eq, ilike, inArray } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { MessagePart } from '../answers/parts';
 import { attempt, type ChatResult, failure, success } from '../errors';
-import type { ConversationMessagesQuery, CreateConversationBody, ListConversationsQuery } from './schemas';
+import type { ConversationMessagesQuery, CreateConversationBody, ListConversationsQuery, RenameConversationBody } from './schemas';
 
 /** Who wrote a message. */
 export type MessageRole = (typeof messageRole.enumValues)[number];
@@ -144,6 +144,30 @@ export async function getConversation(access: WorkspaceAccess, conversationId: s
 			items: [...page.items].reverse().map(({ parts, ...item }) => ({ ...item, citations: citations.data.get(item.id) ?? [], parts: parts ?? [{ text: item.content, type: 'text' }] })),
 		},
 	});
+}
+
+/**
+ * Renames a conversation. Its `updatedAt` is kept: it tracks the last message,
+ * so renaming does not move the conversation to the top of the list.
+ *
+ * @param access - From `requireWorkspaceAccess(..., 'chat:write')`.
+ * @param conversationId - The conversation.
+ * @param body - The new title.
+ * @returns The renamed conversation, or `not_found`.
+ */
+export async function renameConversation(access: WorkspaceAccess, conversationId: string, body: RenameConversationBody): Promise<ChatResult<ConversationSummary>> {
+	if (!conversationIdSchema.safeParse(conversationId).success) return failure('not_found', 'Conversation not found.');
+	const renamed = await attempt('Could not rename the conversation.', () =>
+		db
+			.update(conversations)
+			// Setting `updatedAt` to itself skips its `$onUpdate`.
+			.set({ title: body.title, updatedAt: sql`${conversations.updatedAt}` })
+			.where(and(eq(conversations.id, conversationId), eq(conversations.workspaceId, access.workspaceId)))
+			.returning(summaryColumns)
+	);
+	if (!renamed.ok) return renamed;
+	const [conversation] = renamed.data;
+	return conversation ? success(conversation) : failure('not_found', 'Conversation not found.');
 }
 
 /**
