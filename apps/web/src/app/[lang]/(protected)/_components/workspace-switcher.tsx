@@ -1,36 +1,34 @@
 'use client';
 
+import { canCreateWorkspace, meQuery, workspacesQuery } from '@paperly/client';
 import { useTranslation } from '@paperly/i18n/react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@paperly/ui/components/dropdown-menu';
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '@paperly/ui/components/sidebar';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@paperly/ui/components/tooltip';
+import { useQuery } from '@tanstack/react-query';
 import { CheckIcon, ChevronsUpDownIcon, PlusIcon, SettingsIcon } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { CreateWorkspaceDialog } from './create-workspace-dialog';
 
-/** What the switcher shows of a workspace. */
-export interface WorkspaceItem {
-	readonly id: string;
-	readonly name: string;
-}
-
-interface WorkspaceSwitcherProps {
-	/** Whether the plan allows the user another workspace. */
-	readonly canCreate: boolean;
-	/** The plan's workspace limit; `null` when it could not be read. */
-	readonly maxWorkspaces: number | null;
-	readonly workspaces: readonly WorkspaceItem[];
-}
-
-/** The current workspace in the sidebar header; its menu switches, creates and opens the workspace settings. */
-export function WorkspaceSwitcher({ canCreate, maxWorkspaces, workspaces }: WorkspaceSwitcherProps) {
+/**
+ * The current workspace in the sidebar header; its menu switches, creates and
+ * opens the workspace settings. Reads the workspaces and the plan from the
+ * query cache, so a created workspace shows up without reloading the route.
+ */
+export function WorkspaceSwitcher() {
 	const { t } = useTranslation();
+	const { data: workspaces } = useQuery(workspacesQuery());
+	const { data: me } = useQuery(meQuery());
 	const router = useRouter();
 	const params = useParams();
 	const { isMobile } = useSidebar();
 	const [creating, setCreating] = useState(false);
 
+	if (!workspaces) return null;
+
+	const maxWorkspaces = me?.plan.maxWorkspaces ?? null;
+	const canCreate = canCreateWorkspace(workspaces, maxWorkspaces);
 	const currentId = typeof params.workspaceId === 'string' ? params.workspaceId : undefined;
 	const current = workspaces.find(workspace => workspace.id === currentId) ?? workspaces[0];
 

@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { type ReactNode, Suspense } from 'react';
 import { getSession } from '@/lib/session';
 import { AppSidebar } from './_components/app-sidebar';
+import { QueryProvider } from './_components/query-provider';
 
 /**
  * Every page of the app: the sidebar shell renders at once, and the page waits
@@ -12,14 +13,16 @@ import { AppSidebar } from './_components/app-sidebar';
  */
 export default function ProtectedLayout({ children }: LayoutProps<'/[lang]'>) {
 	return (
-		<SidebarProvider>
-			<AppSidebar />
-			<SidebarInset>
-				<Suspense>
-					<ProtectedGate>{children}</ProtectedGate>
-				</Suspense>
-			</SidebarInset>
-		</SidebarProvider>
+		<QueryProvider>
+			<SidebarProvider>
+				<AppSidebar />
+				<SidebarInset>
+					<Suspense>
+						<ProtectedGate>{children}</ProtectedGate>
+					</Suspense>
+				</SidebarInset>
+			</SidebarProvider>
+		</QueryProvider>
 	);
 }
 
