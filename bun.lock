@@ -118,6 +118,7 @@
         "@paperly/billing": "workspace:*",
         "@paperly/database": "workspace:*",
         "@paperly/rag": "workspace:*",
+        "@paperly/reports": "workspace:*",
         "ai": "catalog:",
         "drizzle-orm": "catalog:",
         "zod": "catalog:",

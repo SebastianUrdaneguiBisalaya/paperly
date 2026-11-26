@@ -33,6 +33,9 @@ export interface StartedRevision {
 	readonly token: string;
 }
 
+/** What a revision is asked with. `baseVersion` is the version the user sees, or `null` for the current one (the chat). */
+export type RevisionInput = Omit<RequestRevisionBody, 'baseVersion'> & { readonly baseVersion: number | null };
+
 /** How long a revision stream token can be used. */
 const REVISION_TOKEN_TTL = '1h';
 
@@ -44,17 +47,17 @@ const idSchema = z.uuid();
  *
  * @param access - From `requireWorkspaceAccess(..., 'reports:write')`.
  * @param reportId - The report.
- * @param body - The instruction, the selection and the version the user sees.
+ * @param body - The instruction, the selection and the version the user sees (`null` for the current one).
  * @param source - `editor` (saved on accept, the default) or `chat` (saved by the task).
  * @returns The revision, its run and a token to read the stream; `conflict` when
  * `baseVersion` is not current; `quota_exceeded`; or `not_found`.
  */
-export async function requestRevision(access: WorkspaceAccess, reportId: string, body: RequestRevisionBody, source: RevisionSource = 'editor'): Promise<ReportsResult<StartedRevision>> {
+export async function requestRevision(access: WorkspaceAccess, reportId: string, body: RevisionInput, source: RevisionSource = 'editor'): Promise<ReportsResult<StartedRevision>> {
 	const quota = await checkQuota(access.userId, { kind: 'ai_request' });
 	if (!quota.ok) return fromBilling(quota.error);
 
 	const created = await inReportTransaction(access, reportId, async (tx, current) => {
-		if (body.baseVersion !== current.version) return failure('conflict', `The report changed: version ${current.version} is current. Reload it and try again.`);
+		if (body.baseVersion !== null && body.baseVersion !== current.version) return failure('conflict', `The report changed: version ${current.version} is current. Reload it and try again.`);
 		const [revision] = await tx
 			.insert(reportRevisions)
 			.values({ baseVersionId: current.id, createdBy: access.userId, instruction: body.instruction, reportId, selection: body.selection, source })
