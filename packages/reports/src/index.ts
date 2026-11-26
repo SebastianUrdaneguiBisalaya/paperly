@@ -18,8 +18,17 @@
  */
 
 export { ReportsError, type ReportsErrorCode, type ReportsErrorOptions, type ReportsFailure, type ReportsResult, type ReportsSuccess } from './errors';
-export { type CreatedReport, createReport, listReports, type ReportStatus, type ReportSummary } from './reports/reports';
-export { type CreateReportBody, createReportBodySchema, type ListReportsQuery, listReportsQuerySchema, MAX_REPORT_QUERY_LENGTH } from './reports/schemas';
+export { type CreatedReport, createReport, deleteReport, getReport, listReports, type ReportStatus, type ReportSummary, renameReport } from './reports/reports';
+export {
+	type CreateReportBody,
+	createReportBodySchema,
+	type ListReportsQuery,
+	listReportsQuerySchema,
+	MAX_REPORT_QUERY_LENGTH,
+	MAX_REPORT_TITLE_LENGTH,
+	type RenameReportBody,
+	renameReportBodySchema,
+} from './reports/schemas';
 export { acceptRevision, type RevisionInput, type RevisionSource, rejectRevision, requestRevision, type StartedRevision } from './revisions/revisions';
 export { MAX_INSTRUCTION_CHARS, MAX_SELECTED_BLOCKS, type RequestRevisionBody, requestRevisionBodySchema, revisionParamsSchema } from './revisions/schemas';
 export { type CurrentVersion, type PlannedVersion, planCommit } from './versions/plan-commit';
