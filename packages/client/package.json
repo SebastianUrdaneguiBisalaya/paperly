@@ -16,7 +16,11 @@
   "dependencies": {
     "@paperly/api": "workspace:*",
     "@tanstack/react-query": "catalog:",
-    "zod": "catalog:"
+    "@trigger.dev/react-hooks": "catalog:",
+    "@upflowi/core": "catalog:",
+    "@upflowi/transport-xhr": "catalog:",
+    "zod": "catalog:",
+    "zustand": "catalog:"
   },
   "devDependencies": {
     "@types/react": "catalog:",
