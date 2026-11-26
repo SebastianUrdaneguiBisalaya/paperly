@@ -24,12 +24,14 @@
         "@paperly/auth": "workspace:*",
         "@paperly/billing": "workspace:*",
         "@paperly/chat": "workspace:*",
+        "@paperly/client": "workspace:*",
         "@paperly/documents": "workspace:*",
         "@paperly/i18n": "workspace:*",
         "@paperly/profiles": "workspace:*",
         "@paperly/reports": "workspace:*",
         "@paperly/ui": "workspace:*",
         "@paperly/workspaces": "workspace:*",
+        "@tanstack/react-query": "catalog:",
         "@usehotkeys/core": "catalog:",
         "@usehotkeys/react": "catalog:",
         "@usesounds/core": "catalog:",
@@ -135,6 +137,21 @@
       },
       "devDependencies": {
         "typescript": "catalog:",
+      },
+    },
+    "packages/client": {
+      "name": "@paperly/client",
+      "dependencies": {
+        "@paperly/api": "workspace:*",
+        "@tanstack/react-query": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/react": "catalog:",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "react": "catalog:",
       },
     },
     "packages/database": {
@@ -376,6 +393,7 @@
     "@react-pdf/renderer": "4.9.1",
     "@ridemountainpig/svgl-react": "1.0.19",
     "@tailwindcss/turbopack": "4.3.5",
+    "@tanstack/react-query": "5.108.4",
     "@trigger.dev/sdk": "4.8.10",
     "@types/node": "26.6.6",
     "@types/pg": "8.23.1",
@@ -842,6 +860,8 @@
 
     "@paperly/chat": ["@paperly/chat@workspace:packages/chat"],
 
+    "@paperly/client": ["@paperly/client@workspace:packages/client"],
+
     "@paperly/database": ["@paperly/database@workspace:packages/database"],
 
     "@paperly/documents": ["@paperly/documents@workspace:packages/documents"],
@@ -1019,6 +1039,10 @@
     "@tailwindcss/oxide-win32-x64-msvc": ["@tailwindcss/oxide-win32-x64-msvc@4.3.5", "", { "os": "win32", "cpu": "x64" }, "sha512-XiKFfIy1RWe7qK4WqByxNW7Oz1/nkOy8o/BWhHminyV1PmpUd8Eedj5v2A8h2kpqeVlz6xRnwk9Fr/ZXNLcZfg=="],
 
     "@tailwindcss/turbopack": ["@tailwindcss/turbopack@4.3.5", "", { "dependencies": { "@alloc/quick-lru": "^5.2.0", "@tailwindcss/node": "4.3.5", "@tailwindcss/oxide": "4.3.5", "tailwindcss": "4.3.5" } }, "sha512-0f0rOTyz4yGtPzpSiIP3ppAaYtMnQbGnEsHPGK4Yy8wNbE4xZWlNPjWtD6oyXvQZTg2N0XF4BZEhfsgvJe889g=="],
+
+    "@tanstack/query-core": ["@tanstack/query-core@5.108.4", "", {}, "sha512-2Ks5dlLWz4eXJrthOyG0qW3SLt3xx0RrQmAmN0rnmogiaaOYuWiAe6HAm9KE2b2v8nig+vraNz8fsfZ6fF6zFg=="],
+
+    "@tanstack/react-query": ["@tanstack/react-query@5.108.4", "", { "dependencies": { "@tanstack/query-core": "5.108.4" }, "peerDependencies": { "@types/react": "^18 || ^19", "react": "^18 || ^19" }, "optionalPeers": ["@types/react"] }, "sha512-GlTa94kfEKTVsbzXe58rFA3GZ0ZE7N1aFtbZAfOS3XxMv8YNn4C+8rsz40LorHLazdm5PsqCroWaYAR+ZkMXMQ=="],
 
     "@trigger.dev/build": ["@trigger.dev/build@4.8.10", "", { "dependencies": { "@prisma/config": "^6.10.0", "@trigger.dev/core": "4.8.10", "mlly": "^1.7.1", "pkg-types": "^1.1.3", "tinyglobby": "^0.2.2", "tsconfck": "3.1.3" }, "peerDependencies": { "@typescript/typescript6": "^6.0.0", "typescript": ">=5.0.0" }, "optionalPeers": ["@typescript/typescript6", "typescript"] }, "sha512-QcOipS9kTp2O5sXN7B4DBYf78NigpHfwcg97zw5Kk6Y9XpSw3ScRCbmqjfluVFTlsibZobAnqO/oJRcXhIe3Hg=="],
 
