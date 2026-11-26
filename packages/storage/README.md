@@ -18,7 +18,7 @@ when processing ends.
 
 ## Bucket CORS
 
-The browser uploads with a presigned POST and the PDF viewer loads the
+The browser uploads with a presigned PUT and the PDF viewer loads the
 original through a presigned GET with `fetch` (pdf.js uses range requests),
 so the bucket needs this CORS configuration (S3 console → Bucket →
 Permissions → CORS):
@@ -27,7 +27,7 @@ Permissions → CORS):
 [
 	{
 		"AllowedOrigins": ["https://app.example.com", "http://localhost:3000"],
-		"AllowedMethods": ["GET", "HEAD", "POST"],
+		"AllowedMethods": ["GET", "HEAD", "PUT"],
 		"AllowedHeaders": ["*"],
 		"ExposeHeaders": ["Content-Length", "Content-Range", "Accept-Ranges", "ETag"],
 		"MaxAgeSeconds": 3600
@@ -38,4 +38,5 @@ Permissions → CORS):
 - `AllowedOrigins`: replace with the real app origins; never use `*`.
 - `GET`/`HEAD` with `Range` and the exposed `Content-Range`/`Accept-Ranges`
   headers let pdf.js stream large PDFs page by page.
-- `POST` is the presigned upload.
+- `PUT` is the presigned upload; its `Content-Type` header is signed, so it
+  must be allowed (`AllowedHeaders`).

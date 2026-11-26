@@ -5,7 +5,6 @@
  */
 
 import { CopyObjectCommand, DeleteObjectCommand, DeleteObjectsCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
-import { createPresignedPost, type PresignedPostOptions } from '@aws-sdk/s3-presigned-post';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import type { z } from 'zod';
 import { failure, fromZodError, StorageError, type StorageErrorCode, success } from './errors';
@@ -76,7 +75,7 @@ const S3_ERROR_CODES: Readonly<Record<string, StorageErrorCode>> = {
 /**
  * Signs browser uploads and downloads and manages objects in one S3 bucket.
  * The service never handles file bytes: clients upload straight to S3 with a
- * presigned POST and read private files through presigned GET URLs.
+ * presigned PUT and read private files through presigned GET URLs.
  *
  * Keys are generated as `<visibility>/<prefix>/<uuid>.<ext>`. Objects under
  * `public/` are meant to be readable by anyone (grant `s3:GetObject` on
@@ -107,9 +106,17 @@ const S3_ERROR_CODES: Readonly<Record<string, StorageErrorCode>> = {
 export class Storage {
 	readonly #client: S3Client;
 	readonly #config: ParsedConfig;
+	/**
+	 * Signs the upload URLs. With the default `requestChecksumCalculation`, the
+	 * SDK puts the CRC32 of an empty body in a presigned PUT URL, so S3 would
+	 * reject every browser upload; this client computes checksums only when S3
+	 * requires them.
+	 */
+	readonly #uploadSigner: S3Client;
 
-	private constructor(client: S3Client, config: ParsedConfig) {
+	private constructor(client: S3Client, uploadSigner: S3Client, config: ParsedConfig) {
 		this.#client = client;
+		this.#uploadSigner = uploadSigner;
 		this.#config = config;
 	}
 
@@ -125,7 +132,8 @@ export class Storage {
 
 		try {
 			const { credentials, region } = parsed.data;
-			return success(new Storage(new S3Client({ region, ...(credentials ? { credentials } : {}) }), parsed.data));
+			const options = { region, ...(credentials ? { credentials } : {}) };
+			return success(new Storage(new S3Client(options), new S3Client({ ...options, requestChecksumCalculation: 'WHEN_REQUIRED' }), parsed.data));
 		} catch (thrown) {
 			return failure(unexpectedError('invalid_configuration', thrown instanceof Error ? thrown : new Error('Unexpected storage failure.', { cause: thrown })));
 		}
@@ -161,11 +169,12 @@ export class Storage {
 	/* ------------------------------------------------------------------------ */
 
 	/**
-	 * Signs one browser upload. S3 enforces the key, the content type and the
-	 * exact size, so the client cannot upload anything else with this policy.
+	 * Signs one browser upload (presigned PUT). The URL signs the key, the
+	 * content type and the exact size (`Content-Length`), so S3 rejects any
+	 * other file.
 	 *
 	 * @param request - The file to upload and where.
-	 * @returns The form to POST, or a {@link StorageError}.
+	 * @returns The URL to PUT the file to and its headers, or a {@link StorageError}.
 	 *
 	 * @example
 	 * ```ts
@@ -195,7 +204,7 @@ export class Storage {
 	 * invalid nothing is signed and every problem is reported, prefixed by its index.
 	 *
 	 * @param requests - The files to upload.
-	 * @returns The forms to POST, in the same order, or a {@link StorageError}.
+	 * @returns The uploads to PUT, in the same order, or a {@link StorageError}.
 	 */
 	async createUploads(requests: readonly UploadRequest[]): Promise<StorageResult<readonly PresignedUpload[]>> {
 		const parsed = uploadBatchSchema.safeParse(requests);
@@ -537,23 +546,25 @@ export class Storage {
 	async #signUpload(upload: ParsedUpload): Promise<PresignedUpload> {
 		const key = buildKey(upload.visibility, upload.prefix, extensionOf(upload.filename));
 		const expiresIn = upload.expiresIn ?? this.#config.uploads.expiresIn;
-		const fields: Record<string, string> = {
-			'Content-Type': upload.contentType,
-			...(upload.visibility === 'public' && this.#config.publicReadAcl ? { acl: 'public-read' } : {}),
-			...Object.fromEntries(Object.entries(upload.metadata ?? {}).map(([name, value]) => [`x-amz-meta-${name}`, value])),
-		};
-		const conditions: NonNullable<PresignedPostOptions['Conditions']> = [['content-length-range', upload.size, upload.size]];
-
-		const signed = await createPresignedPost(this.#client, { Bucket: this.#config.bucket, Conditions: conditions, Expires: expiresIn, Fields: fields, Key: key });
+		const command = new PutObjectCommand({
+			Bucket: this.#config.bucket,
+			ContentLength: upload.size,
+			ContentType: upload.contentType,
+			Key: key,
+			...(upload.visibility === 'public' && this.#config.publicReadAcl ? { ACL: 'public-read' } : {}),
+			...(upload.metadata ? { Metadata: { ...upload.metadata } } : {}),
+		});
+		// The presigner leaves `Content-Type` unsigned by default; signing it and `Content-Length` makes S3 enforce both. ACL and metadata go in the query string.
+		const url = await getSignedUrl(this.#uploadSigner, command, { expiresIn, signableHeaders: new Set(['content-length', 'content-type']) });
 		return {
 			contentType: upload.contentType,
 			expiresAt: expiresAt(expiresIn),
-			fields: signed.fields,
+			headers: { 'Content-Type': upload.contentType },
 			key,
-			method: 'POST',
+			method: 'PUT',
 			publicUrl: this.#publicUrl(key),
 			size: upload.size,
-			url: signed.url,
+			url,
 			visibility: upload.visibility,
 		};
 	}

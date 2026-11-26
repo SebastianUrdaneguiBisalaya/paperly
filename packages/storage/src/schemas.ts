@@ -7,10 +7,10 @@
 
 import { z } from 'zod';
 
-/** Longest validity S3 accepts for a presigned URL or POST policy: 7 days, in seconds. */
+/** Longest validity S3 accepts for a presigned URL: 7 days, in seconds. */
 export const MAX_EXPIRES_IN = 7 * 24 * 60 * 60;
 
-/** Largest object a single presigned POST can upload: 5 GB. */
+/** Largest object a single presigned PUT can upload: 5 GB. */
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024 * 1024;
 
 /** Maximum number of uploads or downloads signed in one call. */
@@ -28,7 +28,7 @@ export const DEFAULT_ALLOWED_CONTENT_TYPES = ['image/jpeg', 'image/png', 'image/
 /** Upload size limit when the configuration does not override it: 10 MB. */
 export const DEFAULT_MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
-/** Validity of an upload policy when not overridden: 5 minutes. */
+/** Validity of an upload URL when not overridden: 5 minutes. */
 export const DEFAULT_UPLOAD_EXPIRES_IN = 5 * 60;
 
 /** Validity of a download URL when not overridden: 15 minutes. */
@@ -146,7 +146,7 @@ export const expiresInSchema = z
 	.min(1, { error: 'The expiration must be at least 1 second.' })
 	.max(MAX_EXPIRES_IN, { error: 'The expiration must not exceed 7 days (604800 seconds).' });
 
-/** A size in bytes accepted by a single presigned POST (1 byte to 5 GB). */
+/** A size in bytes accepted by a single presigned PUT (1 byte to 5 GB). */
 const byteSizeSchema = z
 	.number()
 	.int({ error: 'Sizes must be whole numbers of bytes.' })
@@ -193,7 +193,7 @@ export const uploadRequestSchema = z.object({
 	allowedContentTypes: allowedContentTypesSchema.optional(),
 	/** The file's MIME type, e.g. `image/png`. The client must send exactly this `Content-Type`. */
 	contentType: contentTypeSchema,
-	/** Seconds the upload policy stays valid. Defaults to the configured value. */
+	/** Seconds the upload URL stays valid. Defaults to the configured value. */
 	expiresIn: expiresInSchema.optional(),
 	/** The original file name; only its extension is kept in the key. */
 	filename: filenameSchema,
@@ -305,7 +305,7 @@ export const credentialsSchema = z.object({
 export const uploadDefaultsSchema = z.object({
 	/** Accepted content types; supports `type/*` wildcards. */
 	allowedContentTypes: allowedContentTypesSchema.default(DEFAULT_ALLOWED_CONTENT_TYPES),
-	/** Seconds an upload policy stays valid. */
+	/** Seconds an upload URL stays valid. */
 	expiresIn: expiresInSchema.default(DEFAULT_UPLOAD_EXPIRES_IN),
 	/** Largest accepted file, in bytes. */
 	maxSize: byteSizeSchema.default(DEFAULT_MAX_UPLOAD_BYTES),
