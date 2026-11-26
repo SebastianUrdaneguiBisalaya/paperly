@@ -186,6 +186,27 @@ export const en = {
 				},
 			},
 		},
+		viewer: {
+			citedText: 'Cited text (scanned page)',
+			close: 'Close {{name}}',
+			loading: 'Opening the document…',
+			more: 'More documents',
+			next: 'Next page',
+			noResults: 'No documents found.',
+			openFailed: 'We couldn’t open this document.',
+			page: 'Page {{page}} of {{count}}',
+			previous: 'Previous page',
+			search: 'Search documents',
+			untitled: 'Document',
+			failed: {
+				description: 'Delete it and upload it again.',
+				title: 'We couldn’t process this document',
+			},
+			processing: {
+				description: 'It will open here once its pages are read.',
+				title: 'Processing the document',
+			},
+		},
 		credits: {
 			label: 'Credits',
 			value: '{{used}} / {{granted}}',

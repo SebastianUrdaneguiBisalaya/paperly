@@ -25,6 +25,8 @@
       "@upflowi/transport-xhr": "0.2.1",
       "@trigger.dev/react-hooks": "4.8.10",
       "react-dropzone": "20.2.1",
+      "pdfjs-dist": "6.5.438",
+      "react-resizable-panels": "4.24.1",
       "tailwindcss": "4.3.5",
       "typescript": "7.0.2",
       "@types/node": "26.6.6",

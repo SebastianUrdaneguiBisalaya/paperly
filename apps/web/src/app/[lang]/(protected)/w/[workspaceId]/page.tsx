@@ -1,7 +1,7 @@
-import { DocumentsPanel } from './_components/documents-panel';
+import { WorkspaceView } from './_components/workspace-view';
 
-/** The workspace view: for now its documents panel (uploads and the empty state); the viewer, chat and report panels come with their issues. */
+/** The workspace view: documents and their viewer; the chat and report panels come with their issues. */
 export default async function WorkspacePage({ params }: PageProps<'/[lang]/w/[workspaceId]'>) {
 	const { workspaceId } = await params;
-	return <DocumentsPanel workspaceId={workspaceId} />;
+	return <WorkspaceView workspaceId={workspaceId} />;
 }

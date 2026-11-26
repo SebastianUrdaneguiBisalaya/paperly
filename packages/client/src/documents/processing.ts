@@ -62,7 +62,7 @@ export function useUploadProcessing(item: DocumentUploadItem): DocumentProcessin
 	useEffect(() => {
 		if (state !== 'processing' || status === 'processing') return;
 		finishUpload(id, status === 'ready');
-		void queryClient.invalidateQueries({ queryKey: documentKeys.list(workspaceId) });
+		void queryClient.invalidateQueries({ queryKey: documentKeys.lists(workspaceId) });
 	}, [id, queryClient, state, status, workspaceId]);
 
 	return processing;

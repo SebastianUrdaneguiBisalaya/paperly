@@ -55,7 +55,11 @@ const documentsPageSchema = pageSchema(documentSchema);
 /** Query keys of the documents; invalidating `all` refetches every documents query. */
 export const documentKeys = {
 	all: ['documents'] as const,
-	list: (workspaceId: string) => [...documentKeys.all, 'list', workspaceId] as const,
+	/** Every list of the workspace, whatever its filter: invalidate this one. */
+	lists: (workspaceId: string) => [...documentKeys.all, 'list', workspaceId] as const,
+	list: (workspaceId: string, q: string) => [...documentKeys.lists(workspaceId), q] as const,
+	url: (workspaceId: string, documentId: string) => [...documentKeys.all, 'url', workspaceId, documentId] as const,
+	highlight: (workspaceId: string, documentId: string, blockIds: readonly string[]) => [...documentKeys.all, 'highlight', workspaceId, documentId, blockIds.join(',')] as const,
 	progressToken: (workspaceId: string, documentId: string) => [...documentKeys.all, 'progress-token', workspaceId, documentId] as const,
 };
 
@@ -72,13 +76,60 @@ function firstPage(): string | null {
 	return null;
 }
 
-/** The documents of a workspace, newest first, one page at a time (`GET .../documents`); every page carries the `total`. */
-export function documentsQuery(workspaceId: string) {
+/**
+ * The documents of a workspace, newest first, one page at a time
+ * (`GET .../documents`); every page carries the `total`.
+ *
+ * @param q - Filters by name, case-insensitive; empty for every document.
+ */
+export function documentsQuery(workspaceId: string, q = '') {
 	return infiniteQueryOptions({
 		getNextPageParam: (page: Page<DocumentSummary>) => page.nextCursor,
 		initialPageParam: firstPage(),
-		queryFn: async ({ pageParam, signal }) => unwrap(await requestApi(`${documentsPath(workspaceId)}${pageParams(pageParam)}`, documentsPageSchema, { signal })),
-		queryKey: documentKeys.list(workspaceId),
+		queryFn: async ({ pageParam, signal }) => unwrap(await requestApi(`${documentsPath(workspaceId)}${pageParams(pageParam, q ? { q } : {})}`, documentsPageSchema, { signal })),
+		queryKey: documentKeys.list(workspaceId, q),
+	});
+}
+
+/** A presigned URL of a document's original file, for the viewer. */
+export const documentUrlSchema = z.object({ expiresAt: z.coerce.date(), url: z.string() }).readonly();
+
+/** URLs last 15 minutes; a fresh one is fetched before. */
+const DOCUMENT_URL_STALE_MS = 10 * 60 * 1000;
+
+/** The presigned URL of a document's original (`GET .../documents/[documentId]/url`). */
+export function documentUrlQuery(workspaceId: string, documentId: string) {
+	return queryOptions({
+		queryFn: async ({ signal }) => unwrap(await requestApi(`${documentPath(workspaceId, documentId)}/url`, documentUrlSchema, { signal })),
+		queryKey: documentKeys.url(workspaceId, documentId),
+		staleTime: DOCUMENT_URL_STALE_MS,
+	});
+}
+
+/** `[x1, y1, x2, y2]` in PDF points, origin at the bottom-left of the page. */
+export const boundingBoxSchema = z.tuple([z.number(), z.number(), z.number(), z.number()]).readonly();
+
+/** Where the cited blocks are on the original, or their text when their pages are scanned. */
+export const highlightSchema = z
+	.object({
+		/** Boxes to draw, in document order. */
+		boxes: z.array(z.object({ bbox: boundingBoxSchema, blockId: z.string(), page: z.number() }).readonly()).readonly(),
+		/** The page to open: the first cited block's page. */
+		page: z.number(),
+		/** Markdown of the cited blocks without a position (scanned pages); `null` when every block has one. */
+		text: z.string().nullable(),
+	})
+	.readonly();
+
+/** The highlight of cited blocks. */
+export type CitationHighlight = z.infer<typeof highlightSchema>;
+
+/** The highlight of the cited blocks of a document (`GET .../documents/[documentId]/highlight?blockIds=`). */
+export function highlightQuery(workspaceId: string, documentId: string, blockIds: readonly string[]) {
+	return queryOptions({
+		queryFn: async ({ signal }) => unwrap(await requestApi(`${documentPath(workspaceId, documentId)}/highlight${pageParams(null, { blockIds: blockIds.join(',') })}`, highlightSchema, { signal })),
+		queryKey: documentKeys.highlight(workspaceId, documentId, blockIds),
+		staleTime: Number.POSITIVE_INFINITY,
 	});
 }
 
@@ -117,6 +168,6 @@ export function useDeleteDocument(workspaceId: string) {
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: async (documentId: string) => unwrap(await deleteDocument(workspaceId, documentId)),
-		onSuccess: () => Promise.all([queryClient.invalidateQueries({ queryKey: documentKeys.list(workspaceId) }), queryClient.invalidateQueries({ queryKey: accountKeys.all })]),
+		onSuccess: () => Promise.all([queryClient.invalidateQueries({ queryKey: documentKeys.lists(workspaceId) }), queryClient.invalidateQueries({ queryKey: accountKeys.all })]),
 	});
 }

@@ -94,7 +94,7 @@ function find(id: string): DocumentUploadItem | undefined {
 }
 
 function refetchDocuments(queryClient: QueryClient, workspaceId: string): Promise<void> {
-	return queryClient.invalidateQueries({ queryKey: documentKeys.list(workspaceId) });
+	return queryClient.invalidateQueries({ queryKey: documentKeys.lists(workspaceId) });
 }
 
 /** Deletes the document of an upload that will not finish, so it does not wait in `uploading` until it expires. */
