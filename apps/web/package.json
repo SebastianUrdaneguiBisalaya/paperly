@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@hookform/resolvers": "catalog:",
+    "@paperly/ai": "workspace:*",
     "@paperly/api": "workspace:*",
     "@paperly/auth": "workspace:*",
     "@paperly/billing": "workspace:*",
