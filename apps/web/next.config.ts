@@ -12,6 +12,7 @@ const nextConfig: NextConfig = {
 		'@paperly/database',
 		'@paperly/documents',
 		'@paperly/mailing',
+		'@paperly/profiles',
 		'@paperly/rag',
 		'@paperly/report-blocks',
 		'@paperly/reports',

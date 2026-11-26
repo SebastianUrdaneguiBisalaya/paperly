@@ -9,6 +9,7 @@ import type { AuthError, AuthErrorCode } from '@paperly/auth';
 import type { BillingError, BillingErrorCode } from '@paperly/billing';
 import type { ChatError, ChatErrorCode } from '@paperly/chat';
 import type { DocumentError, DocumentErrorCode } from '@paperly/documents';
+import type { ProfileError, ProfileErrorCode } from '@paperly/profiles';
 import type { ReportsError, ReportsErrorCode } from '@paperly/reports';
 import type { WorkspaceError, WorkspaceErrorCode } from '@paperly/workspaces';
 import type { z } from 'zod';
@@ -145,6 +146,23 @@ const REPORTS_CODES: Readonly<Record<ReportsErrorCode, ApiErrorCode>> = {
  */
 export function fromReportsError(error: Pick<ReportsError, 'cause' | 'code' | 'issues' | 'message'>): ApiFailure {
 	return toFailure(REPORTS_CODES[error.code], error, error.issues);
+}
+
+const PROFILE_CODES: Readonly<Record<ProfileErrorCode, ApiErrorCode>> = {
+	already_completed: 'conflict',
+	database_error: 'internal_error',
+};
+
+/**
+ * Turns a `ProfileError` from `@paperly/profiles` into an {@link ApiFailure}.
+ * `already_completed` (409) means the onboarding cannot be answered again.
+ * Internal failures are logged with their cause and sent as a generic
+ * `internal_error`, never leaking details.
+ *
+ * @param error - The profile error.
+ */
+export function fromProfileError(error: Pick<ProfileError, 'cause' | 'code' | 'message'>): ApiFailure {
+	return toFailure(PROFILE_CODES[error.code], error);
 }
 
 /** Builds the failure of a mapped code, logging internal errors instead of sending them. */

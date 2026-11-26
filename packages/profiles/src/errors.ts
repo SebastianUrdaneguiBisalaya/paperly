@@ -1,0 +1,64 @@
+/**
+ * Error type and result helpers of the profiles package.
+ *
+ * @module
+ */
+
+/**
+ * Machine-readable error categories:
+ *
+ * - `already_completed`: the user already completed the onboarding.
+ * - `database_error`: the database query failed.
+ */
+export type ProfileErrorCode = 'already_completed' | 'database_error';
+
+/** The single error type returned by the profiles package. */
+export class ProfileError extends Error {
+	override readonly name = 'ProfileError';
+	/** The error category. */
+	readonly code: ProfileErrorCode;
+
+	/**
+	 * @param code - The error category.
+	 * @param message - A human-readable description; safe to show for `already_completed`.
+	 * @param cause - The underlying error, if any.
+	 */
+	constructor(code: ProfileErrorCode, message: string, cause?: Error) {
+		super(message, { cause });
+		this.code = code;
+	}
+}
+
+/** A successful operation carrying its data. */
+export interface ProfileSuccess<T> {
+	readonly data: T;
+	readonly error?: undefined;
+	readonly ok: true;
+}
+
+/** A failed operation carrying a typed {@link ProfileError}. */
+export interface ProfileFailure {
+	readonly data?: undefined;
+	readonly error: ProfileError;
+	readonly ok: false;
+}
+
+/** The outcome of every profiles operation; errors are returned, never thrown. */
+export type ProfileResult<T> = ProfileSuccess<T> | ProfileFailure;
+
+export function success<T>(data: T): ProfileSuccess<T> {
+	return { data, ok: true };
+}
+
+export function failure(code: ProfileErrorCode, message: string, cause?: Error): ProfileFailure {
+	return { error: new ProfileError(code, message, cause), ok: false };
+}
+
+/** Runs a database call, returning any thrown exception as a `database_error`. */
+export async function attempt<T>(message: string, operation: () => Promise<T>): Promise<ProfileResult<T>> {
+	try {
+		return success(await operation());
+	} catch (thrown) {
+		return failure('database_error', message, thrown instanceof Error ? thrown : new Error(message, { cause: thrown }));
+	}
+}
