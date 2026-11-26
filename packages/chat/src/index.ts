@@ -33,5 +33,14 @@ export {
 	type MessageCitation,
 	type MessageRole,
 } from './conversations/conversations';
-export { type CreateConversationBody, conversationParamsSchema, createConversationBodySchema } from './conversations/schemas';
+export {
+	type ConversationMessagesQuery,
+	type CreateConversationBody,
+	conversationMessagesQuerySchema,
+	conversationParamsSchema,
+	createConversationBodySchema,
+	type ListConversationsQuery,
+	listConversationsQuerySchema,
+	MAX_CONVERSATION_QUERY_LENGTH,
+} from './conversations/schemas';
 export { ChatError, type ChatErrorCode, type ChatFailure, type ChatResult, type ChatSuccess } from './errors';

@@ -8,12 +8,13 @@
 
 import type { WorkspaceAccess } from '@paperly/auth';
 import { db } from '@paperly/database';
+import { afterCursor, cursorTimestamp, escapeLike, type Page, toPage } from '@paperly/database/pagination';
 import { chunks, conversations, documents, messageCitations, type messageRole, messages } from '@paperly/database/schema';
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import type { MessagePart } from '../answers/parts';
 import { attempt, type ChatResult, failure, success } from '../errors';
-import type { CreateConversationBody } from './schemas';
+import type { ConversationMessagesQuery, CreateConversationBody, ListConversationsQuery } from './schemas';
 
 /** Who wrote a message. */
 export type MessageRole = (typeof messageRole.enumValues)[number];
@@ -52,9 +53,13 @@ export interface ChatMessage {
 	readonly role: MessageRole;
 }
 
-/** A conversation with its messages, oldest first. */
+/**
+ * A conversation with one page of its messages: the latest ones on the first
+ * request, then older pages with `cursor`. The items of each page are oldest
+ * first; `nextCursor` loads the page before them, `null` at the first message.
+ */
 export interface ConversationHistory extends ConversationSummary {
-	readonly messages: readonly ChatMessage[];
+	readonly messages: Page<ChatMessage>;
 }
 
 const summaryColumns = { createdAt: conversations.createdAt, id: conversations.id, title: conversations.title, updatedAt: conversations.updatedAt };
@@ -80,41 +85,62 @@ export async function createConversation(access: WorkspaceAccess, body: CreateCo
 }
 
 /**
- * The conversations of the workspace, most recently active first.
+ * One page of the conversations of the workspace, most recently active first.
  *
  * @param access - From `requireWorkspaceAccess(..., 'chat:read')`.
+ * @param query - The page (`cursor`, `limit`) and the optional title filter `q`.
  */
-export async function listConversations(access: WorkspaceAccess): Promise<ChatResult<readonly ConversationSummary[]>> {
-	return await attempt('Could not list conversations.', () =>
-		db.select(summaryColumns).from(conversations).where(eq(conversations.workspaceId, access.workspaceId)).orderBy(desc(conversations.updatedAt))
-	);
+export async function listConversations(access: WorkspaceAccess, query: ListConversationsQuery): Promise<ChatResult<Page<ConversationSummary>>> {
+	return await attempt('Could not list conversations.', async () => {
+		const rows = await db
+			.select({ ...summaryColumns, cursorAt: cursorTimestamp(conversations.updatedAt) })
+			.from(conversations)
+			.where(
+				and(
+					eq(conversations.workspaceId, access.workspaceId),
+					query.q ? ilike(conversations.title, `%${escapeLike(query.q)}%`) : undefined,
+					query.cursor ? afterCursor(conversations.updatedAt, conversations.id, query.cursor) : undefined
+				)
+			)
+			.orderBy(desc(conversations.updatedAt), desc(conversations.id))
+			.limit(query.limit + 1);
+		return toPage(rows, query.limit);
+	});
 }
 
 /**
- * A conversation with every message and the citations of each answer.
+ * A conversation with one page of its messages and the citations of each
+ * answer: the latest messages, or those before `cursor`.
  *
  * @param access - From `requireWorkspaceAccess(..., 'chat:read')`.
  * @param conversationId - The conversation.
+ * @param query - The page (`cursor`, `limit`).
  * @returns The history, or `not_found`.
  */
-export async function getConversation(access: WorkspaceAccess, conversationId: string): Promise<ChatResult<ConversationHistory>> {
+export async function getConversation(access: WorkspaceAccess, conversationId: string, query: ConversationMessagesQuery): Promise<ChatResult<ConversationHistory>> {
 	const conversation = await findConversation(access, conversationId);
 	if (!conversation.ok) return conversation;
 
 	const rows = await attempt('Could not load the messages.', () =>
 		db
-			.select({ content: messages.content, createdAt: messages.createdAt, id: messages.id, parts: messages.parts, role: messages.role })
+			.select({ content: messages.content, createdAt: messages.createdAt, cursorAt: cursorTimestamp(messages.createdAt), id: messages.id, parts: messages.parts, role: messages.role })
 			.from(messages)
-			.where(eq(messages.conversationId, conversationId))
-			.orderBy(asc(messages.createdAt))
+			.where(and(eq(messages.conversationId, conversationId), query.cursor ? afterCursor(messages.createdAt, messages.id, query.cursor) : undefined))
+			.orderBy(desc(messages.createdAt), desc(messages.id))
+			.limit(query.limit + 1)
 	);
 	if (!rows.ok) return rows;
 
-	const citations = await loadCitations(rows.data.map(row => row.id));
+	const page = toPage(rows.data, query.limit);
+	const citations = await loadCitations(page.items.map(item => item.id));
 	if (!citations.ok) return citations;
 	return success({
 		...conversation.data,
-		messages: rows.data.map(({ parts, ...row }) => ({ ...row, citations: citations.data.get(row.id) ?? [], parts: parts ?? [{ text: row.content, type: 'text' }] })),
+		messages: {
+			// Queried newest first to take the latest page; shown oldest first.
+			items: [...page.items].reverse().map(({ parts, ...item }) => ({ ...item, citations: citations.data.get(item.id) ?? [], parts: parts ?? [{ text: item.content, type: 'text' }] })),
+			nextCursor: page.nextCursor,
+		},
 	});
 }
 

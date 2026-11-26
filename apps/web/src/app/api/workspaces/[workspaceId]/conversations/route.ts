@@ -1,18 +1,19 @@
 import { apiSuccess, fromAuthError, fromChatError } from '@paperly/api';
 import { route } from '@paperly/api/server';
 import { requireWorkspaceAccess } from '@paperly/auth';
-import { createConversation, createConversationBodySchema, listConversations } from '@paperly/chat';
+import { createConversation, createConversationBodySchema, listConversations, listConversationsQuerySchema } from '@paperly/chat';
 import { workspaceParamsSchema } from '@paperly/workspaces';
 
-/** The conversations of the workspace, most recently active first. */
+/** One page of the conversations of the workspace, most recently active first, optionally filtered by title (`q`). */
 export const GET = route({
-	handler: async ({ params, session }) => {
+	handler: async ({ params, query, session }) => {
 		const access = await requireWorkspaceAccess(session.user.id, params.workspaceId, 'chat:read');
 		if (!access.ok) return fromAuthError(access.error);
-		const result = await listConversations(access.data);
+		const result = await listConversations(access.data, query);
 		return result.ok ? apiSuccess(result.data) : fromChatError(result.error);
 	},
 	params: workspaceParamsSchema,
+	query: listConversationsQuerySchema,
 });
 
 /** Creates a conversation in the workspace. */
