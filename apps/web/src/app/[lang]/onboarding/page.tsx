@@ -1,0 +1,45 @@
+import { requireSession } from '@paperly/auth';
+import { getOnboarding } from '@paperly/profiles';
+import type { Metadata } from 'next';
+import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { type ReactNode, Suspense } from 'react';
+import { getT } from '@/lib/i18n';
+import { OnboardingQuestionnaire } from './_components/onboarding-questionnaire';
+
+export async function generateMetadata(): Promise<Metadata> {
+	const t = await getT();
+	return { title: t('onboarding.metaTitle') };
+}
+
+/** First-time questions, asked once after the account is created. */
+export default async function OnboardingPage() {
+	const t = await getT();
+	return (
+		<main className='flex min-h-dvh items-center justify-center px-6 py-12'>
+			<div className='flex w-full max-w-lg flex-col gap-8'>
+				<div className='flex flex-col gap-2'>
+					<h1 className='font-heading font-semibold text-3xl tracking-tight'>{t('onboarding.title')}</h1>
+					<p className='text-muted-foreground text-sm'>{t('onboarding.description')}</p>
+				</div>
+				{/* The gate reads the request, so with Cache Components it renders inside <Suspense>. */}
+				<Suspense>
+					<OnboardingGate>
+						<OnboardingQuestionnaire />
+					</OnboardingGate>
+				</Suspense>
+			</div>
+		</main>
+	);
+}
+
+/** Sends users without a session to sign-in and users who completed the onboarding to the app. */
+async function OnboardingGate({ children }: { readonly children: ReactNode }) {
+	const session = await requireSession(await headers());
+	if (!session.ok) redirect('/auth/sign-in');
+
+	const onboarding = await getOnboarding(session.data.user.id);
+	if (onboarding.ok && onboarding.data.completed) redirect('/');
+
+	return children;
+}
