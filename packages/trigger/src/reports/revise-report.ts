@@ -3,8 +3,8 @@
  * returning block operations (`@paperly/report`), with a context sized to the
  * instruction: the outline, the selected blocks, the version log and sources
  * retrieved with the instruction. Operations are published to
- * `revisionStream` as they are written, then stored: an editor revision waits
- * for accept or reject, a chat revision is committed as an `ai_revise` version.
+ * `revisionStream` as they are written, then stored: the revision, from the editor
+ * or the chat, waits for accept or reject.
  *
  * @module
  */
@@ -17,7 +17,7 @@ import { AbortTaskRunError, logger, schemaTask } from '@trigger.dev/sdk';
 import { reviseReportPayloadSchema, revisionStream } from '../contracts';
 import { REPORT_MACHINE, REPORT_MAX_DURATION, reportConcurrency } from '../limits';
 import { orThrow, recordModelUsage } from '../shared/services';
-import { commitRevision, failRevision, loadRevision, loadVersionLog, saveRevisionOperations } from './repository';
+import { failRevision, loadRevision, loadVersionLog, saveRevisionOperations } from './repository';
 
 /** Sources retrieved with the instruction. */
 const REVISION_SOURCES = 8;
@@ -71,16 +71,8 @@ export const reviseReport = schemaTask({
 		}
 
 		const { operations } = revised.data;
-		if (revision.source === 'editor') {
-			await saveRevisionOperations(revisionId, operations);
-			return { operations: operations.length, status: 'ready' };
-		}
-		const versionId = await commitRevision(revision, operations);
-		if (!versionId) {
-			await failRevision(revisionId, 'The report changed while the AI was writing. Ask again.');
-			return { operations: operations.length, status: 'failed' };
-		}
-		return { operations: operations.length, status: 'applied', versionId };
+		await saveRevisionOperations(revisionId, operations);
+		return { operations: operations.length, status: 'ready' };
 	},
 	schema: reviseReportPayloadSchema,
 });
