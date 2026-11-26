@@ -7,7 +7,9 @@
 
 import type { AuthError, AuthErrorCode } from '@paperly/auth';
 import type { BillingError, BillingErrorCode } from '@paperly/billing';
+import type { ChatError, ChatErrorCode } from '@paperly/chat';
 import type { DocumentError, DocumentErrorCode } from '@paperly/documents';
+import type { ReportsError, ReportsErrorCode } from '@paperly/reports';
 import type { WorkspaceError, WorkspaceErrorCode } from '@paperly/workspaces';
 import type { z } from 'zod';
 import { type ApiErrorCode, type ApiFailure, apiFailure } from './envelope';
@@ -100,6 +102,44 @@ const DOCUMENT_CODES: Readonly<Record<DocumentErrorCode, ApiErrorCode>> = {
  */
 export function fromDocumentError(error: Pick<DocumentError, 'cause' | 'code' | 'issues' | 'message'>): ApiFailure {
 	return toFailure(DOCUMENT_CODES[error.code], error, error.issues);
+}
+
+const CHAT_CODES: Readonly<Record<ChatErrorCode, ApiErrorCode>> = {
+	ai_error: 'internal_error',
+	billing_error: 'internal_error',
+	database_error: 'internal_error',
+	invalid_model: 'validation_error',
+	not_found: 'not_found',
+	quota_exceeded: 'quota_exceeded',
+};
+
+/**
+ * Turns a `ChatError` from `@paperly/chat` into an {@link ApiFailure}.
+ * Internal failures are logged with their cause and sent as a generic
+ * `internal_error`, never leaking details.
+ *
+ * @param error - The chat error.
+ */
+export function fromChatError(error: Pick<ChatError, 'cause' | 'code' | 'message'>): ApiFailure {
+	return toFailure(CHAT_CODES[error.code], error);
+}
+
+const REPORTS_CODES: Readonly<Record<ReportsErrorCode, ApiErrorCode>> = {
+	billing_error: 'internal_error',
+	database_error: 'internal_error',
+	quota_exceeded: 'quota_exceeded',
+	task_error: 'internal_error',
+};
+
+/**
+ * Turns a `ReportsError` from `@paperly/reports` into an {@link ApiFailure}.
+ * Internal failures are logged with their cause and sent as a generic
+ * `internal_error`, never leaking details.
+ *
+ * @param error - The reports error.
+ */
+export function fromReportsError(error: Pick<ReportsError, 'cause' | 'code' | 'message'>): ApiFailure {
+	return toFailure(REPORTS_CODES[error.code], error);
 }
 
 /** Builds the failure of a mapped code, logging internal errors instead of sending them. */

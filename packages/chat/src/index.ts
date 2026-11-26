@@ -1,0 +1,35 @@
+/**
+ * `@paperly/chat`: conversations of a workspace and RAG answers that cite the
+ * source chunks. `answerMessage` streams the answer (AI SDK UI message
+ * protocol, for `useChat`) and stores it with its citations; history keeps
+ * every message. Every function takes the `WorkspaceAccess` granted by
+ * `requireWorkspaceAccess`.
+ *
+ * @example
+ * ```ts
+ * import { answerMessage } from '@paperly/chat';
+ *
+ * const answer = await answerMessage(access.data, conversationId, { content: 'What changed in Q3?' });
+ * if (!answer.ok) return Response.json(fromChatError(answer.error));
+ * return answer.data; // the streamed response
+ * ```
+ *
+ * @packageDocumentation
+ */
+
+export { answerMessage, HISTORY_MESSAGES, SOURCES_PER_ANSWER } from './answers/answer';
+export { type ChatSource, citedSources, toSources } from './answers/citations';
+export { MAX_MESSAGE_CHARS, type SendMessageBody, sendMessageBodySchema } from './answers/schemas';
+export {
+	type ChatMessage,
+	type ConversationHistory,
+	type ConversationSummary,
+	createConversation,
+	deleteConversation,
+	getConversation,
+	listConversations,
+	type MessageCitation,
+	type MessageRole,
+} from './conversations/conversations';
+export { type CreateConversationBody, conversationParamsSchema, createConversationBodySchema } from './conversations/schemas';
+export { ChatError, type ChatErrorCode, type ChatFailure, type ChatResult, type ChatSuccess } from './errors';

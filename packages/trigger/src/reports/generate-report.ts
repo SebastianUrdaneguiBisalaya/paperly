@@ -12,13 +12,10 @@ import { MAX_TOP_K, searchWorkspace } from '@paperly/rag';
 import { generateReport as writeReport } from '@paperly/report';
 import type { ReportDocument } from '@paperly/report-blocks';
 import { AbortTaskRunError, logger, schemaTask } from '@trigger.dev/sdk';
-import { z } from 'zod';
+import { generateReportPayloadSchema } from '../contracts';
 import { REPORT_MACHINE, REPORT_MAX_DURATION, reportConcurrency } from '../limits';
 import { orThrow, recordModelUsage } from '../shared/services';
 import { loadReport, type ReportRecord, saveFirstVersion, setReportStatus } from './repository';
-
-/** Payload of `generate-report`: IDs only. */
-export const generateReportPayloadSchema = z.object({ reportId: z.uuid() });
 
 /**
  * Safe to retry: a report that already has version 1 is not generated (and
