@@ -103,6 +103,35 @@ export const en = {
 			submit: 'Verify',
 		},
 	},
+	app: {
+		languages: {
+			en: 'English',
+			es: 'Español',
+		},
+		sidebar: {
+			chats: 'Chats',
+			documents: 'Documents',
+			reports: 'Reports',
+		},
+		credits: {
+			label: 'Credits',
+			value: '{{used}} / {{granted}}',
+		},
+		userMenu: {
+			language: 'Language',
+			settings: 'Settings',
+			signOut: 'Sign out',
+			signOutFailed: 'We couldn’t sign you out. Try again.',
+			theme: 'Theme',
+			themeDark: 'Dark',
+			themeLight: 'Light',
+			themeSystem: 'System',
+		},
+		home: {
+			emptyDescription: 'Create a workspace to start adding your documents.',
+			emptyTitle: 'You have no workspaces yet',
+		},
+	},
 	onboarding: {
 		metaTitle: 'Welcome',
 		title: 'Welcome',

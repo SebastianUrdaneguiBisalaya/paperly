@@ -26,3 +26,9 @@ export const LOCALE_COOKIE = 'paperly-locale';
 
 /** Options of {@link LOCALE_COOKIE}: one year, every path. */
 export const LOCALE_COOKIE_OPTIONS = { maxAge: 60 * 60 * 24 * 365, path: '/', sameSite: 'lax' } as const;
+
+/** The `Set-Cookie`-style string that saves `locale` from the browser (`document.cookie`). */
+export function serializeLocaleCookie(locale: Locale): string {
+	const { maxAge, path, sameSite } = LOCALE_COOKIE_OPTIONS;
+	return `${LOCALE_COOKIE}=${locale}; Path=${path}; Max-Age=${maxAge}; SameSite=${sameSite}`;
+}

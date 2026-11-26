@@ -16,5 +16,5 @@
 
 export { type LocaleSources, matchLocale, resolveLocale } from './detect';
 export { createI18n, getTranslator, type Translator } from './instance';
-export { DEFAULT_LOCALE, isLocale, LOCALE_COOKIE, LOCALE_COOKIE_OPTIONS, LOCALES, type Locale, localeSchema } from './locales';
+export { DEFAULT_LOCALE, isLocale, LOCALE_COOKIE, LOCALE_COOKIE_OPTIONS, LOCALES, type Locale, localeSchema, serializeLocaleCookie } from './locales';
 export type { Translation } from './resources/en';

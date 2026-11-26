@@ -104,6 +104,35 @@ export const es: Translation = {
 			submit: 'Verificar',
 		},
 	},
+	app: {
+		languages: {
+			en: 'English',
+			es: 'Español',
+		},
+		sidebar: {
+			chats: 'Chats',
+			documents: 'Documentos',
+			reports: 'Reportes',
+		},
+		credits: {
+			label: 'Créditos',
+			value: '{{used}} / {{granted}}',
+		},
+		userMenu: {
+			language: 'Idioma',
+			settings: 'Configuración',
+			signOut: 'Cerrar sesión',
+			signOutFailed: 'No pudimos cerrar tu sesión. Inténtalo de nuevo.',
+			theme: 'Tema',
+			themeDark: 'Oscuro',
+			themeLight: 'Claro',
+			themeSystem: 'Sistema',
+		},
+		home: {
+			emptyDescription: 'Crea un workspace para empezar a agregar tus documentos.',
+			emptyTitle: 'Aún no tienes workspaces',
+		},
+	},
 	onboarding: {
 		metaTitle: 'Bienvenido',
 		title: 'Te damos la bienvenida',
