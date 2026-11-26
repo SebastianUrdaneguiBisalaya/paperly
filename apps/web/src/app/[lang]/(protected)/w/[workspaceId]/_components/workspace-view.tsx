@@ -7,6 +7,7 @@ import { useIsMobile } from '@paperly/ui/hooks/use-mobile';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useDefaultLayout } from 'react-resizable-panels';
 import { type DocumentTabs as DocumentTabsState, useDocumentTabs } from '../../../_lib/use-document-tabs';
+import { ChatPanel } from './chat/chat-panel';
 import { DocumentTabs } from './document-tabs';
 import { DocumentViewer } from './document-viewer';
 import { DocumentsPanel } from './documents-panel';
@@ -15,8 +16,8 @@ const PANEL_IDS = ['documents', 'chat'];
 
 /**
  * The workspace view. On desktop, resizable panels: documents (uploads, tabs
- * and the viewer) and the chat, filled by its own issue; the sizes are
- * remembered per user in this browser. On mobile, open documents show in a
+ * and the viewer) and the chat; the sizes are remembered per user in this
+ * browser. On mobile the chat fills the view and open documents show in a
  * drawer.
  */
 export function WorkspaceView({ workspaceId }: { readonly workspaceId: string }) {
@@ -27,7 +28,7 @@ export function WorkspaceView({ workspaceId }: { readonly workspaceId: string })
 	if (isMobile) {
 		return (
 			<>
-				<DocumentsPanel workspaceId={workspaceId} />
+				<ChatPanel workspaceId={workspaceId} />
 				<Drawer onOpenChange={open => (open ? null : tabs.dismiss())} open={tabs.active !== null}>
 					<DrawerContent className='h-[90dvh]'>
 						<DrawerTitle className='sr-only'>{tabs.active}</DrawerTitle>
@@ -55,8 +56,9 @@ function DesktopView({ tabs, userId, workspaceId }: ViewProps & { readonly userI
 				<DocumentsPanel workspaceId={workspaceId}>{tabs.active ? <OpenDocuments tabs={tabs} workspaceId={workspaceId} /> : null}</DocumentsPanel>
 			</ResizablePanel>
 			<ResizableHandle withHandle />
-			{/* The chat panel comes with its issue. */}
-			<ResizablePanel id='chat' minSize='25' />
+			<ResizablePanel id='chat' minSize='25'>
+				<ChatPanel workspaceId={workspaceId} />
+			</ResizablePanel>
 		</ResizablePanelGroup>
 	);
 }
