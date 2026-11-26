@@ -73,13 +73,13 @@ export const reportVersions = pgTable(
 	table => [unique('report_versions_report_version_key').on(table.reportId, table.version)]
 );
 
-/** Where a revision was requested: from the editor (previewed, saved on accept) or from the chat (saved directly). */
+/** Where a revision was requested: from the editor or from the chat. Both are previewed and saved on accept. */
 export const reportRevisionSource = pgEnum('report_revision_source', ['editor', 'chat']);
 
 /**
- * `generating` while the model writes; `ready` when an editor revision awaits
+ * `generating` while the model writes; `ready` when the revision awaits
  * accept or reject; `applied` once it is a version; `rejected` by the user;
- * `failed` when no valid operations were produced or the report changed.
+ * `failed` when no valid operations were produced.
  */
 export const reportRevisionStatus = pgEnum('report_revision_status', ['generating', 'ready', 'applied', 'rejected', 'failed']);
 

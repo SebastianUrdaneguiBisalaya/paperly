@@ -40,7 +40,8 @@ export const REPORT_TOOLS_RULES = [
 	'Report tools:',
 	'- When the user asks for a report, call `createReport` with a short title of what it covers; set `fromConversation` when it should include what was discussed here.',
 	'- When the user asks to change an existing report, call `listReports` if you do not know its id, then `reviseReport` with a precise instruction.',
-	'- After a report tool, tell the user briefly that the report is being written or changed; never invent its content.',
+	'- After `createReport`, tell the user briefly that the report is being written; never invent its content.',
+	'- After `reviseReport`, tell the user briefly that the change is being written and that they can accept or reject it in the report panel; never invent its content.',
 ].join('\n');
 
 /**
@@ -74,7 +75,7 @@ export function reportTools(access: WorkspaceAccess, conversationId: string): To
 			inputSchema: z.object({}),
 		}),
 		reviseReport: tool({
-			description: 'Changes an existing report from an instruction; the change is saved as a new version in the background.',
+			description: 'Proposes a change to an existing report from an instruction, written in the background; the user accepts or rejects it in the report panel.',
 			execute: async ({ instruction, reportId }): Promise<StartedReportAction | FailedReportAction> => {
 				const started = await requestRevision(access, reportId, { baseVersion: null, instruction, selection: [] }, 'chat');
 				if (!started.ok) return failed(started.error);

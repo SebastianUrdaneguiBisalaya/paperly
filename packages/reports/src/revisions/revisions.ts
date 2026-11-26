@@ -1,9 +1,9 @@
 /**
  * AI revisions of a report. A revision stores the instruction and triggers
- * `revise-report`, whose operations stream to the editor. Editor revisions
- * are saved only when the user accepts them; chat revisions are committed by
- * the task. Every function expects a {@link WorkspaceAccess} from
- * `requireWorkspaceAccess` and filters by its `workspaceId`.
+ * `revise-report`, whose operations stream to the client. A revision, from
+ * the editor or the chat, is saved only when the user accepts it. Every
+ * function expects a {@link WorkspaceAccess} from `requireWorkspaceAccess`
+ * and filters by its `workspaceId`.
  *
  * @module
  */
@@ -11,10 +11,11 @@
 import type { WorkspaceAccess } from '@paperly/auth';
 import { checkQuota } from '@paperly/billing';
 import { db } from '@paperly/database';
-import { type reportRevisionSource, reportRevisions } from '@paperly/database/schema';
+import { type reportRevisionSource, reportRevisions, reports, reportVersions } from '@paperly/database/schema';
+import type { Operation } from '@paperly/report-blocks';
 import type { ReviseReportTask } from '@paperly/trigger/contracts';
 import { idempotencyKeys, tasks, auth as triggerAuth } from '@trigger.dev/sdk';
-import { and, eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { attempt, failure, fromBilling, type ReportsResult, success } from '../errors';
 import { planCommit } from '../versions/plan-commit';
@@ -36,6 +37,19 @@ export interface StartedRevision {
 /** What a revision is asked with. `baseVersion` is the version the user sees, or `null` for the current one (the chat). */
 export type RevisionInput = Omit<RequestRevisionBody, 'baseVersion'> & { readonly baseVersion: number | null };
 
+/** A revision awaiting accept or reject, made on the current version. */
+export interface PendingRevision {
+	/** The version it was made on: the current one. */
+	readonly baseVersion: number;
+	readonly baseVersionId: string;
+	readonly createdAt: Date;
+	readonly id: string;
+	readonly instruction: string;
+	/** The operations to apply on top of the base version. */
+	readonly operations: readonly Operation[];
+	readonly source: RevisionSource;
+}
+
 /** How long a revision stream token can be used. */
 const REVISION_TOKEN_TTL = '1h';
 
@@ -48,7 +62,7 @@ const idSchema = z.uuid();
  * @param access - From `requireWorkspaceAccess(..., 'reports:write')`.
  * @param reportId - The report.
  * @param body - The instruction, the selection and the version the user sees (`null` for the current one).
- * @param source - `editor` (saved on accept, the default) or `chat` (saved by the task).
+ * @param source - Where it was asked: `editor` (the default) or `chat`.
  * @returns The revision, its run and a token to read the stream; `conflict` when
  * `baseVersion` is not current; `quota_exceeded`; or `not_found`.
  */
@@ -77,7 +91,7 @@ export async function requestRevision(access: WorkspaceAccess, reportId: string,
 }
 
 /**
- * Accepts an editor revision: commits its stored operations as an `ai_revise`
+ * Accepts a revision: commits its stored operations as an `ai_revise`
  * version on top of its base version, with the instruction as the message.
  *
  * @param access - From `requireWorkspaceAccess(..., 'reports:write')`.
@@ -94,13 +108,12 @@ export async function acceptRevision(access: WorkspaceAccess, reportId: string, 
 				baseVersionId: reportRevisions.baseVersionId,
 				instruction: reportRevisions.instruction,
 				operations: reportRevisions.operations,
-				source: reportRevisions.source,
 				status: reportRevisions.status,
 			})
 			.from(reportRevisions)
 			.where(and(eq(reportRevisions.id, revisionId), eq(reportRevisions.reportId, reportId)))
 			.limit(1);
-		if (!revision || revision.source !== 'editor') return failure('not_found', 'Revision not found.');
+		if (!revision) return failure('not_found', 'Revision not found.');
 		if (revision.status !== 'ready' || !revision.operations) return failure('conflict', `The revision is ${revision.status}, not awaiting a decision.`);
 		if (revision.baseVersionId !== current.id) return failure('conflict', 'The report changed since the AI wrote this revision. Ask again.');
 
@@ -113,7 +126,7 @@ export async function acceptRevision(access: WorkspaceAccess, reportId: string, 
 }
 
 /**
- * Rejects an editor revision awaiting a decision; nothing is saved.
+ * Rejects a revision awaiting a decision; nothing is saved.
  *
  * @param access - From `requireWorkspaceAccess(..., 'reports:write')`.
  * @param reportId - The report.
@@ -124,13 +137,63 @@ export async function rejectRevision(access: WorkspaceAccess, reportId: string, 
 	if (!idSchema.safeParse(revisionId).success) return failure('not_found', 'Revision not found.');
 	return await inReportTransaction(access, reportId, async tx => {
 		const [revision] = await tx
-			.select({ source: reportRevisions.source, status: reportRevisions.status })
+			.select({ status: reportRevisions.status })
 			.from(reportRevisions)
 			.where(and(eq(reportRevisions.id, revisionId), eq(reportRevisions.reportId, reportId)))
 			.limit(1);
-		if (!revision || revision.source !== 'editor') return failure('not_found', 'Revision not found.');
+		if (!revision) return failure('not_found', 'Revision not found.');
 		if (revision.status !== 'ready') return failure('conflict', `The revision is ${revision.status}, not awaiting a decision.`);
 		await tx.update(reportRevisions).set({ status: 'rejected' }).where(eq(reportRevisions.id, revisionId));
 		return success({ id: revisionId });
 	});
+}
+
+/**
+ * The latest revision of a report awaiting a decision, if it was made on the
+ * current version; revisions made on an older version can no longer be accepted.
+ *
+ * @param access - From `requireWorkspaceAccess(..., 'reports:read')`.
+ * @param reportId - The report.
+ * @returns The revision, `null` when none awaits a decision, or `not_found` for the report.
+ */
+export async function getPendingRevision(access: WorkspaceAccess, reportId: string): Promise<ReportsResult<PendingRevision | null>> {
+	if (!idSchema.safeParse(reportId).success) return failure('not_found', 'Report not found.');
+	const rows = await attempt('database_error', 'Could not load the revision.', () =>
+		Promise.all([
+			db
+				.select({ id: reports.id })
+				.from(reports)
+				.where(and(eq(reports.id, reportId), eq(reports.workspaceId, access.workspaceId)))
+				.limit(1),
+			db
+				.select({
+					baseVersion: reportVersions.version,
+					baseVersionId: reportRevisions.baseVersionId,
+					createdAt: reportRevisions.createdAt,
+					id: reportRevisions.id,
+					instruction: reportRevisions.instruction,
+					operations: reportRevisions.operations,
+					source: reportRevisions.source,
+				})
+				.from(reportRevisions)
+				.innerJoin(reports, eq(reports.id, reportRevisions.reportId))
+				.innerJoin(reportVersions, eq(reportVersions.id, reportRevisions.baseVersionId))
+				.where(
+					and(
+						eq(reportRevisions.reportId, reportId),
+						eq(reports.workspaceId, access.workspaceId),
+						eq(reportRevisions.status, 'ready'),
+						eq(reports.currentVersionId, reportRevisions.baseVersionId)
+					)
+				)
+				.orderBy(desc(reportRevisions.createdAt))
+				.limit(1),
+		])
+	);
+	if (!rows.ok) return rows;
+	const [found, pending] = rows.data;
+	if (found.length === 0) return failure('not_found', 'Report not found.');
+	const [revision] = pending;
+	if (!revision?.operations) return success(null);
+	return success({ ...revision, operations: revision.operations });
 }

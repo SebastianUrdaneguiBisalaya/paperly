@@ -8,7 +8,7 @@
 import { db } from '@paperly/database';
 import { chunks, documents, messageCitations, messages, reportRevisions, reports, reportVersions } from '@paperly/database/schema';
 import type { ConversationMessage, ReportSource, VersionLogEntry } from '@paperly/report';
-import { type AiOperation, applyReportOperations, diffReports, type ReportDocument } from '@paperly/report-blocks';
+import { type AiOperation, diffReports, type ReportDocument } from '@paperly/report-blocks';
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 
 /** What the task needs about a report. */
@@ -113,14 +113,12 @@ const VERSION_LOG_SIZE = 5;
 export interface RevisionRecord {
 	/** The content of the version the instruction applies to. */
 	readonly baseContent: ReportDocument;
-	readonly baseVersionId: string;
 	readonly id: string;
 	readonly instruction: string;
 	readonly reportId: string;
 	readonly selection: readonly string[];
-	readonly source: (typeof reportRevisions.source.enumValues)[number];
 	readonly status: (typeof reportRevisions.status.enumValues)[number];
-	/** The user who asked, charged for the AI usage and author of the version. */
+	/** The user who asked, charged for the AI usage. */
 	readonly userId: string;
 	readonly workspaceId: string;
 }
@@ -130,12 +128,10 @@ export async function loadRevision(revisionId: string): Promise<RevisionRecord |
 	const [row] = await db
 		.select({
 			baseContent: reportVersions.content,
-			baseVersionId: reportRevisions.baseVersionId,
 			id: reportRevisions.id,
 			instruction: reportRevisions.instruction,
 			reportId: reportRevisions.reportId,
 			selection: reportRevisions.selection,
-			source: reportRevisions.source,
 			status: reportRevisions.status,
 			userId: reportRevisions.createdBy,
 			workspaceId: reports.workspaceId,
@@ -158,7 +154,7 @@ export async function loadVersionLog(reportId: string): Promise<readonly Version
 		.limit(VERSION_LOG_SIZE);
 }
 
-/** Stores the validated operations of an editor revision, which now awaits accept or reject. */
+/** Stores the validated operations of a revision, which now awaits accept or reject. */
 export async function saveRevisionOperations(revisionId: string, operations: readonly AiOperation[]): Promise<void> {
 	await db.update(reportRevisions).set({ operations, status: 'ready' }).where(eq(reportRevisions.id, revisionId));
 }
@@ -169,41 +165,6 @@ export async function failRevision(revisionId: string, error: string): Promise<v
 		.update(reportRevisions)
 		.set({ error, status: 'failed' })
 		.where(and(eq(reportRevisions.id, revisionId), eq(reportRevisions.status, 'generating')));
-}
-
-/**
- * Commits a chat revision as an `ai_revise` version on top of its base
- * version, with the report row locked, and marks it `applied`.
- *
- * @returns The new version id, or `null` when the report changed since the
- * revision was requested (nothing is created).
- */
-export async function commitRevision(revision: RevisionRecord, operations: readonly AiOperation[]): Promise<string | null> {
-	return await db.transaction(async tx => {
-		const [report] = await tx.select({ currentVersionId: reports.currentVersionId }).from(reports).where(eq(reports.id, revision.reportId)).for('update');
-		if (report?.currentVersionId !== revision.baseVersionId) return null;
-		const [base] = await tx.select({ version: reportVersions.version }).from(reportVersions).where(eq(reportVersions.id, revision.baseVersionId)).limit(1);
-		const content = applyReportOperations(revision.baseContent, operations);
-		if (!base || !content.ok) throw new Error(`Revision ${revision.id} cannot be applied to its base version.`);
-
-		const [version] = await tx
-			.insert(reportVersions)
-			.values({
-				content: content.data,
-				createdBy: revision.userId,
-				message: revision.instruction,
-				operations,
-				origin: 'ai_revise',
-				parentVersionId: revision.baseVersionId,
-				reportId: revision.reportId,
-				version: base.version + 1,
-			})
-			.returning({ id: reportVersions.id });
-		if (!version) throw new Error('The version insert returned no row.');
-		await tx.update(reports).set({ currentVersionId: version.id }).where(eq(reports.id, revision.reportId));
-		await tx.update(reportRevisions).set({ operations, status: 'applied', versionId: version.id }).where(eq(reportRevisions.id, revision.id));
-		return version.id;
-	});
 }
 
 /** Messages of a conversation read for a report. */
