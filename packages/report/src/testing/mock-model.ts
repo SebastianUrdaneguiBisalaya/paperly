@@ -4,6 +4,7 @@
  * @module
  */
 
+import { simulateReadableStream } from 'ai';
 import { MockLanguageModelV4 } from 'ai/test';
 
 /** A model that answers `text`, or throws `error`. */
@@ -21,5 +22,32 @@ export function mockReportModel(answer: { readonly error: Error } | { readonly t
 				warnings: [],
 			});
 		},
+	});
+}
+
+/** A streaming model that answers `text` in chunks of `chunkSize` characters. */
+export function mockStreamingModel(text: string, chunkSize = 24): MockLanguageModelV4 {
+	const deltas: string[] = [];
+	for (let start = 0; start < text.length; start += chunkSize) deltas.push(text.slice(start, start + chunkSize));
+	return new MockLanguageModelV4({
+		doStream: () =>
+			Promise.resolve({
+				stream: simulateReadableStream({
+					chunks: [
+						{ id: 'text-1', type: 'text-start' },
+						// `as const` keeps the chunk type a literal, as the stream part union needs.
+						...deltas.map(delta => ({ delta, id: 'text-1', type: 'text-delta' as const })),
+						{ id: 'text-1', type: 'text-end' },
+						{
+							finishReason: { raw: undefined, unified: 'stop' },
+							type: 'finish',
+							usage: {
+								inputTokens: { cacheRead: 0, cacheWrite: undefined, noCache: 1200, total: 1200 },
+								outputTokens: { reasoning: undefined, text: 300, total: 300 },
+							},
+						},
+					],
+				}),
+			}),
 	});
 }

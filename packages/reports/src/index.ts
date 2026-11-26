@@ -1,7 +1,8 @@
 /**
  * `@paperly/reports`: the reports of a workspace as the app manages them:
  * create (checks credits and triggers `generate-report`), list, and their
- * versions (commit with conflict check, restore, read and PDF export). The
+ * versions (commit with conflict check, restore, read and PDF export) and AI
+ * revisions (request, accept, reject). The
  * generation itself lives in `@paperly/report` and runs only in Trigger.dev.
  * Every function takes the `WorkspaceAccess` granted by `requireWorkspaceAccess`.
  *
@@ -19,6 +20,8 @@
 export { ReportsError, type ReportsErrorCode, type ReportsErrorOptions, type ReportsFailure, type ReportsResult, type ReportsSuccess } from './errors';
 export { createReport, listReports, type ReportStatus, type ReportSummary } from './reports/reports';
 export { type CreateReportBody, createReportBodySchema } from './reports/schemas';
+export { acceptRevision, type RevisionSource, rejectRevision, requestRevision, type StartedRevision } from './revisions/revisions';
+export { MAX_INSTRUCTION_CHARS, MAX_SELECTED_BLOCKS, type RequestRevisionBody, requestRevisionBodySchema, revisionParamsSchema } from './revisions/schemas';
 export { type CurrentVersion, type PlannedVersion, planCommit } from './versions/plan-commit';
 export { type CommitBody, commitBodySchema, reportParamsSchema, versionParamsSchema } from './versions/schemas';
 export {
