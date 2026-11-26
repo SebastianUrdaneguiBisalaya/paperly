@@ -5,6 +5,7 @@
  * @module
  */
 
+import type { AiError, AiErrorCode } from '@paperly/ai';
 import type { AuthError, AuthErrorCode } from '@paperly/auth';
 import type { BillingError, BillingErrorCode } from '@paperly/billing';
 import type { ChatError, ChatErrorCode } from '@paperly/chat';
@@ -61,6 +62,27 @@ const BILLING_CODES: Readonly<Record<BillingErrorCode, ApiErrorCode>> = {
  */
 export function fromBillingError(error: Pick<BillingError, 'code' | 'message'>): ApiFailure {
 	const code = BILLING_CODES[error.code];
+	return apiFailure(code, code === 'internal_error' ? INTERNAL_MESSAGE : error.message);
+}
+
+const AI_CODES: Readonly<Record<AiErrorCode, ApiErrorCode>> = {
+	database_error: 'internal_error',
+	invalid_configuration: 'internal_error',
+	invalid_usage: 'internal_error',
+	unknown_model: 'validation_error',
+	unsupported_capability: 'validation_error',
+};
+
+/**
+ * Turns an `AiError` from `@paperly/ai` into an {@link ApiFailure}. A model
+ * that is unknown or cannot chat is a `validation_error` with its message;
+ * every other code becomes a generic `internal_error`, never leaking details.
+ *
+ * @param error - The AI error.
+ */
+export function fromAiError(error: Pick<AiError, 'code' | 'message'>): ApiFailure {
+	const code = AI_CODES[error.code];
+	if (code === 'internal_error') console.error(`[api] ${error.message}`);
 	return apiFailure(code, code === 'internal_error' ? INTERNAL_MESSAGE : error.message);
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { z } from 'zod';
-import { fromAuthError, fromBillingError, fromZodError, INTERNAL_MESSAGE } from './convert';
+import { fromAiError, fromAuthError, fromBillingError, fromZodError, INTERNAL_MESSAGE } from './convert';
 import { API_ERROR_CODES, API_ERROR_STATUS, apiFailure, apiSuccess, statusOf } from './envelope';
 
 describe('error codes', () => {
@@ -65,5 +65,12 @@ describe('fromBillingError', () => {
 	test('hides other billing errors behind internal_error', () => {
 		expect(fromBillingError({ code: 'no_subscription', message: 'The account has no plan.' }).error).toEqual({ code: 'internal_error', issues: [], message: INTERNAL_MESSAGE });
 		expect(fromBillingError({ code: 'database_error', message: 'connection refused at 10.0.0.1' }).error).toEqual({ code: 'internal_error', issues: [], message: INTERNAL_MESSAGE });
+	});
+});
+
+describe('fromAiError', () => {
+	test('keeps model errors as validation errors and hides internal ones', () => {
+		expect(fromAiError({ code: 'unknown_model', message: 'Unknown or inactive model "x".' }).error).toEqual({ code: 'validation_error', issues: [], message: 'Unknown or inactive model "x".' });
+		expect(fromAiError({ code: 'database_error', message: 'connection refused' }).error).toEqual({ code: 'internal_error', issues: [], message: INTERNAL_MESSAGE });
 	});
 });

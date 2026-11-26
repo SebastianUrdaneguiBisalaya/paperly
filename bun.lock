@@ -20,6 +20,7 @@
       "version": "0.1.0",
       "dependencies": {
         "@hookform/resolvers": "catalog:",
+        "@paperly/ai": "workspace:*",
         "@paperly/api": "workspace:*",
         "@paperly/auth": "workspace:*",
         "@paperly/billing": "workspace:*",
@@ -78,6 +79,7 @@
     "packages/api": {
       "name": "@paperly/api",
       "dependencies": {
+        "@paperly/ai": "workspace:*",
         "@paperly/auth": "workspace:*",
         "@paperly/billing": "workspace:*",
         "@paperly/chat": "workspace:*",
