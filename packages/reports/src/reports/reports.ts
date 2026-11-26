@@ -11,12 +11,14 @@ import { checkQuota } from '@paperly/billing';
 import { db } from '@paperly/database';
 import { afterCursor, countOf, cursorTimestamp, escapeLike, type Page, toPage } from '@paperly/database/pagination';
 import { conversations, type reportStatus, reports } from '@paperly/database/schema';
+import { reportPrefix } from '@paperly/storage';
 import type { GenerateReportTask } from '@paperly/trigger/contracts';
 import { idempotencyKeys, tasks, auth as triggerAuth } from '@trigger.dev/sdk';
 import { and, count, desc, eq, ilike } from 'drizzle-orm';
 import { z } from 'zod';
-import { attempt, failure, fromBilling, type ReportsResult, success } from '../errors';
-import type { CreateReportBody, ListReportsQuery } from './schemas';
+import { attempt, failure, fromBilling, fromStorage, type ReportsResult, success } from '../errors';
+import { getStorage } from '../shared/storage';
+import type { CreateReportBody, ListReportsQuery, RenameReportBody } from './schemas';
 
 /** Where a report is in its generation. */
 export type ReportStatus = (typeof reportStatus.enumValues)[number];
@@ -125,4 +127,83 @@ export async function listReports(access: WorkspaceAccess, query: ListReportsQue
 		]);
 		return toPage(rows, query.limit, countOf(counted));
 	});
+}
+
+/**
+ * A report of the workspace: its status and current version, e.g. after a
+ * reload while it is generating.
+ *
+ * @param access - From `requireWorkspaceAccess(..., 'reports:read')`.
+ * @param reportId - The report.
+ * @returns The report, or `not_found`.
+ */
+export async function getReport(access: WorkspaceAccess, reportId: string): Promise<ReportsResult<ReportSummary>> {
+	if (!idSchema.safeParse(reportId).success) return notFound();
+	const rows = await attempt('database_error', 'Could not load the report.', () =>
+		db
+			.select(summaryColumns)
+			.from(reports)
+			.where(and(eq(reports.id, reportId), eq(reports.workspaceId, access.workspaceId)))
+			.limit(1)
+	);
+	if (!rows.ok) return rows;
+	const [report] = rows.data;
+	return report ? success(report) : notFound();
+}
+
+/**
+ * Renames a report. The title of its versions' content is left as written.
+ *
+ * @param access - From `requireWorkspaceAccess(..., 'reports:write')`.
+ * @param reportId - The report.
+ * @param body - The new title.
+ * @returns The renamed report, or `not_found`.
+ */
+export async function renameReport(access: WorkspaceAccess, reportId: string, body: RenameReportBody): Promise<ReportsResult<ReportSummary>> {
+	if (!idSchema.safeParse(reportId).success) return notFound();
+	const rows = await attempt('database_error', 'Could not rename the report.', () =>
+		db
+			.update(reports)
+			.set({ title: body.title })
+			.where(and(eq(reports.id, reportId), eq(reports.workspaceId, access.workspaceId)))
+			.returning(summaryColumns)
+	);
+	if (!rows.ok) return rows;
+	const [report] = rows.data;
+	return report ? success(report) : notFound();
+}
+
+/**
+ * Deletes a report with its versions and revisions (cascade), then its
+ * exported PDFs. The rows go first, so no version points to a deleted PDF; a
+ * failure to delete the PDFs afterwards is logged and leaves them orphaned
+ * under the report's prefix, without failing the deletion.
+ *
+ * @param access - From `requireWorkspaceAccess(..., 'reports:write')`.
+ * @param reportId - The report.
+ * @returns Its id, or `not_found`.
+ */
+export async function deleteReport(access: WorkspaceAccess, reportId: string): Promise<ReportsResult<{ readonly id: string }>> {
+	if (!idSchema.safeParse(reportId).success) return notFound();
+	const prefix = reportPrefix({ reportId, workspaceId: access.workspaceId });
+	if (!prefix.ok) return fromStorage(prefix.error);
+	const storage = getStorage();
+	if (!storage.ok) return storage;
+
+	const deleted = await attempt('database_error', 'Could not delete the report.', () =>
+		db
+			.delete(reports)
+			.where(and(eq(reports.id, reportId), eq(reports.workspaceId, access.workspaceId)))
+			.returning({ id: reports.id })
+	);
+	if (!deleted.ok) return deleted;
+	if (deleted.data.length === 0) return notFound();
+
+	const removed = await storage.data.deleteByPrefix(prefix.data);
+	if (!removed.ok) console.error(`[reports] Could not delete the PDFs of report ${reportId}.`, removed.error);
+	return success({ id: reportId });
+}
+
+function notFound() {
+	return failure('not_found', 'Report not found.');
 }

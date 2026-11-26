@@ -7,11 +7,14 @@
 import { pageQuerySchema } from '@paperly/database/pagination';
 import { z } from 'zod';
 
+/** The longest report title. */
+export const MAX_REPORT_TITLE_LENGTH = 300;
+
 /** Body of creating a report: its title is also the topic the model writes about. */
 export const createReportBodySchema = z.object({
 	/** A conversation of the workspace whose messages and citations the report is written from; omit for none. */
 	conversationId: z.string().optional(),
-	title: z.string().trim().min(1).max(300),
+	title: z.string().trim().min(1).max(MAX_REPORT_TITLE_LENGTH),
 });
 
 /** Body of creating a report. */
@@ -32,3 +35,9 @@ export const listReportsQuerySchema = pageQuerySchema.extend({
 
 /** The parsed search params of the reports list. */
 export type ListReportsQuery = z.output<typeof listReportsQuerySchema>;
+
+/** Body of renaming a report. */
+export const renameReportBodySchema = z.object({ title: z.string().trim().min(1).max(MAX_REPORT_TITLE_LENGTH) });
+
+/** Body of renaming a report. */
+export type RenameReportBody = z.output<typeof renameReportBodySchema>;

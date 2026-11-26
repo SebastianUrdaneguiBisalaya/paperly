@@ -30,6 +30,7 @@ const documentSchema = z.object({ documentId: idSegmentSchema, workspaceId: idSe
 const pageSchema = documentSchema.extend({ page: z.number().int({ error: 'The page must be a whole number.' }).min(1, { error: 'Pages start at 1.' }) });
 const assetSchema = documentSchema.extend({ assetId: idSegmentSchema });
 const reportVersionSchema = z.object({ reportId: idSegmentSchema, versionId: idSegmentSchema, workspaceId: idSegmentSchema });
+const reportSchema = z.object({ reportId: idSegmentSchema, workspaceId: idSegmentSchema });
 const workspaceSchema = z.object({ workspaceId: idSegmentSchema });
 
 /** Identifies a document inside a workspace. */
@@ -40,6 +41,9 @@ export type PageKeyInput = z.input<typeof pageSchema>;
 export type AssetKeyInput = z.input<typeof assetSchema>;
 /** Identifies a version of a report inside a workspace. */
 export type ReportVersionKeyInput = z.input<typeof reportVersionSchema>;
+
+/** The workspace and the report. */
+export type ReportKeyInput = z.input<typeof reportSchema>;
 /** Identifies a workspace. */
 export type WorkspaceKeyInput = z.input<typeof workspaceSchema>;
 
@@ -81,6 +85,11 @@ export function pageRenderKey(input: PageKeyInput): StorageResult<string> {
 /** A temporary figure image: `.../documents/{documentId}/tmp/assets/{assetId}.png`. */
 export function figureAssetKey(input: AssetKeyInput): StorageResult<string> {
 	return build(assetSchema, input, ({ assetId, documentId, workspaceId }) => `${documentRoot(workspaceId, documentId)}/tmp/assets/${assetId}.png`);
+}
+
+/** Every object of a report (its exported PDFs): `private/workspaces/{workspaceId}/reports/{reportId}/`, e.g. for `deleteByPrefix` when it is deleted. */
+export function reportPrefix(input: ReportKeyInput): StorageResult<string> {
+	return build(reportSchema, input, ({ reportId, workspaceId }) => `${workspaceRoot(workspaceId)}/reports/${reportId}/`);
 }
 
 /** The exported PDF of a report version: `private/workspaces/{workspaceId}/reports/{reportId}/versions/{versionId}.pdf`. */

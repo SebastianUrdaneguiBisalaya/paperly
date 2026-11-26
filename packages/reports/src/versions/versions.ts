@@ -12,12 +12,13 @@ import { db } from '@paperly/database';
 import { countOf, type Page, pageOf } from '@paperly/database/pagination';
 import { reports, type reportVersionOrigin, reportVersions } from '@paperly/database/schema';
 import { diffReports, type Operation, type ReportDocument } from '@paperly/report-blocks';
-import { type PresignedDownload, Storage } from '@paperly/storage';
+import type { PresignedDownload } from '@paperly/storage';
 import type { ExportReportVersionTask } from '@paperly/trigger/contracts';
 import { idempotencyKeys, tasks } from '@trigger.dev/sdk';
 import { and, count, desc, eq, lt } from 'drizzle-orm';
 import { z } from 'zod';
 import { attempt, failure, fromStorage, type ReportsFailure, type ReportsResult, success } from '../errors';
+import { getStorage } from '../shared/storage';
 import { type CurrentVersion, type PlannedVersion, planCommit } from './plan-commit';
 import type { CommitBody, ListVersionsQuery } from './schemas';
 
@@ -65,8 +66,6 @@ const summaryColumns = {
 	storageKey: reportVersions.storageKey,
 	version: reportVersions.version,
 };
-
-let storage: Storage | undefined;
 
 /**
  * One page of the versions of a report, newest first. Keyed by the version
@@ -189,12 +188,9 @@ export async function getVersionPdfUrl(access: WorkspaceAccess, reportId: string
 	const { content, storageKey } = version.data;
 	if (!storageKey) return failure('not_found', 'The PDF of this version has not been exported yet.');
 
-	if (!storage) {
-		const created = Storage.fromEnv();
-		if (!created.ok) return fromStorage(created.error);
-		storage = created.data;
-	}
-	const download = await storage.createDownload({ disposition: 'attachment', filename: `${content.title || 'Report'} v${version.data.version}.pdf`, key: storageKey });
+	const storage = getStorage();
+	if (!storage.ok) return storage;
+	const download = await storage.data.createDownload({ disposition: 'attachment', filename: `${content.title || 'Report'} v${version.data.version}.pdf`, key: storageKey });
 	return download.ok ? success(download.data) : fromStorage(download.error);
 }
 
