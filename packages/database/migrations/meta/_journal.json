@@ -106,6 +106,13 @@
       "when": 1795664117106,
       "tag": "0014_user_profiles_locale",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1795700040400,
+      "tag": "0015_pagination_indexes",
+      "breakpoints": true
     }
   ]
 }
