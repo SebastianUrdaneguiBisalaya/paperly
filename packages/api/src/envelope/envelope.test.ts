@@ -6,6 +6,7 @@ import { API_ERROR_CODES, API_ERROR_STATUS, apiFailure, apiSuccess, statusOf } f
 describe('error codes', () => {
 	test('map to their HTTP status', () => {
 		expect(API_ERROR_STATUS).toEqual({
+			conflict: 409,
 			forbidden: 403,
 			internal_error: 500,
 			not_found: 404,

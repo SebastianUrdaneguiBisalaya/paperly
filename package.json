@@ -34,7 +34,8 @@
       "auth": "1.7.27",
       "@trigger.dev/sdk": "4.8.10",
       "@react-pdf/renderer": "4.9.1",
-      "@useblocknotes/core": "0.1.0"
+      "@useblocknotes/core": "0.1.0",
+      "@useblocknotes/pdf": "0.1.0"
     }
   },
   "scripts": {

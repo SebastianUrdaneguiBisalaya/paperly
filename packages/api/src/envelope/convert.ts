@@ -126,20 +126,25 @@ export function fromChatError(error: Pick<ChatError, 'cause' | 'code' | 'message
 
 const REPORTS_CODES: Readonly<Record<ReportsErrorCode, ApiErrorCode>> = {
 	billing_error: 'internal_error',
+	conflict: 'conflict',
 	database_error: 'internal_error',
+	invalid_operations: 'validation_error',
+	not_found: 'not_found',
 	quota_exceeded: 'quota_exceeded',
+	storage_error: 'internal_error',
 	task_error: 'internal_error',
 };
 
 /**
  * Turns a `ReportsError` from `@paperly/reports` into an {@link ApiFailure}.
- * Internal failures are logged with their cause and sent as a generic
+ * `conflict` (409) tells the client to reload; `invalid_operations` keeps its
+ * issues. Internal failures are logged with their cause and sent as a generic
  * `internal_error`, never leaking details.
  *
  * @param error - The reports error.
  */
-export function fromReportsError(error: Pick<ReportsError, 'cause' | 'code' | 'message'>): ApiFailure {
-	return toFailure(REPORTS_CODES[error.code], error);
+export function fromReportsError(error: Pick<ReportsError, 'cause' | 'code' | 'issues' | 'message'>): ApiFailure {
+	return toFailure(REPORTS_CODES[error.code], error, error.issues);
 }
 
 /** Builds the failure of a mapped code, logging internal errors instead of sending them. */

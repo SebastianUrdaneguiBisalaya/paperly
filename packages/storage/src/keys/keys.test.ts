@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { keyPrefixSchema, keySchema } from '../schemas';
-import { documentPrefix, documentSourceKey, documentTmpPrefix, documentUploadPrefix, figureAssetKey, pageRenderKey, reportKey, workspacePrefix } from './keys';
+import { documentPrefix, documentSourceKey, documentTmpPrefix, documentUploadPrefix, figureAssetKey, pageRenderKey, reportVersionKey, workspacePrefix } from './keys';
 
 const ids = { documentId: 'doc_1', workspaceId: 'ws_1' };
 
@@ -10,7 +10,7 @@ describe('key builder', () => {
 		expect(documentTmpPrefix(ids).data).toBe('private/workspaces/ws_1/documents/doc_1/tmp/');
 		expect(pageRenderKey({ ...ids, page: 3 }).data).toBe('private/workspaces/ws_1/documents/doc_1/tmp/pages/3.png');
 		expect(figureAssetKey({ ...ids, assetId: 'fig-7' }).data).toBe('private/workspaces/ws_1/documents/doc_1/tmp/assets/fig-7.png');
-		expect(reportKey({ reportId: 'rep_9', workspaceId: 'ws_1' }).data).toBe('private/workspaces/ws_1/reports/rep_9.pdf');
+		expect(reportVersionKey({ reportId: 'rep_9', versionId: 'v_2', workspaceId: 'ws_1' }).data).toBe('private/workspaces/ws_1/reports/rep_9/versions/v_2.pdf');
 	});
 
 	test('puts every document key under the document and workspace prefixes', () => {
@@ -22,7 +22,7 @@ describe('key builder', () => {
 		expect(documentSourceKey(ids).data?.startsWith(document)).toBe(true);
 		expect(documentTmpPrefix(ids).data?.startsWith(document)).toBe(true);
 		expect(`private/${documentUploadPrefix(ids).data ?? ''}/`).toBe(document);
-		expect(reportKey({ reportId: 'rep_9', workspaceId: 'ws_1' }).data?.startsWith(workspace)).toBe(true);
+		expect(reportVersionKey({ reportId: 'rep_9', versionId: 'v_2', workspaceId: 'ws_1' }).data?.startsWith(workspace)).toBe(true);
 		expect(documentPrefix({ documentId: 'doc_10', workspaceId: 'ws_1' }).data?.startsWith(document)).toBe(false);
 	});
 
@@ -47,7 +47,7 @@ describe('key builder', () => {
 	test('rejects unsafe ids and invalid pages', () => {
 		expect(documentSourceKey({ documentId: '../x', workspaceId: 'ws_1' }).error?.code).toBe('validation_error');
 		expect(documentSourceKey({ documentId: 'a/b', workspaceId: 'ws_1' }).ok).toBe(false);
-		expect(reportKey({ reportId: '', workspaceId: 'ws_1' }).ok).toBe(false);
+		expect(reportVersionKey({ reportId: 'rep_9', versionId: '', workspaceId: 'ws_1' }).ok).toBe(false);
 		expect(pageRenderKey({ ...ids, page: 0 }).ok).toBe(false);
 		expect(pageRenderKey({ ...ids, page: 1.5 }).ok).toBe(false);
 	});

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { ReportDocument } from './document';
 import { applyReportOperations, diffReports, validateReport } from './document';
+import { operationsSchema } from './operations-schema';
 
 const DOCUMENT_ID = '0b8f7c1e-4a2d-4c9b-9f3e-2a1b5c6d7e8f';
 
@@ -103,5 +104,24 @@ describe('diffReports', () => {
 		if (!after.ok) throw after.error;
 		const replayed = applyReportOperations(report, diffReports(report, after.data));
 		expect(replayed.data).toEqual(after.data);
+	});
+});
+
+describe('operationsSchema', () => {
+	test('accepts every operation kind', () => {
+		const parsed = operationsSchema.safeParse([
+			{ afterId: null, block: { content: [{ marks: [{ type: 'bold' }], text: 'Hi', type: 'text' }], id: 'n1', props: {}, type: 'paragraph' }, op: 'insert' },
+			{ content: [{ text: 'Edited', type: 'text' }], id: 'p1', op: 'update' },
+			{ afterId: 'h1', id: 'c1', op: 'move' },
+			{ id: 't1', op: 'delete' },
+			{ op: 'set_title', title: 'Renamed' },
+		]);
+		expect(parsed.success).toBe(true);
+		if (parsed.success) expect(applyReportOperations(report, parsed.data).ok).toBe(true);
+	});
+
+	test('rejects unknown operations and empty batches', () => {
+		expect(operationsSchema.safeParse([{ id: 'p1', op: 'rewrite' }]).success).toBe(false);
+		expect(operationsSchema.safeParse([]).success).toBe(false);
 	});
 });

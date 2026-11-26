@@ -17,6 +17,8 @@
     "@paperly/auth": "workspace:*",
     "@paperly/billing": "workspace:*",
     "@paperly/database": "workspace:*",
+    "@paperly/report-blocks": "workspace:*",
+    "@paperly/storage": "workspace:*",
     "@paperly/trigger": "workspace:*",
     "@trigger.dev/sdk": "catalog:",
     "drizzle-orm": "catalog:",

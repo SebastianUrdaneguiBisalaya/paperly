@@ -7,7 +7,7 @@
  * private/workspaces/{workspaceId}/documents/{documentId}/source.pdf
  * private/workspaces/{workspaceId}/documents/{documentId}/tmp/pages/{page}.png
  * private/workspaces/{workspaceId}/documents/{documentId}/tmp/assets/{assetId}.png
- * private/workspaces/{workspaceId}/reports/{reportId}.pdf
+ * private/workspaces/{workspaceId}/reports/{reportId}/versions/{versionId}.pdf
  * ```
  *
  * {@link workspacePrefix} and {@link documentPrefix} cover everything a
@@ -29,7 +29,7 @@ import type { StorageResult } from '../types';
 const documentSchema = z.object({ documentId: idSegmentSchema, workspaceId: idSegmentSchema });
 const pageSchema = documentSchema.extend({ page: z.number().int({ error: 'The page must be a whole number.' }).min(1, { error: 'Pages start at 1.' }) });
 const assetSchema = documentSchema.extend({ assetId: idSegmentSchema });
-const reportSchema = z.object({ reportId: idSegmentSchema, workspaceId: idSegmentSchema });
+const reportVersionSchema = z.object({ reportId: idSegmentSchema, versionId: idSegmentSchema, workspaceId: idSegmentSchema });
 const workspaceSchema = z.object({ workspaceId: idSegmentSchema });
 
 /** Identifies a document inside a workspace. */
@@ -38,8 +38,8 @@ export type DocumentKeyInput = z.input<typeof documentSchema>;
 export type PageKeyInput = z.input<typeof pageSchema>;
 /** Identifies one extracted figure image of a document. */
 export type AssetKeyInput = z.input<typeof assetSchema>;
-/** Identifies a report inside a workspace. */
-export type ReportKeyInput = z.input<typeof reportSchema>;
+/** Identifies a version of a report inside a workspace. */
+export type ReportVersionKeyInput = z.input<typeof reportVersionSchema>;
 /** Identifies a workspace. */
 export type WorkspaceKeyInput = z.input<typeof workspaceSchema>;
 
@@ -83,9 +83,9 @@ export function figureAssetKey(input: AssetKeyInput): StorageResult<string> {
 	return build(assetSchema, input, ({ assetId, documentId, workspaceId }) => `${documentRoot(workspaceId, documentId)}/tmp/assets/${assetId}.png`);
 }
 
-/** An exported report: `private/workspaces/{workspaceId}/reports/{reportId}.pdf`. */
-export function reportKey(input: ReportKeyInput): StorageResult<string> {
-	return build(reportSchema, input, ({ reportId, workspaceId }) => `${workspaceRoot(workspaceId)}/reports/${reportId}.pdf`);
+/** The exported PDF of a report version: `private/workspaces/{workspaceId}/reports/{reportId}/versions/{versionId}.pdf`. */
+export function reportVersionKey(input: ReportVersionKeyInput): StorageResult<string> {
+	return build(reportVersionSchema, input, ({ reportId, versionId, workspaceId }) => `${workspaceRoot(workspaceId)}/reports/${reportId}/versions/${versionId}.pdf`);
 }
 
 function workspaceRoot(workspaceId: string): string {
