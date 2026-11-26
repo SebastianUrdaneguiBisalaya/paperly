@@ -1,0 +1,50 @@
+import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarRail } from '@paperly/ui/components/sidebar';
+import { Skeleton } from '@paperly/ui/components/skeleton';
+import { Suspense } from 'react';
+import { getT } from '@/lib/i18n';
+import { SidebarAccount } from './sidebar-account';
+
+/**
+ * The app sidebar: the workspace switcher goes in the header, the documents,
+ * chats and reports groups in the content (each filled by its feature), and
+ * the credits and the user menu in the footer. Collapses to icons (⌘B).
+ */
+export async function AppSidebar() {
+	const t = await getT();
+	return (
+		<Sidebar collapsible='icon'>
+			<SidebarHeader />
+			<SidebarContent>
+				<SidebarGroup>
+					<SidebarGroupLabel>{t('app.sidebar.documents')}</SidebarGroupLabel>
+				</SidebarGroup>
+				<SidebarGroup>
+					<SidebarGroupLabel>{t('app.sidebar.chats')}</SidebarGroupLabel>
+				</SidebarGroup>
+				<SidebarGroup>
+					<SidebarGroupLabel>{t('app.sidebar.reports')}</SidebarGroupLabel>
+				</SidebarGroup>
+			</SidebarContent>
+			<SidebarFooter>
+				{/* The account reads the session, so it streams in. */}
+				<Suspense fallback={<AccountSkeleton />}>
+					<SidebarAccount />
+				</Suspense>
+			</SidebarFooter>
+			<SidebarRail />
+		</Sidebar>
+	);
+}
+
+/** Avatar and two lines, the shape of the user menu. Fixed widths, so the static shell can be prerendered. */
+function AccountSkeleton() {
+	return (
+		<div className='flex h-12 items-center gap-2 p-2'>
+			<Skeleton className='size-8 shrink-0 rounded-lg' />
+			<div className='flex flex-1 flex-col gap-1.5 group-data-[collapsible=icon]:hidden'>
+				<Skeleton className='h-3 w-2/3' />
+				<Skeleton className='h-3 w-full' />
+			</div>
+		</div>
+	);
+}
