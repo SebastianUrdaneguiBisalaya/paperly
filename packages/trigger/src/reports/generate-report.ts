@@ -1,7 +1,7 @@
 /**
  * `generate-report`: writes a report about its title from the workspace's
- * documents (`@paperly/rag` retrieval + `@paperly/report` generation), renders
- * it to PDF and uploads it to S3.
+ * documents (`@paperly/rag` retrieval + `@paperly/report` generation) and
+ * stores it as version 1 (`ai_generate`). PDFs are exported per version.
  *
  * @module
  */
@@ -9,22 +9,21 @@
 import { languageModel, selectModel } from '@paperly/ai';
 import { recordUsage } from '@paperly/billing';
 import { MAX_TOP_K, searchWorkspace } from '@paperly/rag';
-import { REPORT_CONTENT_TYPE, type ReportContent, renderReportPdf, generateReport as writeReport } from '@paperly/report';
-import { reportKey } from '@paperly/storage';
+import { generateReport as writeReport } from '@paperly/report';
+import type { ReportDocument } from '@paperly/report-blocks';
 import { AbortTaskRunError, logger, schemaTask } from '@trigger.dev/sdk';
 import { z } from 'zod';
 import { REPORT_MACHINE, REPORT_MAX_DURATION, reportConcurrency } from '../limits';
-import { getStorage, orThrow, recordModelUsage } from '../shared/services';
-import { loadReport, type ReportRecord, saveReportContent, saveReportFile, setReportStatus } from './repository';
+import { orThrow, recordModelUsage } from '../shared/services';
+import { loadReport, type ReportRecord, saveFirstVersion, setReportStatus } from './repository';
 
 /** Payload of `generate-report`: IDs only. */
 export const generateReportPayloadSchema = z.object({ reportId: z.uuid() });
 
 /**
- * Safe to retry: content saved by a previous attempt is reused instead of
- * generated (and paid for) again, and the PDF key is deterministic, so a
- * retried upload overwrites the previous one. The report is `failed` once
- * every attempt has failed.
+ * Safe to retry: a report that already has version 1 is not generated (and
+ * paid for) again, and version 1 is stored together with the report's current
+ * version pointer. The report is `failed` once every attempt has failed.
  */
 export const generateReport = schemaTask({
 	concurrency: reportConcurrency,
@@ -37,22 +36,17 @@ export const generateReport = schemaTask({
 	run: async ({ reportId }) => {
 		const report = await loadReport(reportId);
 		if (!report) throw new AbortTaskRunError(`Report ${reportId} not found.`);
+		if (report.currentVersionId) return { blocks: null, versionId: report.currentVersionId };
 
-		const content = report.content ?? (await generateContent(report));
-
-		const pdf = await renderReportPdf(content);
-		if (!pdf.ok) throw pdf.error;
-		const key = orThrow(reportKey({ reportId, workspaceId: report.workspaceId }));
-		orThrow(await getStorage().put({ body: pdf.data, contentType: REPORT_CONTENT_TYPE, key }));
-		await saveReportFile(reportId, key);
-
-		return { bytes: pdf.data.byteLength, sections: content.sections.length };
+		const content = await generateContent(report);
+		const versionId = await saveFirstVersion(report, content);
+		return { blocks: content.blocks.length, versionId };
 	},
 	schema: generateReportPayloadSchema,
 });
 
-/** Retrieves the sources, writes the content, records the usage and saves the content. */
-async function generateContent(report: ReportRecord): Promise<ReportContent> {
+/** Retrieves the sources, writes the content and records the usage. */
+async function generateContent(report: ReportRecord): Promise<ReportDocument> {
 	await setReportStatus(report.id, 'generating');
 
 	const found = await searchWorkspace({ query: report.title, topK: MAX_TOP_K, workspaceId: report.workspaceId });
@@ -75,6 +69,5 @@ async function generateContent(report: ReportRecord): Promise<ReportContent> {
 		throw written.error;
 	}
 
-	await saveReportContent(report.id, written.data.content);
 	return written.data.content;
 }

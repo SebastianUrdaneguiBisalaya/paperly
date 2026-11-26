@@ -18,7 +18,7 @@
  * @packageDocumentation
  */
 
-export type { Block, InlineNode, Operation } from '@useblocknotes/core';
+export { type Block, createBlockId, type InlineNode, type Operation } from '@useblocknotes/core';
 export { CHART_KINDS, type ChartProps, chartBlock, chartPropsSchema, chartSeriesSchema, MAX_CHART_CATEGORIES, MAX_CHART_SERIES } from './blocks/chart';
 export { type CitationProps, citationInline, citationPropsSchema } from './blocks/citation';
 export { MAX_TABLE_COLUMNS, MAX_TABLE_ROWS, type TableProps, tableBlock, tableMarkdown, tablePropsSchema } from './blocks/table';

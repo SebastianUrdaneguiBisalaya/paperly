@@ -32,12 +32,22 @@ describe('generateReport', () => {
 
 		expect(result.ok).toBe(true);
 		expect(result.data?.usage).toMatchObject({ inputTokens: 4000, outputTokens: 600 });
-		expect(result.data?.content).toEqual({
-			sections: [{ blocks: [{ citations: [revenue, costs], text: 'Revenue grew while costs fell.', type: 'paragraph' }], heading: 'Results' }],
-			summary: 'A good year.',
-			title: 'Annual results',
-			version: 1,
-		});
+		const content = result.data?.content;
+		expect(content?.title).toBe('Annual results');
+		expect(content?.blocks.map(({ content: inline, props, type }) => ({ content: inline, props, type }))).toEqual([
+			{ content: [{ text: 'A good year.', type: 'text' }], props: {}, type: 'paragraph' },
+			{ content: [{ text: 'Results', type: 'text' }], props: { level: 2 }, type: 'heading' },
+			{
+				content: [
+					{ text: 'Revenue grew while costs fell.', type: 'text' },
+					{ props: revenue, type: 'citation' },
+					{ props: costs, type: 'citation' },
+				],
+				props: {},
+				type: 'paragraph',
+			},
+		]);
+		expect(new Set(content?.blocks.map(block => block.id)).size).toBe(3);
 	});
 
 	test('returns invalid_output with the usage when nothing usable is written', async () => {

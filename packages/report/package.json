@@ -14,13 +14,11 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@react-pdf/renderer": "catalog:",
+    "@paperly/report-blocks": "workspace:*",
     "ai": "catalog:",
-    "react": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@types/react": "catalog:",
     "typescript": "catalog:"
   }
 }

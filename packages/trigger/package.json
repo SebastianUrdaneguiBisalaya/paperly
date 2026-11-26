@@ -23,6 +23,7 @@
     "@paperly/pdf": "workspace:*",
     "@paperly/rag": "workspace:*",
     "@paperly/report": "workspace:*",
+    "@paperly/report-blocks": "workspace:*",
     "@paperly/storage": "workspace:*",
     "@trigger.dev/sdk": "catalog:",
     "ai": "catalog:",

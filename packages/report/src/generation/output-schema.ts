@@ -2,7 +2,7 @@
  * The structured output asked from the report model. It is simpler than the
  * stored content (every field required, sources as numbers instead of
  * citations) so providers with strict JSON schemas accept it;
- * `generateReport` maps it to {@link ReportContent}.
+ * `generateReport` maps it to report blocks.
  *
  * @module
  */
