@@ -1,6 +1,7 @@
 /**
  * `@paperly/reports`: the reports of a workspace as the app manages them:
- * create (checks credits and triggers `generate-report`) and list. The
+ * create (checks credits and triggers `generate-report`), list, and their
+ * versions (commit with conflict check, restore, read and PDF export). The
  * generation itself lives in `@paperly/report` and runs only in Trigger.dev.
  * Every function takes the `WorkspaceAccess` granted by `requireWorkspaceAccess`.
  *
@@ -15,6 +16,20 @@
  * @packageDocumentation
  */
 
-export { ReportsError, type ReportsErrorCode, type ReportsFailure, type ReportsResult, type ReportsSuccess } from './errors';
+export { ReportsError, type ReportsErrorCode, type ReportsErrorOptions, type ReportsFailure, type ReportsResult, type ReportsSuccess } from './errors';
 export { createReport, listReports, type ReportStatus, type ReportSummary } from './reports/reports';
 export { type CreateReportBody, createReportBodySchema } from './reports/schemas';
+export { type CurrentVersion, type PlannedVersion, planCommit } from './versions/plan-commit';
+export { type CommitBody, commitBodySchema, reportParamsSchema, versionParamsSchema } from './versions/schemas';
+export {
+	commitOperations,
+	exportVersionPdf,
+	getVersion,
+	getVersionPdfUrl,
+	listVersions,
+	restoreVersion,
+	type VersionDetail,
+	type VersionExport,
+	type VersionOrigin,
+	type VersionSummary,
+} from './versions/versions';

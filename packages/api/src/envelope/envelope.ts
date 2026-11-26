@@ -8,13 +8,15 @@
  * Machine-readable error categories, each with a fixed HTTP status
  * ({@link API_ERROR_STATUS}).
  */
-export const API_ERROR_CODES = ['validation_error', 'unauthorized', 'forbidden', 'not_found', 'quota_exceeded', 'rate_limited', 'internal_error'] as const;
+export const API_ERROR_CODES = ['validation_error', 'unauthorized', 'forbidden', 'not_found', 'conflict', 'quota_exceeded', 'rate_limited', 'internal_error'] as const;
 
 /** A machine-readable error category. */
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 
 /** The HTTP status sent for each {@link ApiErrorCode}. */
 export const API_ERROR_STATUS: Readonly<Record<ApiErrorCode, number>> = {
+	/** The resource changed since the client read it; reload and retry. */
+	conflict: 409,
 	forbidden: 403,
 	internal_error: 500,
 	not_found: 404,
