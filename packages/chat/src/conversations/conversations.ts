@@ -11,6 +11,7 @@ import { db } from '@paperly/database';
 import { chunks, conversations, documents, messageCitations, type messageRole, messages } from '@paperly/database/schema';
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
+import type { MessagePart } from '../answers/parts';
 import { attempt, type ChatResult, failure, success } from '../errors';
 import type { CreateConversationBody } from './schemas';
 
@@ -46,6 +47,8 @@ export interface ChatMessage {
 	readonly content: string;
 	readonly createdAt: Date;
 	readonly id: string;
+	/** The answer's parts in order (text and tool calls with their results); a user message or an answer without tools is one text part. */
+	readonly parts: readonly MessagePart[];
 	readonly role: MessageRole;
 }
 
@@ -100,7 +103,7 @@ export async function getConversation(access: WorkspaceAccess, conversationId: s
 
 	const rows = await attempt('Could not load the messages.', () =>
 		db
-			.select({ content: messages.content, createdAt: messages.createdAt, id: messages.id, role: messages.role })
+			.select({ content: messages.content, createdAt: messages.createdAt, id: messages.id, parts: messages.parts, role: messages.role })
 			.from(messages)
 			.where(eq(messages.conversationId, conversationId))
 			.orderBy(asc(messages.createdAt))
@@ -109,7 +112,10 @@ export async function getConversation(access: WorkspaceAccess, conversationId: s
 
 	const citations = await loadCitations(rows.data.map(row => row.id));
 	if (!citations.ok) return citations;
-	return success({ ...conversation.data, messages: rows.data.map(row => ({ ...row, citations: citations.data.get(row.id) ?? [] })) });
+	return success({
+		...conversation.data,
+		messages: rows.data.map(({ parts, ...row }) => ({ ...row, citations: citations.data.get(row.id) ?? [], parts: parts ?? [{ text: row.content, type: 'text' }] })),
+	});
 }
 
 /**

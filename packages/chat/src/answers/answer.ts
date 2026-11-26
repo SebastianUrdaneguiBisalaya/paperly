@@ -17,6 +17,7 @@ import { desc, eq } from 'drizzle-orm';
 import { findConversation } from '../conversations/conversations';
 import { attempt, type ChatResult, failure, fromBilling, success } from '../errors';
 import { type ChatSource, citedSources, toSources } from './citations';
+import { type MessagePart, messagePartsSchema, partsText, stepsToParts, toModelMessages } from './parts';
 import { chatSystem } from './prompts';
 import { REPORT_TOOLS_RULES, reportTools } from './report-tools';
 import type { SendMessageBody } from './schemas';
@@ -85,14 +86,7 @@ export async function answerMessage(access: WorkspaceAccess, conversationId: str
 		messages: [...history.data, { content: body.content, role: 'user' }],
 		model: model.data,
 		onEnd: async ({ steps, totalUsage }) => {
-			await saveAnswer(
-				conversationId,
-				steps
-					.map(step => step.text)
-					.join('\n\n')
-					.trim(),
-				sources
-			);
+			await saveAnswer(conversationId, stepsToParts(steps.map(step => step.content)), sources);
 			await recordModelUsage(access, catalog.data, totalUsage, 'chat');
 		},
 		stopWhen: isStepCount(MAX_ANSWER_STEPS),
@@ -116,20 +110,35 @@ export async function answerMessage(access: WorkspaceAccess, conversationId: str
 	return success(createUIMessageStreamResponse({ stream }));
 }
 
-/** The last {@link HISTORY_MESSAGES} messages, oldest first, as model messages. */
+/** The last {@link HISTORY_MESSAGES} messages, oldest first, as model messages with earlier tool calls and results. */
 async function loadHistory(conversationId: string): Promise<ChatResult<readonly ModelMessage[]>> {
 	const rows = await attempt('Could not load the history.', () =>
-		db.select({ content: messages.content, role: messages.role }).from(messages).where(eq(messages.conversationId, conversationId)).orderBy(desc(messages.createdAt)).limit(HISTORY_MESSAGES)
+		db
+			.select({ content: messages.content, parts: messages.parts, role: messages.role })
+			.from(messages)
+			.where(eq(messages.conversationId, conversationId))
+			.orderBy(desc(messages.createdAt))
+			.limit(HISTORY_MESSAGES)
 	);
 	if (!rows.ok) return rows;
-	return success([...rows.data].reverse().map<ModelMessage>(row => (row.role === 'user' ? { content: row.content, role: 'user' } : { content: row.content, role: 'assistant' })));
+	return success(toModelMessages([...rows.data].reverse()));
 }
 
-/** Stores the answer with the sources it cites and refreshes the conversation; failures are logged. */
-async function saveAnswer(conversationId: string, text: string, sources: readonly ChatSource[]): Promise<void> {
+/**
+ * Stores the answer with its parts (only when it used tools) and the sources
+ * its text cites, and refreshes the conversation; failures are logged.
+ */
+async function saveAnswer(conversationId: string, parts: readonly MessagePart[], sources: readonly ChatSource[]): Promise<void> {
+	const validated = messagePartsSchema.safeParse(parts);
+	if (!validated.success) return console.error('[chat] The answer parts are invalid.', validated.error);
+	const text = partsText(validated.data);
+	const withTools = validated.data.some(part => part.type === 'tool');
 	const saved = await attempt('Could not store the answer.', () =>
 		db.transaction(async tx => {
-			const [answer] = await tx.insert(messages).values({ content: text, conversationId, role: 'assistant' }).returning({ id: messages.id });
+			const [answer] = await tx
+				.insert(messages)
+				.values({ content: text, conversationId, parts: withTools ? validated.data : null, role: 'assistant' })
+				.returning({ id: messages.id });
 			if (!answer) throw new Error('The answer insert returned no row.');
 			const cited = citedSources(text, sources);
 			if (cited.length > 0) await tx.insert(messageCitations).values(cited.map(source => ({ chunkId: source.chunkId, messageId: answer.id, position: source.number })));
