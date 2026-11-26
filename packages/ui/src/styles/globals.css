@@ -135,20 +135,25 @@
 		cursor: pointer;
 	}
 	/*
-	 * Browsers paint autofilled fields with their own background (light blue in Chrome)
-	 * and it cannot be overridden directly: delaying the background transition keeps
-	 * the field transparent, and the text keeps the theme color.
+	 * Browsers paint autofilled fields (and the preview shown while hovering a
+	 * suggestion) with their own `!important` background, light blue in Chrome.
+	 * Clipping the background to the text hides it behind the glyphs, so the field
+	 * keeps its own look; the text keeps the theme color.
 	 */
 	input:-webkit-autofill,
 	input:-webkit-autofill:hover,
 	input:-webkit-autofill:focus,
 	textarea:-webkit-autofill,
 	select:-webkit-autofill {
+		-webkit-background-clip: text;
+		background-clip: text;
 		-webkit-text-fill-color: var(--foreground);
 		caret-color: var(--foreground);
 		transition: background-color 9999s ease-in-out 0s;
 	}
+	/* Same for the standard selector; Firefox also tints autofilled fields with a filter. */
 	input:autofill {
-		background-color: transparent;
+		background-clip: text;
+		filter: none;
 	}
 }
