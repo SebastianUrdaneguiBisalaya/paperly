@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Geist, Geist_Mono, Outfit, Space_Grotesk } from 'next/font/google';
+import { Geist, Geist_Mono, Montserrat, Space_Grotesk } from 'next/font/google';
 import './globals.css';
 import { Toaster } from '@paperly/ui/components/toast';
 import { TooltipProvider } from '@paperly/ui/components/tooltip';
@@ -7,7 +7,7 @@ import { cn } from '@paperly/ui/lib/utils';
 import { ThemeProvider } from 'next-themes';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
 
-const outfitHeading = Outfit({ subsets: ['latin'], variable: '--font-heading' });
+const montserratHeading = Montserrat({ subsets: ['latin'], variable: '--font-heading' });
 
 const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], variable: '--font-sans' });
 
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
 	return (
-		<html lang='es' suppressHydrationWarning className={cn('h-full', 'antialiased', geistSans.variable, geistMono.variable, 'font-sans', spaceGrotesk.variable, outfitHeading.variable)}>
+		<html lang='es' suppressHydrationWarning className={cn('h-full', 'antialiased', geistSans.variable, geistMono.variable, 'font-sans', spaceGrotesk.variable, montserratHeading.variable)}>
 			<body className='min-h-full flex flex-col'>
 				<ThemeProvider attribute='class' defaultTheme='system' disableTransitionOnChange enableSystem>
 					<TooltipProvider>
