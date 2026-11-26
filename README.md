@@ -128,8 +128,8 @@ sequenceDiagram
     API->>API: requireWorkspaceAccess(documents:write)
     API->>API: checkQuota(upload_document): file size, document count, credits
     API->>API: insert document (status = uploading)
-    API-->>B: documentId + presigned POST (type and exact size enforced by S3)
-    B->>S3: POST file
+    API-->>B: documentId + presigned PUT (type and exact size enforced by S3)
+    B->>S3: PUT file
     B->>API: POST /documents/:id/confirm
     API->>S3: HEAD object (must exist with the signed size)
     API->>T: trigger ingest-document {documentId}<br/>idempotencyKey = ingest-documentId, concurrencyKey = userId
@@ -429,7 +429,7 @@ Concurrency limits add up to 20, the production limit of the Trigger.dev Free pl
 - **App**: Next.js (App Router, API routes, Server Components), React, Tailwind CSS, shadcn/ui.
 - **Background work**: Trigger.dev (tasks, queues, realtime progress and streams).
 - **Data**: Postgres on Neon with pgvector, Drizzle ORM.
-- **Files**: AWS S3 with presigned POST/GET.
+- **Files**: AWS S3 with presigned PUT/GET.
 - **Auth**: Better Auth (email, Google, two-factor).
 - **AI**: Vercel AI SDK with Groq and OpenAI. Models and prices are stored in the database (`ai_models`, `model_prices`).
 - **PDF**: pdf.js for reading; `@react-pdf/renderer` for report exports.

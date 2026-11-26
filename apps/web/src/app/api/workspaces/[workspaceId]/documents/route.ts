@@ -16,7 +16,7 @@ export const GET = route({
 	query: listDocumentsQuerySchema,
 });
 
-/** Creates a document and signs its browser upload (presigned POST), if the plan allows it. */
+/** Creates a document and signs its browser upload (presigned PUT), if the plan allows it. */
 export const POST = route({
 	body: signUploadBodySchema,
 	handler: async ({ body, params, session }) => {

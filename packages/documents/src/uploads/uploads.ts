@@ -1,5 +1,5 @@
 /**
- * Browser uploads of documents: sign the presigned POST, then confirm the
+ * Browser uploads of documents: sign the presigned PUT, then confirm the
  * stored file and start `ingest-document`. File bytes never pass through here.
  *
  * @module
@@ -19,7 +19,7 @@ import { type DocumentStatus, findDocument } from '../shared/find-document';
 import { getStorage } from '../shared/storage';
 import { DOCUMENT_CONTENT_TYPES, type SignUploadBody } from './schemas';
 
-/** A signed upload: POST the file to `upload`, then confirm `documentId`. */
+/** A signed upload: PUT the file to `upload.url` with `upload.headers`, then confirm `documentId`. */
 export interface DocumentUpload {
 	readonly documentId: string;
 	readonly upload: PresignedUpload;
@@ -38,7 +38,7 @@ export interface ConfirmedUpload {
  *
  * @param access - From `requireWorkspaceAccess(..., 'documents:write')`.
  * @param file - The validated file name, content type and size.
- * @returns The document id and the form to POST, `quota_exceeded`, or a `*_error`.
+ * @returns The document id and the upload to PUT, `quota_exceeded`, or a `*_error`.
  */
 export async function signDocumentUpload(access: WorkspaceAccess, file: SignUploadBody): Promise<DocumentResult<DocumentUpload>> {
 	const quota = await checkQuota(access.userId, { kind: 'upload_document', sizeBytes: file.sizeBytes, workspaceId: access.workspaceId });
