@@ -187,6 +187,27 @@ export const es: Translation = {
 				},
 			},
 		},
+		viewer: {
+			citedText: 'Texto citado (página escaneada)',
+			close: 'Cerrar {{name}}',
+			loading: 'Abriendo el documento…',
+			more: 'Más documentos',
+			next: 'Página siguiente',
+			noResults: 'No se encontraron documentos.',
+			openFailed: 'No pudimos abrir este documento.',
+			page: 'Página {{page}} de {{count}}',
+			previous: 'Página anterior',
+			search: 'Buscar documentos',
+			untitled: 'Documento',
+			failed: {
+				description: 'Elimínalo y vuelve a subirlo.',
+				title: 'No pudimos procesar este documento',
+			},
+			processing: {
+				description: 'Se abrirá aquí cuando se lean sus páginas.',
+				title: 'Procesando el documento',
+			},
+		},
 		credits: {
 			label: 'Créditos',
 			value: '{{used}} / {{granted}}',
