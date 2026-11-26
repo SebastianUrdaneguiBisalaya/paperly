@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import type { ReportDocument } from '@paperly/report-blocks';
+import type { ChartProps, ReportDocument } from '@paperly/report-blocks';
 import { renderReportPdf } from './render-pdf';
 
 const report: ReportDocument = {
@@ -25,6 +25,20 @@ describe('renderReportPdf', () => {
 		const pdf = await renderReportPdf(report);
 		expect(pdf.ok).toBe(true);
 		expect(new TextDecoder().decode(pdf.data?.slice(0, 5))).toBe('%PDF-');
+	});
+
+	test('draws every chart kind, with several series', async () => {
+		const series = [
+			{ name: 'Revenue', values: [100, 112, 130] },
+			{ name: 'Costs', values: [80, 76, -10] },
+		];
+		const kinds: readonly ChartProps['kind'][] = ['bar', 'line', 'area', 'pie'];
+		const charts: ReportDocument = {
+			blocks: kinds.map(kind => ({ id: kind, props: { categories: ['Q1', 'Q2', 'Q3'], kind, series, title: `${kind} chart` }, type: 'chart' })),
+			title: 'Charts',
+		};
+		const pdf = await renderReportPdf(charts);
+		expect(pdf.ok).toBe(true);
 	});
 
 	test('returns render_error for an invalid report', async () => {
