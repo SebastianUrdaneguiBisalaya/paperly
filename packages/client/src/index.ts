@@ -22,6 +22,8 @@ export { ClientError, type ClientErrorCode } from './api/errors';
 export { type Page, pageParams, pageSchema } from './api/page';
 export { type ClientResult, readEnvelope, requestApi } from './api/request';
 export {
+	boundingBoxSchema,
+	type CitationHighlight,
 	confirmDocumentUpload,
 	type DocumentSummary,
 	deleteDocument,
@@ -29,6 +31,10 @@ export {
 	documentSchema,
 	documentStatusSchema,
 	documentsQuery,
+	documentUrlQuery,
+	documentUrlSchema,
+	highlightQuery,
+	highlightSchema,
 	type ProgressToken,
 	progressTokenQuery,
 	progressTokenSchema,
@@ -53,5 +59,6 @@ export {
 	useUploadDocuments,
 	withHeaders,
 } from './documents/uploads';
+export { toViewportRect, type ViewportRect } from './documents/viewport-rect';
 export { getQueryClient, makeQueryClient } from './query-client/query-client';
 export { canCreateWorkspace, useCreateWorkspace, type WorkspaceSummary, workspaceKeys, workspaceSchema, workspacesQuery } from './workspaces/workspaces';
