@@ -26,7 +26,7 @@ export function ForgotPasswordForm() {
 			setError('root', { message: authErrorMessage(error) });
 			return;
 		}
-		router.push(`/reset-password?email=${encodeURIComponent(email)}`);
+		router.push(`/auth/reset-password?email=${encodeURIComponent(email)}`);
 	});
 
 	return (

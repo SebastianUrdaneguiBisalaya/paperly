@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: 'Verificar correo · Paperly' };
 export default function VerifyEmailPage() {
 	return (
 		<Suspense>
-			<EmailStep expiresInMinutes={5} footer={<Link href='/sign-in'>Volver a iniciar sesión</Link>} restartHref='/sign-up' title='Verifica tu correo'>
+			<EmailStep expiresInMinutes={5} footer={<Link href='/auth/sign-in'>Volver a iniciar sesión</Link>} restartHref='/auth/sign-up' title='Verifica tu correo'>
 				<VerifyEmailForm />
 			</EmailStep>
 		</Suspense>

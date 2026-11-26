@@ -30,7 +30,7 @@ export function SignInForm() {
 		const { data, error } = await authClient.signIn.email({ email, password });
 		if (error) {
 			if (error.code === 'EMAIL_NOT_VERIFIED') {
-				router.push(`/verify-email?email=${encodeURIComponent(email)}`);
+				router.push(`/auth/verify-email?email=${encodeURIComponent(email)}`);
 				return;
 			}
 			setError('root', { message: authErrorMessage(error) });
@@ -42,7 +42,7 @@ export function SignInForm() {
 				setError('root', { message: authErrorMessage(sent.error) });
 				return;
 			}
-			router.push(`/sign-in/verify?email=${encodeURIComponent(email)}`);
+			router.push(`/auth/sign-in/verify?email=${encodeURIComponent(email)}`);
 			return;
 		}
 		router.replace('/');
@@ -57,7 +57,7 @@ export function SignInForm() {
 					<TextField autoComplete='email' error={errors.email?.message} id='email' label='Correo electrónico' placeholder='tu@correo.com' type='email' {...register('email')} />
 					<TextField
 						action={
-							<Link className='text-muted-foreground text-sm underline-offset-4 hover:text-foreground hover:underline' href='/forgot-password'>
+							<Link className='text-muted-foreground text-sm underline-offset-4 hover:text-foreground hover:underline' href='/auth/forgot-password'>
 								¿Olvidaste tu contraseña?
 							</Link>
 						}

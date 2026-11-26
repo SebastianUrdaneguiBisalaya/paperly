@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: 'Recuperar contraseña · Paperly' };
 
 export default function ForgotPasswordPage() {
 	return (
-		<AuthCard description='Te enviaremos un código para crear una contraseña nueva.' footer={<Link href='/sign-in'>Volver a iniciar sesión</Link>} title='Recuperar contraseña'>
+		<AuthCard description='Te enviaremos un código para crear una contraseña nueva.' footer={<Link href='/auth/sign-in'>Volver a iniciar sesión</Link>} title='Recuperar contraseña'>
 			<ForgotPasswordForm />
 		</AuthCard>
 	);

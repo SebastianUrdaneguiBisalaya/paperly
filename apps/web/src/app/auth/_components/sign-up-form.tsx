@@ -27,7 +27,7 @@ export function SignUpForm() {
 			setError('root', { message: authErrorMessage(error) });
 			return;
 		}
-		router.push(`/verify-email?email=${encodeURIComponent(email)}`);
+		router.push(`/auth/verify-email?email=${encodeURIComponent(email)}`);
 	});
 
 	return (

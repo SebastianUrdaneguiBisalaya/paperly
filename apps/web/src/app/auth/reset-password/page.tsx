@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: 'Cambiar contraseña · Paperly' };
 export default function ResetPasswordPage() {
 	return (
 		<Suspense>
-			<EmailStep expiresInMinutes={5} footer={<Link href='/sign-in'>Volver a iniciar sesión</Link>} ifAccountExists restartHref='/forgot-password' title='Cambiar contraseña'>
+			<EmailStep expiresInMinutes={5} footer={<Link href='/auth/sign-in'>Volver a iniciar sesión</Link>} ifAccountExists restartHref='/auth/forgot-password' title='Cambiar contraseña'>
 				<ResetPasswordForm />
 			</EmailStep>
 		</Suspense>

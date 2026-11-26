@@ -10,7 +10,7 @@ export default function SignUpPage() {
 		<AuthCard
 			footer={
 				<>
-					¿Ya tienes una cuenta? <Link href='/sign-in'>Iniciar sesión</Link>
+					¿Ya tienes una cuenta? <Link href='/auth/sign-in'>Iniciar sesión</Link>
 				</>
 			}
 			title='Crear cuenta'

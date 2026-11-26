@@ -33,7 +33,7 @@ export function ResetPasswordForm() {
 			return;
 		}
 		toast.add({ title: 'Tu contraseña se actualizó. Inicia sesión con la nueva.', type: 'success' });
-		router.replace('/sign-in');
+		router.replace('/auth/sign-in');
 	});
 
 	const resend = async () => (await authClient.emailOtp.requestPasswordReset({ email })).error;

@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: 'Verificar inicio de sesión · Paper
 export default function SignInVerifyPage() {
 	return (
 		<Suspense>
-			<EmailStep expiresInMinutes={3} footer={<Link href='/sign-in'>Volver a iniciar sesión</Link>} restartHref='/sign-in' title='Verifica tu inicio de sesión'>
+			<EmailStep expiresInMinutes={3} footer={<Link href='/auth/sign-in'>Volver a iniciar sesión</Link>} restartHref='/auth/sign-in' title='Verifica tu inicio de sesión'>
 				<SignInVerifyForm />
 			</EmailStep>
 		</Suspense>
