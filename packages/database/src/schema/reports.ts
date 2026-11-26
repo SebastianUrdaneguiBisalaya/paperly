@@ -8,6 +8,7 @@
 import type { Operation, ReportDocument } from '@paperly/report-blocks';
 import { type AnyPgColumn, index, integer, jsonb, pgEnum, pgTable, text, unique, uuid } from 'drizzle-orm/pg-core';
 import { user } from './auth';
+import { conversations } from './chat';
 import { createdAt, id, updatedAt } from './columns';
 import { workspaces } from './workspaces';
 
@@ -25,6 +26,8 @@ export const reports = pgTable(
 			.notNull()
 			.references(() => user.id, { onDelete: 'cascade' }),
 		title: text('title').notNull(),
+		/** The conversation the report was asked from, whose messages and citations feed its generation; `null` otherwise. */
+		conversationId: uuid('conversation_id').references(() => conversations.id, { onDelete: 'set null' }),
 		status: reportStatus('status').default('generating').notNull(),
 		/** The version shown and edited; `null` until version 1 is generated. */
 		currentVersionId: uuid('current_version_id').references((): AnyPgColumn => reportVersions.id, { onDelete: 'set null' }),

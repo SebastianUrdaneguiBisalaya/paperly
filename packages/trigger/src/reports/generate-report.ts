@@ -1,6 +1,8 @@
 /**
  * `generate-report`: writes a report about its title from the workspace's
- * documents (`@paperly/rag` retrieval + `@paperly/report` generation) and
+ * documents (`@paperly/rag` retrieval + `@paperly/report` generation) and, for
+ * a report asked from the chat, from its conversation (a digest of the
+ * messages, and the chunks they cited as the first sources), and
  * stores it as version 1 (`ai_generate`). PDFs are exported per version.
  *
  * @module
@@ -9,13 +11,13 @@
 import { languageModel, selectModel } from '@paperly/ai';
 import { recordUsage } from '@paperly/billing';
 import { MAX_TOP_K, searchWorkspace } from '@paperly/rag';
-import { generateReport as writeReport } from '@paperly/report';
+import { conversationDigest, mergeSources, generateReport as writeReport } from '@paperly/report';
 import type { ReportDocument } from '@paperly/report-blocks';
 import { AbortTaskRunError, logger, schemaTask } from '@trigger.dev/sdk';
 import { generateReportPayloadSchema } from '../contracts';
 import { REPORT_MACHINE, REPORT_MAX_DURATION, reportConcurrency } from '../limits';
 import { orThrow, recordModelUsage } from '../shared/services';
-import { loadReport, type ReportRecord, saveFirstVersion, setReportStatus } from './repository';
+import { loadConversationContext, loadReport, type ReportRecord, saveFirstVersion, setReportStatus } from './repository';
 
 /**
  * Safe to retry: a report that already has version 1 is not generated (and
@@ -54,11 +56,15 @@ async function generateContent(report: ReportRecord): Promise<ReportDocument> {
 	const { cost, provider, results } = found.data;
 	const recorded = await recordUsage({ cost, feature: 'embedding', provider, userId: report.userId, workspaceId: report.workspaceId });
 	if (!recorded.ok) logger.error('Could not record the query embedding usage', { error: recorded.error.message, reportId: report.id });
-	if (results.length === 0) throw new AbortTaskRunError('The workspace has no indexed content to write the report from.');
+
+	const conversation = report.conversationId ? await loadConversationContext(report.conversationId) : null;
+	const sources = mergeSources(conversation?.cited ?? [], results);
+	if (sources.length === 0) throw new AbortTaskRunError('The workspace has no indexed content to write the report from.');
 
 	const catalog = orThrow(await selectModel('structured_output'));
 	const model = orThrow(languageModel(catalog));
-	const written = await writeReport({ model, sources: results, title: report.title });
+	const digest = conversation ? conversationDigest(conversation.messages) : '';
+	const written = await writeReport({ model, sources, title: report.title, ...(digest ? { conversation: digest } : {}) });
 	const usage = written.ok ? written.data.usage : written.error.usage;
 	if (usage) await recordModelUsage(report, catalog, usage, 'report');
 	if (!written.ok) {

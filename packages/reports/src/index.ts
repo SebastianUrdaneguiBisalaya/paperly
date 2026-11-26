@@ -18,9 +18,9 @@
  */
 
 export { ReportsError, type ReportsErrorCode, type ReportsErrorOptions, type ReportsFailure, type ReportsResult, type ReportsSuccess } from './errors';
-export { createReport, listReports, type ReportStatus, type ReportSummary } from './reports/reports';
+export { type CreatedReport, createReport, listReports, type ReportStatus, type ReportSummary } from './reports/reports';
 export { type CreateReportBody, createReportBodySchema } from './reports/schemas';
-export { acceptRevision, type RevisionSource, rejectRevision, requestRevision, type StartedRevision } from './revisions/revisions';
+export { acceptRevision, type RevisionInput, type RevisionSource, rejectRevision, requestRevision, type StartedRevision } from './revisions/revisions';
 export { MAX_INSTRUCTION_CHARS, MAX_SELECTED_BLOCKS, type RequestRevisionBody, requestRevisionBodySchema, revisionParamsSchema } from './revisions/schemas';
 export { type CurrentVersion, type PlannedVersion, planCommit } from './versions/plan-commit';
 export { type CommitBody, commitBodySchema, reportParamsSchema, versionParamsSchema } from './versions/schemas';

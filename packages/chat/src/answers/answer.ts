@@ -7,21 +7,25 @@
  */
 
 import { type CatalogModel, computeCost, fromLanguageModelUsage, languageModel, selectModel } from '@paperly/ai';
-import type { WorkspaceAccess } from '@paperly/auth';
+import { can, type WorkspaceAccess } from '@paperly/auth';
 import { checkQuota, recordUsage, type UsageFeature } from '@paperly/billing';
 import { db } from '@paperly/database';
 import { conversations, messageCitations, messages } from '@paperly/database/schema';
 import { searchWorkspace } from '@paperly/rag';
-import { createUIMessageStream, createUIMessageStreamResponse, type LanguageModelUsage, type ModelMessage, streamText } from 'ai';
+import { createUIMessageStream, createUIMessageStreamResponse, isStepCount, type LanguageModelUsage, type ModelMessage, streamText } from 'ai';
 import { desc, eq } from 'drizzle-orm';
 import { findConversation } from '../conversations/conversations';
 import { attempt, type ChatResult, failure, fromBilling, success } from '../errors';
 import { type ChatSource, citedSources, toSources } from './citations';
 import { chatSystem } from './prompts';
+import { REPORT_TOOLS_RULES, reportTools } from './report-tools';
 import type { SendMessageBody } from './schemas';
 
 /** Previous messages sent to the model with each question. */
 export const HISTORY_MESSAGES = 20;
+
+/** Most model steps per answer: a report tool call, then the answer. */
+export const MAX_ANSWER_STEPS = 4;
 
 /** Chunks retrieved for each question. */
 export const SOURCES_PER_ANSWER = 8;
@@ -33,6 +37,10 @@ const STREAM_ERROR_MESSAGE = 'The answer could not be completed. Please try agai
  * Answers a message of a conversation as a streamed UI message response
  * (AI SDK `useChat` protocol). Before the answer it writes a `data-sources`
  * part with the numbered sources, so the client can resolve every `[n]`.
+ *
+ * Members who may write reports also get the report tools (`listReports`,
+ * `createReport`, `reviseReport`); their results stream as tool parts with
+ * the run to follow.
  *
  * Pre-stream failures are returned as results; once the stream starts, the
  * user message is stored, and the answer, its citations and the usage are
@@ -70,14 +78,26 @@ export async function answerMessage(access: WorkspaceAccess, conversationId: str
 	if (!stored.ok) return stored;
 
 	const sources = toSources(found.data.results);
+	// The report tools are offered only to members who may write reports.
+	const withReports = can(access.role, 'reports:write');
+	const system = chatSystem(found.data.results);
 	const result = streamText({
 		messages: [...history.data, { content: body.content, role: 'user' }],
 		model: model.data,
-		onEnd: async ({ text, totalUsage }) => {
-			await saveAnswer(conversationId, text, sources);
+		onEnd: async ({ steps, totalUsage }) => {
+			await saveAnswer(
+				conversationId,
+				steps
+					.map(step => step.text)
+					.join('\n\n')
+					.trim(),
+				sources
+			);
 			await recordModelUsage(access, catalog.data, totalUsage, 'chat');
 		},
-		system: chatSystem(found.data.results),
+		stopWhen: isStepCount(MAX_ANSWER_STEPS),
+		system: withReports ? `${system}\n\n${REPORT_TOOLS_RULES}` : system,
+		...(withReports ? { tools: reportTools(access, conversationId) } : {}),
 	});
 	// Keeps generating after a client disconnect, so `onEnd` always stores the answer and its usage.
 	void result.consumeStream();

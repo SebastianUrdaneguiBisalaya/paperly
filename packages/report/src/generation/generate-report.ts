@@ -19,6 +19,7 @@ const inputSchema = z.object({
 		.array(z.object({ citation: citationPropsSchema, content: z.string().trim().min(1) }))
 		.min(1, { error: 'At least one source is required.' })
 		.max(MAX_REPORT_SOURCES),
+	conversation: z.string().trim().optional(),
 	title: z.string().trim().min(1).max(300),
 });
 
@@ -34,6 +35,8 @@ export interface ReportSource {
 
 /** Input of {@link generateReport}. */
 export interface GenerateReportInput {
+	/** A digest of the conversation the report was asked from (`conversationDigest`); omit for none. */
+	readonly conversation?: string;
 	/** A structured-output model, from `selectModel('structured_output')` + `languageModel`. */
 	readonly model: LanguageModel;
 	/** The retrieved passages, best first. */
@@ -68,7 +71,7 @@ export interface GeneratedReport {
 export async function generateReport(input: GenerateReportInput): Promise<ReportResult<GeneratedReport>> {
 	const parsed = inputSchema.safeParse(input);
 	if (!parsed.success) return failure('validation_error', 'Invalid input.', { cause: parsed.error, issues: zodIssues(parsed.error) });
-	const { sources, title } = parsed.data;
+	const { conversation, sources, title } = parsed.data;
 
 	let output: ReportOutput;
 	let usage: LanguageModelUsage;
@@ -78,7 +81,8 @@ export async function generateReport(input: GenerateReportInput): Promise<Report
 			output: Output.object({ schema: reportOutputSchema }),
 			prompt: reportPrompt(
 				title,
-				sources.map(source => ({ content: source.content, label: `${source.citation.documentName}, page ${source.citation.page}` }))
+				sources.map(source => ({ content: source.content, label: `${source.citation.documentName}, page ${source.citation.page}` })),
+				conversation
 			),
 			system: REPORT_SYSTEM,
 		});

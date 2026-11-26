@@ -6,13 +6,15 @@
  */
 
 import { db } from '@paperly/database';
-import { reportRevisions, reports, reportVersions } from '@paperly/database/schema';
-import type { VersionLogEntry } from '@paperly/report';
+import { chunks, documents, messageCitations, messages, reportRevisions, reports, reportVersions } from '@paperly/database/schema';
+import type { ConversationMessage, ReportSource, VersionLogEntry } from '@paperly/report';
 import { type AiOperation, applyReportOperations, diffReports, type ReportDocument } from '@paperly/report-blocks';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 
 /** What the task needs about a report. */
 export interface ReportRecord {
+	/** The conversation the report was asked from; `null` otherwise. */
+	readonly conversationId: string | null;
 	/** The version shown and edited; `null` until version 1 is generated. */
 	readonly currentVersionId: string | null;
 	readonly id: string;
@@ -31,7 +33,14 @@ const EMPTY_REPORT: ReportDocument = { blocks: [], title: '' };
 /** Loads a report, or `null` when it no longer exists. */
 export async function loadReport(reportId: string): Promise<ReportRecord | null> {
 	const [row] = await db
-		.select({ currentVersionId: reports.currentVersionId, id: reports.id, title: reports.title, userId: reports.createdBy, workspaceId: reports.workspaceId })
+		.select({
+			conversationId: reports.conversationId,
+			currentVersionId: reports.currentVersionId,
+			id: reports.id,
+			title: reports.title,
+			userId: reports.createdBy,
+			workspaceId: reports.workspaceId,
+		})
 		.from(reports)
 		.where(eq(reports.id, reportId))
 		.limit(1);
@@ -195,4 +204,46 @@ export async function commitRevision(revision: RevisionRecord, operations: reado
 		await tx.update(reportRevisions).set({ operations, status: 'applied', versionId: version.id }).where(eq(reportRevisions.id, revision.id));
 		return version.id;
 	});
+}
+
+/** Messages of a conversation read for a report. */
+const CONVERSATION_MESSAGES = 40;
+
+/** What a report asked from the chat is written from. */
+export interface ConversationContext {
+	/** The chunks the answers cited, in order of first citation. */
+	readonly cited: readonly ReportSource[];
+	/** The last messages, oldest first. */
+	readonly messages: readonly ConversationMessage[];
+}
+
+/** Loads the last messages of a conversation and the chunks they cite. */
+export async function loadConversationContext(conversationId: string): Promise<ConversationContext> {
+	const recent = await db
+		.select({ content: messages.content, createdAt: messages.createdAt, id: messages.id, role: messages.role })
+		.from(messages)
+		.where(eq(messages.conversationId, conversationId))
+		.orderBy(desc(messages.createdAt))
+		.limit(CONVERSATION_MESSAGES);
+	const ordered = [...recent].reverse();
+	if (ordered.length === 0) return { cited: [], messages: [] };
+
+	const rows = await db
+		.select({ blockIds: chunks.blockIds, chunkId: chunks.id, content: chunks.content, documentId: chunks.documentId, documentName: documents.name, page: chunks.page })
+		.from(messageCitations)
+		.innerJoin(messages, eq(messages.id, messageCitations.messageId))
+		.innerJoin(chunks, eq(chunks.id, messageCitations.chunkId))
+		.innerJoin(documents, eq(documents.id, chunks.documentId))
+		.where(
+			inArray(
+				messageCitations.messageId,
+				ordered.map(message => message.id)
+			)
+		)
+		.orderBy(asc(messages.createdAt), asc(messageCitations.position));
+	const cited = new Map<string, ReportSource>();
+	for (const row of rows) {
+		if (!cited.has(row.chunkId)) cited.set(row.chunkId, { citation: { blockIds: row.blockIds, documentId: row.documentId, documentName: row.documentName, page: row.page }, content: row.content });
+	}
+	return { cited: [...cited.values()], messages: ordered.map(({ content, role }) => ({ content, role })) };
 }
