@@ -3,6 +3,7 @@ import { Skeleton } from '@paperly/ui/components/skeleton';
 import { Suspense } from 'react';
 import { getT } from '@/lib/i18n';
 import { SidebarAccount } from './sidebar-account';
+import { SidebarWorkspaces } from './sidebar-workspaces';
 
 /**
  * The app sidebar: the workspace switcher goes in the header, the documents,
@@ -13,7 +14,11 @@ export async function AppSidebar() {
 	const t = await getT();
 	return (
 		<Sidebar collapsible='icon'>
-			<SidebarHeader />
+			<SidebarHeader>
+				<Suspense fallback={<WorkspaceSkeleton />}>
+					<SidebarWorkspaces />
+				</Suspense>
+			</SidebarHeader>
 			<SidebarContent>
 				<SidebarGroup>
 					<SidebarGroupLabel>{t('app.sidebar.documents')}</SidebarGroupLabel>
@@ -33,6 +38,16 @@ export async function AppSidebar() {
 			</SidebarFooter>
 			<SidebarRail />
 		</Sidebar>
+	);
+}
+
+/** The shape of the workspace switcher. */
+function WorkspaceSkeleton() {
+	return (
+		<div className='flex h-12 items-center gap-2 p-2'>
+			<Skeleton className='size-8 shrink-0 rounded-lg' />
+			<Skeleton className='h-3 w-1/2 group-data-[collapsible=icon]:hidden' />
+		</div>
 	);
 }
 

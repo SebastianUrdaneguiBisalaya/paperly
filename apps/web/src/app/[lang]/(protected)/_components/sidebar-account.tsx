@@ -1,5 +1,4 @@
-import { getBillingSummary } from '@paperly/billing';
-import { getSession } from '@/lib/session';
+import { getBilling, getSession } from '@/lib/session';
 import { CreditsMeter } from './credits-meter';
 import { UserMenu } from './user-menu';
 
@@ -9,7 +8,7 @@ export async function SidebarAccount() {
 	if (!session.ok) return null;
 
 	const { email, id, image, name } = session.data.user;
-	const billing = await getBillingSummary(id);
+	const billing = await getBilling(id);
 
 	return (
 		<>
