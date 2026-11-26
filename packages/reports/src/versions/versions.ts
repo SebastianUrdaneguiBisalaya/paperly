@@ -49,7 +49,8 @@ export interface VersionExport {
 	readonly versionId: string;
 }
 
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+/** A Drizzle transaction. */
+export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 const idSchema = z.uuid();
 
@@ -188,7 +189,7 @@ export async function getVersionPdfUrl(access: WorkspaceAccess, reportId: string
 }
 
 /** Runs `operation` with the report row locked and its current version loaded. */
-async function inReportTransaction<T>(access: WorkspaceAccess, reportId: string, operation: (tx: Transaction, current: CurrentVersion) => Promise<ReportsResult<T>>): Promise<ReportsResult<T>> {
+export async function inReportTransaction<T>(access: WorkspaceAccess, reportId: string, operation: (tx: Transaction, current: CurrentVersion) => Promise<ReportsResult<T>>): Promise<ReportsResult<T>> {
 	if (!idSchema.safeParse(reportId).success) return notFound('Report');
 	const result = await attempt('database_error', 'Could not change the report.', () =>
 		db.transaction(async tx => {
@@ -209,12 +210,20 @@ async function inReportTransaction<T>(access: WorkspaceAccess, reportId: string,
 }
 
 /** Inserts a planned version, makes it current and keeps the report title in sync. */
-async function insertVersion(tx: Transaction, access: WorkspaceAccess, reportId: string, planned: PlannedVersion, origin: VersionOrigin): Promise<VersionSummary> {
+export async function insertVersion(
+	tx: Transaction,
+	access: WorkspaceAccess,
+	reportId: string,
+	planned: PlannedVersion,
+	origin: VersionOrigin,
+	message: string | null = null
+): Promise<VersionSummary> {
 	const [inserted] = await tx
 		.insert(reportVersions)
 		.values({
 			content: planned.content,
 			createdBy: access.userId,
+			message,
 			operations: planned.operations,
 			origin,
 			parentVersionId: planned.parentVersionId,
