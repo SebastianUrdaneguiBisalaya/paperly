@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: 'Crear cuenta · Paperly' };
 export default function SignUpPage() {
 	return (
 		<AuthCard
-			description='Sube tus documentos y conversa con ellos.'
+			description='Un espacio de investigación que crece con tus documentos y respalda cada respuesta.'
 			footer={
 				<>
 					¿Ya tienes una cuenta? <Link href='/auth/sign-in'>Iniciar sesión</Link>
