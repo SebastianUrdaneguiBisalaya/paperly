@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { ApiErrorCode, ApiResponse } from '@paperly/api';
+import { useCreateWorkspace } from '@paperly/client';
 import type { Translator } from '@paperly/i18n';
 import { useTranslation } from '@paperly/i18n/react';
 import { Button } from '@paperly/ui/components/button';
@@ -37,25 +37,28 @@ interface CreateWorkspaceDialogProps {
 export function CreateWorkspaceDialog({ maxWorkspaces, onOpenChange, open }: CreateWorkspaceDialogProps) {
 	const { t } = useTranslation();
 	const router = useRouter();
+	const createWorkspace = useCreateWorkspace();
 	const {
-		formState: { errors, isSubmitting },
+		formState: { errors },
 		handleSubmit,
 		register,
 		reset,
 		setError,
 	} = useForm({ defaultValues: { name: '' }, resolver: zodResolver(createWorkspaceSchema(t)) });
 
-	const onSubmit = handleSubmit(async ({ name }) => {
-		const created = await create(name);
-		if (!created.ok) {
-			setError('root', { message: created.code === 'quota_exceeded' && maxWorkspaces !== null ? t('app.workspaces.limitReached', { count: maxWorkspaces }) : t('app.workspaces.createFailed') });
-			return;
-		}
-		onOpenChange(false);
-		reset();
-		router.push(`/w/${created.id}`);
-		// The sidebar lists the workspaces on the server.
-		router.refresh();
+	const onSubmit = handleSubmit(({ name }) => {
+		createWorkspace.mutate(name, {
+			onError: error =>
+				setError('root', {
+					message: error.code === 'quota_exceeded' && maxWorkspaces !== null ? t('app.workspaces.limitReached', { count: maxWorkspaces }) : t('app.workspaces.createFailed'),
+				}),
+			// The workspaces were refetched before it settles, so the switcher already lists it.
+			onSuccess: workspace => {
+				onOpenChange(false);
+				reset();
+				router.push(`/w/${workspace.id}`);
+			},
+		});
 	});
 
 	const changeOpen = (next: boolean) => {
@@ -88,8 +91,8 @@ export function CreateWorkspaceDialog({ maxWorkspaces, onOpenChange, open }: Cre
 					</FieldGroup>
 					<DialogFooter>
 						<DialogClose render={<Button type='button' variant='outline' />}>{t('app.workspaces.createDialog.cancel')}</DialogClose>
-						<Button disabled={isSubmitting} type='submit'>
-							{isSubmitting ? <Spinner /> : null}
+						<Button disabled={createWorkspace.isPending} type='submit'>
+							{createWorkspace.isPending ? <Spinner /> : null}
 							{t('app.workspaces.createDialog.submit')}
 						</Button>
 					</DialogFooter>
@@ -97,18 +100,4 @@ export function CreateWorkspaceDialog({ maxWorkspaces, onOpenChange, open }: Cre
 			</DialogContent>
 		</Dialog>
 	);
-}
-
-type CreateResult = { readonly id: string; readonly ok: true } | { readonly code: ApiErrorCode | null; readonly ok: false };
-
-/** Sends the name; a failure carries the envelope's error code (`null` when the request failed). */
-async function create(name: string): Promise<CreateResult> {
-	try {
-		const response = await fetch('/api/workspaces', { body: JSON.stringify({ name }), headers: { 'Content-Type': 'application/json' }, method: 'POST' });
-		const body: ApiResponse<{ readonly id: string }> = await response.json();
-		if (body.ok) return { id: body.data.id, ok: true };
-		return { code: body.error.code, ok: false };
-	} catch {
-		return { code: null, ok: false };
-	}
 }

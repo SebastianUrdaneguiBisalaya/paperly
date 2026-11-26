@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
 		'@paperly/billing',
 		'@paperly/blocks',
 		'@paperly/chat',
+		'@paperly/client',
 		'@paperly/database',
 		'@paperly/documents',
 		'@paperly/i18n',
