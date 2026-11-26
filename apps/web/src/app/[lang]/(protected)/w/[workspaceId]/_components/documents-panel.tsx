@@ -21,18 +21,25 @@ import { Progress } from '@paperly/ui/components/progress';
 import { Spinner } from '@paperly/ui/components/spinner';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { AlertCircleIcon, CheckIcon, FileTextIcon, UploadIcon, XIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { formatMegabytes } from '../../../_lib/format-bytes';
 
 /** `react-dropzone`'s `accept`: the document content types with their extension. */
 const ACCEPT = Object.fromEntries(DOCUMENT_CONTENT_TYPES.map(type => [type, ['.pdf']]));
 
+interface DocumentsPanelProps {
+	/** What the panel shows once the workspace has documents, e.g. the open tabs and the viewer. */
+	readonly children?: ReactNode;
+	readonly workspaceId: string;
+}
+
 /**
  * The documents panel of the workspace: PDFs dropped anywhere on it are
  * uploaded, with the progress of each one; files the plan does not allow are
  * explained before any request. Without documents it shows the empty state.
  */
-export function DocumentsPanel({ workspaceId }: { readonly workspaceId: string }) {
+export function DocumentsPanel({ children, workspaceId }: DocumentsPanelProps) {
 	const { t } = useTranslation();
 	const { add } = useAddDocuments(workspaceId);
 	const { data: documents } = useInfiniteQuery(documentsQuery(workspaceId));
@@ -47,17 +54,19 @@ export function DocumentsPanel({ workspaceId }: { readonly workspaceId: string }
 	const empty = documents?.pages[0]?.total === 0 && uploads.length === 0;
 
 	return (
-		<div {...getRootProps({ className: 'relative flex h-full min-h-0 flex-col gap-4 p-4 outline-none' })}>
+		<div {...getRootProps({ className: 'relative flex h-full min-h-0 flex-col outline-none' })}>
 			<input {...getInputProps()} />
-			<FileRejections workspaceId={workspaceId} />
-			{uploads.length > 0 ? (
-				<AttachmentGroup>
-					{uploads.map(item => (
-						<UploadAttachment item={item} key={item.id} />
-					))}
-				</AttachmentGroup>
-			) : null}
-			{empty ? <DocumentsEmpty onPick={open} /> : null}
+			<div className='flex flex-col gap-3 empty:hidden [&:not(:empty)]:p-3'>
+				<FileRejections workspaceId={workspaceId} />
+				{uploads.length > 0 ? (
+					<AttachmentGroup>
+						{uploads.map(item => (
+							<UploadAttachment item={item} key={item.id} />
+						))}
+					</AttachmentGroup>
+				) : null}
+			</div>
+			{empty ? <DocumentsEmpty onPick={open} /> : <div className='flex min-h-0 flex-1 flex-col'>{children}</div>}
 			{isDragActive ? (
 				<div className='pointer-events-none absolute inset-2 z-30 flex items-center justify-center rounded-xl border-2 border-primary border-dashed bg-background/80 font-medium text-sm'>
 					{t('app.documents.dropHere')}

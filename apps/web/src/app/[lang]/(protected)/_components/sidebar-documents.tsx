@@ -33,9 +33,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@paperly/ui/components/
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { FileTextIcon, MoreHorizontalIcon, PlusIcon, TrashIcon } from 'lucide-react';
 import { useParams } from 'next/navigation';
-import { parseAsString, useQueryState } from 'nuqs';
 import { useState } from 'react';
 import { useDropzone } from 'react-dropzone';
+import { useDocumentTabs } from '../_lib/use-document-tabs';
 import { useLoadMore } from '../_lib/use-load-more';
 
 /** `react-dropzone`'s `accept`: the document content types with their extension. */
@@ -109,14 +109,14 @@ interface DocumentItemProps {
 function DocumentItem({ document, onDelete }: DocumentItemProps) {
 	const { t } = useTranslation();
 	const { isMobile } = useSidebar();
-	const [openDocument, setOpenDocument] = useQueryState('doc', parseAsString);
-	const open = () => void setOpenDocument(document.id);
+	const tabs = useDocumentTabs();
+	const open = () => tabs.open(document.id);
 	const busy = document.status === 'uploading' || document.status === 'processing';
 
 	return (
 		<ContextMenu>
 			<ContextMenuTrigger render={<SidebarMenuItem />}>
-				<SidebarMenuButton isActive={openDocument === document.id} onClick={open} tooltip={document.name}>
+				<SidebarMenuButton isActive={tabs.active === document.id} onClick={open} tooltip={document.name}>
 					<FileTextIcon />
 					<span className='flex-1 truncate'>{document.name}</span>
 					{busy ? <Spinner aria-label={t(`app.documents.status.${document.status}`)} className='me-5' /> : null}
@@ -168,14 +168,14 @@ interface DeleteDocumentDialogProps {
 function DeleteDocumentDialog({ document, onOpenChange, workspaceId }: DeleteDocumentDialogProps) {
 	const { t } = useTranslation();
 	const deleteDocument = useDeleteDocument(workspaceId);
-	const [openDocument, setOpenDocument] = useQueryState('doc', parseAsString);
+	const tabs = useDocumentTabs();
 
 	const confirm = () => {
 		if (!document) return;
 		deleteDocument.mutate(document.id, {
 			onError: () => toast.add({ title: t('app.documents.deleteFailed'), type: 'error' }),
 			onSuccess: () => {
-				if (openDocument === document.id) void setOpenDocument(null);
+				tabs.close(document.id);
 				onOpenChange(false);
 			},
 		});
