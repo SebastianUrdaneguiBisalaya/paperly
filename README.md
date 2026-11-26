@@ -1,15 +1,47 @@
 # Paperly
 
-Talk with your documents, with memory.
+**A research workspace that grows with your documents and proves every answer.**
 
-A **workspace** collects files over time into a single context. You ask questions in a chat, and every answer cites the exact blocks of the original documents it comes from, highlighted on the PDF. Conversations are kept, and any topic can be turned into a versioned **report** that the AI writes, you edit, and you export to PDF.
+Drop in contracts, papers, manuals or scanned reports as they arrive. Paperly turns all of them into one searchable knowledge base. Ask anything across the whole collection: every sentence of the answer points to the exact passage it came from, highlighted on the original PDF. When you have what you need, turn the conversation into a report that you can edit, revise with AI, version and export.
 
 Paperly does not edit PDFs. Each workspace has one user today; the data model already supports members.
 
 ---
 
+## Why Paperly
+
+### Why not just ChatGPT?
+
+A general chatbot is built to _talk_. Paperly is built to _answer from your documents and show the proof_.
+
+|                                  | General chatbot with file upload                                                   | Paperly                                                                                                                                |
+| -------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| **Where knowledge lives**        | Files attached to one chat, limited by the context window                          | A workspace that keeps every document and grows over time; each question searches all of them                                          |
+| **Proof**                        | Answers may mix your files with general knowledge; finding the source is up to you | Answers use only the retrieved passages; every statement carries a `[n]` that opens the original PDF with the exact blocks highlighted |
+| **When the answer is not there** | Often fills the gap with something plausible                                       | Says the documents do not answer it                                                                                                    |
+| **Exact terms**                  | Semantic recall can miss codes, names, clause numbers                              | Hybrid search: meaning **and** exact keywords, fused                                                                                   |
+| **Scans and figures**            | Varies                                                                             | Scanned pages are read with a vision model; charts and images are described so they are searchable                                     |
+| **Output**                       | Text you copy out of a chat                                                        | A versioned report with citations, charts and tables, AI changes you accept or reject, and PDF export                                  |
+| **Cost**                         | Flat subscription, opaque usage limits                                             | Monthly credits measured on the real AI cost of each action, visible per call                                                          |
+
+### How is it different from a paper reader?
+
+Tools like [Explainpaper](https://www.explainpaper.com/) help you _read one paper_: highlight a confusing passage and get it explained. Paperly helps you _work across many documents_:
+
+- **One paper vs. a growing collection.** A Paperly workspace accumulates documents over weeks or months, and every question runs over all of them at once.
+- **Explaining vs. proving.** Paperly is not about simplifying text; it is about answers you can verify and defend, each one tied to its source blocks.
+- **Reading vs. producing.** The end result is a deliverable: a report written from your sources (or from a conversation), refined with AI as reviewable changes, kept with full version history, and exported to PDF.
+- **Any document, not only papers.** Digital PDFs are read exactly from their text layer; scanned pages, tables and figures are handled too.
+
+### Who it is for
+
+People who must answer questions _from a body of documents_ and be able to show where each answer comes from: analysts, consultants, lawyers, researchers, auditors, students writing a thesis, teams doing due diligence.
+
+---
+
 ## Contents
 
+- [Why Paperly](#why-paperly)
 - [Core ideas](#core-ideas)
 - [Domain model](#domain-model)
 - [1. Uploading a document](#1-uploading-a-document)
