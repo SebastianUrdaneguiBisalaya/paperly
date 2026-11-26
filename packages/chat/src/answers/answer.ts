@@ -117,7 +117,7 @@ async function loadHistory(conversationId: string): Promise<ChatResult<readonly 
 			.select({ content: messages.content, parts: messages.parts, role: messages.role })
 			.from(messages)
 			.where(eq(messages.conversationId, conversationId))
-			.orderBy(desc(messages.createdAt))
+			.orderBy(desc(messages.createdAt), desc(messages.id))
 			.limit(HISTORY_MESSAGES)
 	);
 	if (!rows.ok) return rows;
