@@ -20,6 +20,9 @@ export const profileField = pgEnum('profile_field', ['law', 'health', 'engineeri
 /** Language of the answers; `document` answers in the language of the cited document. */
 export const profileAnswerLanguage = pgEnum('profile_answer_language', ['es', 'en', 'document']);
 
+/** Interface language; matches `LOCALES` of `@paperly/i18n`. */
+export const profileLocale = pgEnum('profile_locale', ['en', 'es']);
+
 /** Kinds of documents the user expects to upload. */
 export const profileDocumentType = pgEnum('profile_document_type', ['papers', 'books', 'legal', 'reports', 'notes']);
 
@@ -33,6 +36,8 @@ export const userProfiles = pgTable('user_profiles', {
 	useCase: profileUseCase('use_case').notNull(),
 	field: profileField('field').notNull(),
 	answerLanguage: profileAnswerLanguage('answer_language').notNull(),
+	/** The interface language the onboarding was completed in. */
+	locale: profileLocale('locale').default('en').notNull(),
 	/** Empty when the user skipped the question. */
 	documentTypes: profileDocumentType('document_types').array().default([]).notNull(),
 	/** ISO 3166-1 alpha-2 code, e.g. `PE`. */

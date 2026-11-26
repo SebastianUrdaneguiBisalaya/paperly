@@ -99,6 +99,13 @@
       "when": 1795662609789,
       "tag": "0013_user_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795664117106,
+      "tag": "0014_user_profiles_locale",
+      "breakpoints": true
     }
   ]
 }
