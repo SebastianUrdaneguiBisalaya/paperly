@@ -22,6 +22,7 @@ export { getCitationHighlight } from './highlights/highlight';
 export { highlightQuerySchema, MAX_HIGHLIGHT_BLOCKS } from './highlights/schemas';
 export { type CitationHighlight, type HighlightBox, toHighlight } from './highlights/to-highlight';
 export { type DocumentSummary, deleteDocument, getDocumentUrl, listDocuments } from './library/library';
+export { type ListDocumentsQuery, listDocumentsQuerySchema, MAX_DOCUMENT_QUERY_LENGTH } from './library/schemas';
 export { createDocumentProgressToken, type DocumentProgressToken, documentRunTag } from './progress/progress';
 export type { DocumentStatus } from './shared/find-document';
 export { documentParamsSchema } from './shared/schemas';
