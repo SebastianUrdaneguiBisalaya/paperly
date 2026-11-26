@@ -41,6 +41,7 @@
     "react-dropzone": "catalog:",
     "react-hook-form": "7.92.0",
     "react-resizable-panels": "catalog:",
+    "streamdown": "catalog:",
     "zod": "catalog:",
     "zustand": "catalog:"
   },

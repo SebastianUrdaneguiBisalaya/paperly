@@ -1,0 +1,64 @@
+'use client';
+
+import { type ChatEntry, citationNumber, linkCitations } from '@paperly/client';
+import { Bubble, BubbleContent } from '@paperly/ui/components/bubble';
+import { Message, MessageContent } from '@paperly/ui/components/message';
+import { type ComponentProps, useMemo } from 'react';
+import { Streamdown } from 'streamdown';
+import { CitationLink, CitationSources } from './citation';
+import { ReportTrace } from './report-trace';
+
+interface ChatEntryViewProps {
+	readonly entry: ChatEntry;
+	/** Whether this answer is still streaming. */
+	readonly streaming: boolean;
+}
+
+/** A message: the user's in a bubble; an answer as Markdown with its citations, report actions and sources. */
+export function ChatEntryView({ entry, streaming }: ChatEntryViewProps) {
+	const components = useMemo(
+		() => ({
+			a: ({ children, href, ...props }: ComponentProps<'a'>) => {
+				const number = citationNumber(href);
+				const citation = number === null ? undefined : entry.citations.get(number);
+				if (citation) return <CitationLink citation={citation} />;
+				return (
+					<a href={href} rel='noreferrer' target='_blank' {...props}>
+						{children}
+					</a>
+				);
+			},
+		}),
+		[entry.citations]
+	);
+
+	if (entry.role === 'user') {
+		const text = entry.parts.flatMap(part => (part.type === 'text' ? [part.text] : [])).join('');
+		return (
+			<Message align='end'>
+				<Bubble variant='secondary'>
+					<BubbleContent className='whitespace-pre-wrap'>{text}</BubbleContent>
+				</Bubble>
+			</Message>
+		);
+	}
+	return (
+		<Message>
+			<MessageContent className='flex min-w-0 flex-col gap-2'>
+				{entry.parts.map((part, index) =>
+					part.type === 'report' ? (
+						// Parts have no id; their order is stable.
+						// biome-ignore lint/suspicious/noArrayIndexKey: parts are append-only
+						<ReportTrace action={part.action} key={index} />
+					) : (
+						// biome-ignore lint/suspicious/noArrayIndexKey: parts are append-only
+						<Streamdown components={components} isAnimating={streaming} key={index}>
+							{linkCitations(part.text, entry.citations)}
+						</Streamdown>
+					)
+				)}
+				{streaming ? null : <CitationSources citations={entry.citations} />}
+			</MessageContent>
+		</Message>
+	);
+}

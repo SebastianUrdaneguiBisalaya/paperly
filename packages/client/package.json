@@ -14,11 +14,13 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@ai-sdk/react": "catalog:",
     "@paperly/api": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "@trigger.dev/react-hooks": "catalog:",
     "@upflowi/core": "catalog:",
     "@upflowi/transport-xhr": "catalog:",
+    "ai": "catalog:",
     "zod": "catalog:",
     "zustand": "catalog:"
   },

@@ -22,6 +22,38 @@ export { ClientError, type ClientErrorCode } from './api/errors';
 export { type Page, pageParams, pageSchema } from './api/page';
 export { type ClientResult, readEnvelope, requestApi } from './api/request';
 export {
+	type ChatMessage,
+	type ChatModel,
+	type ConversationPage,
+	type ConversationSummary,
+	chatMessageSchema,
+	chatModelSchema,
+	chatModelsQuery,
+	conversationKeys,
+	conversationPageSchema,
+	conversationQuery,
+	conversationSchema,
+	conversationsQuery,
+	useCreateConversation,
+	useDeleteConversation,
+	useRenameConversation,
+} from './chat/conversations';
+export {
+	type ChatCitation,
+	type ChatEntry,
+	type ChatEntryPart,
+	CITATION_HREF_PREFIX,
+	citationNumber,
+	citedNumbers,
+	fromStoredMessage,
+	fromUIMessage,
+	linkCitations,
+	type ReportAction,
+	type ReportActionKind,
+} from './chat/entries';
+export { type ReportRunStatus, useReportRun } from './chat/report-run';
+export { type ConversationChat, chatErrorCode, historyEntries, mergeEntries, queueFirstMessage, useConversationChat } from './chat/use-conversation-chat';
+export {
 	boundingBoxSchema,
 	type CitationHighlight,
 	confirmDocumentUpload,
