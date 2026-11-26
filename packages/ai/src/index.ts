@@ -36,5 +36,6 @@ export { getPriceHistory, loadModels, type PriceHistoryEntry } from './catalog/r
 export { type CallCost, computeCost, fromEmbeddingUsage, fromLanguageModelUsage, MICRO_USD_PER_CREDIT, type TokenUsage } from './cost/cost';
 export { AiError, type AiErrorCode, type AiFailure, type AiResult, type AiSuccess } from './errors';
 export { embeddingModel, languageModel } from './providers/providers';
+export { type ChatModelOption, listChatModels, toChatModelOptions } from './selection/chat-models';
 export { chooseEmbeddingModel, chooseModel, modelsFor } from './selection/choose-model';
 export { selectEmbeddingModel, selectModel } from './selection/select-model';
