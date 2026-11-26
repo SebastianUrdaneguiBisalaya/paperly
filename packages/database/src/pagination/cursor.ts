@@ -9,13 +9,17 @@
  *
  * @example
  * ```ts
- * const rows = await db
- * 	.select({ ...columns, cursorAt: cursorTimestamp(documents.createdAt) })
- * 	.from(documents)
- * 	.where(and(eq(documents.workspaceId, workspaceId), query.cursor ? afterCursor(documents.createdAt, documents.id, query.cursor) : undefined))
- * 	.orderBy(desc(documents.createdAt), desc(documents.id))
- * 	.limit(query.limit + 1);
- * return toPage(rows, query.limit);
+ * const filters = eq(documents.workspaceId, workspaceId);
+ * const [rows, counted] = await Promise.all([
+ * 	db
+ * 		.select({ ...columns, cursorAt: cursorTimestamp(documents.createdAt) })
+ * 		.from(documents)
+ * 		.where(and(filters, query.cursor ? afterCursor(documents.createdAt, documents.id, query.cursor) : undefined))
+ * 		.orderBy(desc(documents.createdAt), desc(documents.id))
+ * 		.limit(query.limit + 1),
+ * 	db.select({ total: count() }).from(documents).where(filters),
+ * ]);
+ * return toPage(rows, query.limit, countOf(counted));
  * ```
  *
  * @module
@@ -92,6 +96,8 @@ export interface Page<T> {
 	readonly items: readonly T[];
 	/** The cursor of the next page; `null` on the last page. */
 	readonly nextCursor: string | null;
+	/** Items of the whole list with the same filters (e.g. `q`), across every page. */
+	readonly total: number;
 }
 
 /** Selects a `timestamptz` column as text, so the cursor keeps its microseconds. */
@@ -109,10 +115,11 @@ export function afterCursor(at: Column, id: Column, cursor: PageCursor): SQL {
  * whether a next page exists; the cursor is the key of the last item.
  *
  * @param keyOf - The cursor key of a row, e.g. `row => ({ version: row.version })`.
+ * @param total - The count of the whole list (see {@link countOf}).
  */
-export function pageOf<T>(rows: readonly T[], limit: number, keyOf: (row: T) => CursorKey): Page<T> {
+export function pageOf<T>(rows: readonly T[], limit: number, keyOf: (row: T) => CursorKey, total: number): Page<T> {
 	const last = rows[limit - 1];
-	return { items: rows.slice(0, limit), nextCursor: rows.length > limit && last !== undefined ? encodeCursor(keyOf(last)) : null };
+	return { items: rows.slice(0, limit), nextCursor: rows.length > limit && last !== undefined ? encodeCursor(keyOf(last)) : null, total };
 }
 
 /**
@@ -120,9 +127,14 @@ export function pageOf<T>(rows: readonly T[], limit: number, keyOf: (row: T) => 
  * `limit + 1`. Each row carries its `id` and its `cursorAt` (from
  * {@link cursorTimestamp}), which is left out of the items.
  */
-export function toPage<T extends { readonly cursorAt: string; readonly id: string }>(rows: readonly T[], limit: number): Page<Omit<T, 'cursorAt'>> {
-	const page = pageOf(rows, limit, row => ({ at: row.cursorAt, id: row.id }));
-	return { items: page.items.map(({ cursorAt: _, ...item }) => item), nextCursor: page.nextCursor };
+export function toPage<T extends { readonly cursorAt: string; readonly id: string }>(rows: readonly T[], limit: number, total: number): Page<Omit<T, 'cursorAt'>> {
+	const page = pageOf(rows, limit, row => ({ at: row.cursorAt, id: row.id }), total);
+	return { ...page, items: page.items.map(({ cursorAt: _, ...item }) => item) };
+}
+
+/** The `total` of a page from a `select({ total: count() })` query, run with the list's filters but not its cursor. */
+export function countOf(rows: readonly { readonly total: number }[]): number {
+	return rows[0]?.total ?? 0;
 }
 
 /** Escapes the `LIKE` wildcards (`%`, `_`) and the escape character, so a list's search text (`q`) matches literally. */

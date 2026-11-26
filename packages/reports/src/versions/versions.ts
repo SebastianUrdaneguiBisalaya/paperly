@@ -9,13 +9,13 @@
 
 import type { WorkspaceAccess } from '@paperly/auth';
 import { db } from '@paperly/database';
-import { type Page, pageOf } from '@paperly/database/pagination';
+import { countOf, type Page, pageOf } from '@paperly/database/pagination';
 import { reports, type reportVersionOrigin, reportVersions } from '@paperly/database/schema';
 import { diffReports, type Operation, type ReportDocument } from '@paperly/report-blocks';
 import { type PresignedDownload, Storage } from '@paperly/storage';
 import type { ExportReportVersionTask } from '@paperly/trigger/contracts';
 import { idempotencyKeys, tasks } from '@trigger.dev/sdk';
-import { and, desc, eq, lt } from 'drizzle-orm';
+import { and, count, desc, eq, lt } from 'drizzle-orm';
 import { z } from 'zod';
 import { attempt, failure, fromStorage, type ReportsFailure, type ReportsResult, success } from '../errors';
 import { type CurrentVersion, type PlannedVersion, planCommit } from './plan-commit';
@@ -78,22 +78,27 @@ let storage: Storage | undefined;
  */
 export async function listVersions(access: WorkspaceAccess, reportId: string, query: ListVersionsQuery): Promise<ReportsResult<Page<VersionSummary>>> {
 	if (!idSchema.safeParse(reportId).success) return notFound('Report');
+	const filters = and(eq(reports.id, reportId), eq(reports.workspaceId, access.workspaceId));
 	const rows = await attempt('database_error', 'Could not list the versions.', () =>
-		db
-			.select(summaryColumns)
-			.from(reportVersions)
-			.innerJoin(reports, eq(reports.id, reportVersions.reportId))
-			.where(and(eq(reports.id, reportId), eq(reports.workspaceId, access.workspaceId), query.cursor ? lt(reportVersions.version, query.cursor.version) : undefined))
-			.orderBy(desc(reportVersions.version))
-			.limit(query.limit + 1)
+		Promise.all([
+			db
+				.select(summaryColumns)
+				.from(reportVersions)
+				.innerJoin(reports, eq(reports.id, reportVersions.reportId))
+				.where(and(filters, query.cursor ? lt(reportVersions.version, query.cursor.version) : undefined))
+				.orderBy(desc(reportVersions.version))
+				.limit(query.limit + 1),
+			db.select({ total: count() }).from(reportVersions).innerJoin(reports, eq(reports.id, reportVersions.reportId)).where(filters),
+		])
 	);
 	if (!rows.ok) return rows;
-	if (rows.data.length === 0) {
+	const [versions, counted] = rows.data;
+	if (versions.length === 0) {
 		const report = await findReport(db, access, reportId);
 		if (!report.ok) return report;
 	}
-	const page = pageOf(rows.data, query.limit, row => ({ version: row.version }));
-	return success({ items: page.items.map(toSummary), nextCursor: page.nextCursor });
+	const page = pageOf(versions, query.limit, row => ({ version: row.version }), countOf(counted));
+	return success({ ...page, items: page.items.map(toSummary) });
 }
 
 /**

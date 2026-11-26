@@ -7,12 +7,12 @@
 
 import type { WorkspaceAccess } from '@paperly/auth';
 import { db } from '@paperly/database';
-import { afterCursor, cursorTimestamp, escapeLike, type Page, toPage } from '@paperly/database/pagination';
-import { documents } from '@paperly/database/schema';
+import { afterCursor, countOf, cursorTimestamp, escapeLike, type Page, toPage } from '@paperly/database/pagination';
+import { documents, notAbandoned } from '@paperly/database/schema';
 import type { PresignedDownload } from '@paperly/storage';
 import type { CleanupTask } from '@paperly/trigger/contracts';
 import { idempotencyKeys, tasks } from '@trigger.dev/sdk';
-import { and, desc, eq, ilike } from 'drizzle-orm';
+import { and, count, desc, eq, ilike } from 'drizzle-orm';
 import { attempt, type DocumentResult, failure, fromStorage, success } from '../errors';
 import { type DocumentStatus, findDocument } from '../shared/find-document';
 import { getStorage } from '../shared/storage';
@@ -49,19 +49,18 @@ const summaryColumns = {
  */
 export async function listDocuments(access: WorkspaceAccess, query: ListDocumentsQuery): Promise<DocumentResult<Page<DocumentSummary>>> {
 	return await attempt('database_error', 'Could not list documents.', async () => {
-		const rows = await db
-			.select({ ...summaryColumns, cursorAt: cursorTimestamp(documents.createdAt) })
-			.from(documents)
-			.where(
-				and(
-					eq(documents.workspaceId, access.workspaceId),
-					query.q ? ilike(documents.name, `%${escapeLike(query.q)}%`) : undefined,
-					query.cursor ? afterCursor(documents.createdAt, documents.id, query.cursor) : undefined
-				)
-			)
-			.orderBy(desc(documents.createdAt), desc(documents.id))
-			.limit(query.limit + 1);
-		return toPage(rows, query.limit);
+		// Abandoned uploads are left out, as the plan's document limit leaves them out: `total` is what counts toward it.
+		const filters = and(eq(documents.workspaceId, access.workspaceId), notAbandoned(), query.q ? ilike(documents.name, `%${escapeLike(query.q)}%`) : undefined);
+		const [rows, counted] = await Promise.all([
+			db
+				.select({ ...summaryColumns, cursorAt: cursorTimestamp(documents.createdAt) })
+				.from(documents)
+				.where(and(filters, query.cursor ? afterCursor(documents.createdAt, documents.id, query.cursor) : undefined))
+				.orderBy(desc(documents.createdAt), desc(documents.id))
+				.limit(query.limit + 1),
+			db.select({ total: count() }).from(documents).where(filters),
+		]);
+		return toPage(rows, query.limit, countOf(counted));
 	});
 }
 

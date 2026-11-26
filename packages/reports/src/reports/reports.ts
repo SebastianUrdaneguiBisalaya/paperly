@@ -9,11 +9,11 @@
 import type { WorkspaceAccess } from '@paperly/auth';
 import { checkQuota } from '@paperly/billing';
 import { db } from '@paperly/database';
-import { afterCursor, cursorTimestamp, escapeLike, type Page, toPage } from '@paperly/database/pagination';
+import { afterCursor, countOf, cursorTimestamp, escapeLike, type Page, toPage } from '@paperly/database/pagination';
 import { conversations, type reportStatus, reports } from '@paperly/database/schema';
 import type { GenerateReportTask } from '@paperly/trigger/contracts';
 import { idempotencyKeys, tasks, auth as triggerAuth } from '@trigger.dev/sdk';
-import { and, desc, eq, ilike } from 'drizzle-orm';
+import { and, count, desc, eq, ilike } from 'drizzle-orm';
 import { z } from 'zod';
 import { attempt, failure, fromBilling, type ReportsResult, success } from '../errors';
 import type { CreateReportBody, ListReportsQuery } from './schemas';
@@ -113,18 +113,16 @@ export async function createReport(access: WorkspaceAccess, body: CreateReportBo
  */
 export async function listReports(access: WorkspaceAccess, query: ListReportsQuery): Promise<ReportsResult<Page<ReportSummary>>> {
 	return await attempt('database_error', 'Could not list reports.', async () => {
-		const rows = await db
-			.select({ ...summaryColumns, cursorAt: cursorTimestamp(reports.createdAt) })
-			.from(reports)
-			.where(
-				and(
-					eq(reports.workspaceId, access.workspaceId),
-					query.q ? ilike(reports.title, `%${escapeLike(query.q)}%`) : undefined,
-					query.cursor ? afterCursor(reports.createdAt, reports.id, query.cursor) : undefined
-				)
-			)
-			.orderBy(desc(reports.createdAt), desc(reports.id))
-			.limit(query.limit + 1);
-		return toPage(rows, query.limit);
+		const filters = and(eq(reports.workspaceId, access.workspaceId), query.q ? ilike(reports.title, `%${escapeLike(query.q)}%`) : undefined);
+		const [rows, counted] = await Promise.all([
+			db
+				.select({ ...summaryColumns, cursorAt: cursorTimestamp(reports.createdAt) })
+				.from(reports)
+				.where(and(filters, query.cursor ? afterCursor(reports.createdAt, reports.id, query.cursor) : undefined))
+				.orderBy(desc(reports.createdAt), desc(reports.id))
+				.limit(query.limit + 1),
+			db.select({ total: count() }).from(reports).where(filters),
+		]);
+		return toPage(rows, query.limit, countOf(counted));
 	});
 }
