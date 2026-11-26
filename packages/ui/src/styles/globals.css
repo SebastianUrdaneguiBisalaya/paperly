@@ -129,4 +129,26 @@
 	html {
 		@apply font-sans;
 	}
+	/* Tailwind resets buttons to the default cursor; every enabled button gets the pointer. */
+	button:not(:disabled),
+	[role="button"]:not([aria-disabled="true"]) {
+		cursor: pointer;
+	}
+	/*
+	 * Browsers paint autofilled fields with their own background (light blue in Chrome)
+	 * and it cannot be overridden directly: delaying the background transition keeps
+	 * the field transparent, and the text keeps the theme color.
+	 */
+	input:-webkit-autofill,
+	input:-webkit-autofill:hover,
+	input:-webkit-autofill:focus,
+	textarea:-webkit-autofill,
+	select:-webkit-autofill {
+		-webkit-text-fill-color: var(--foreground);
+		caret-color: var(--foreground);
+		transition: background-color 9999s ease-in-out 0s;
+	}
+	input:autofill {
+		background-color: transparent;
+	}
 }
