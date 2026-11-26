@@ -5,6 +5,7 @@
  * stored as versions in `report_versions`.
  *
  * - {@link generateReport} writes the first version's content from `@paperly/rag` results.
+ * - {@link reviseReport} answers block operations for an instruction, streamed one by one.
  * - {@link renderReportPdf} renders a version with `@useblocknotes/pdf`.
  *
  * Generation and rendering run only in Trigger.dev tasks. Errors are returned as results,
@@ -26,3 +27,7 @@ export { ReportError, type ReportErrorCode, type ReportErrorOptions, type Report
 export { type GeneratedReport, type GenerateReportInput, generateReport, MAX_REPORT_SOURCES, type ReportSource, toBlocks } from './generation/generate-report';
 export { chartPdf, REPORT_PDF_BLOCKS, REPORT_PDF_INLINES, tablePdf } from './rendering/blocks-pdf';
 export { REPORT_CONTENT_TYPE, renderReportPdf } from './rendering/render-pdf';
+export { formatVersionLog, REVISION_SYSTEM, type RevisionContext, revisionPrompt, SELECTION_NEIGHBORS, type VersionLogEntry } from './revision/context';
+export { type RevisionElement, revisionElementSchema } from './revision/output-schema';
+export { MAX_REVISION_OPERATIONS, type RevisedReport, type ReviseReportInput, reviseReport } from './revision/revise-report';
+export { toOperation } from './revision/to-operation';
