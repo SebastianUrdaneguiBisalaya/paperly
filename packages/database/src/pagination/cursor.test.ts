@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { DEFAULT_PAGE_LIMIT, decodeCursor, encodeCursor, escapeLike, MAX_PAGE_LIMIT, pageQuerySchema, toPage } from './cursor';
+import { z } from 'zod';
+import { cursorQuerySchema, DEFAULT_PAGE_LIMIT, decodeCursor, encodeCursor, escapeLike, MAX_PAGE_LIMIT, pageCursorSchema, pageOf, pageQuerySchema, toPage } from './cursor';
 
 const cursor = { at: '2026-11-26 04:51:33.123456+00', id: '0b6f1c1e-6a3e-4a8e-9f3b-2f1a7c9d4e5b' };
 
@@ -9,13 +10,13 @@ function row(index: number) {
 
 describe('cursor encoding', () => {
 	test('round-trips and keeps the microseconds', () => {
-		expect(decodeCursor(encodeCursor(cursor))).toEqual(cursor);
+		expect(decodeCursor(encodeCursor(cursor), pageCursorSchema)).toEqual(cursor);
 	});
 
 	test('rejects malformed cursors', () => {
-		expect(decodeCursor('not-a-cursor')).toBeNull();
-		expect(decodeCursor(Buffer.from('{"at":"yesterday","id":"x"}').toString('base64url'))).toBeNull();
-		expect(decodeCursor(Buffer.from(JSON.stringify({ ...cursor, at: "2026-11-26'; drop table documents; --" })).toString('base64url'))).toBeNull();
+		expect(decodeCursor('not-a-cursor', pageCursorSchema)).toBeNull();
+		expect(decodeCursor(Buffer.from('{"at":"yesterday","id":"x"}').toString('base64url'), pageCursorSchema)).toBeNull();
+		expect(decodeCursor(Buffer.from(JSON.stringify({ ...cursor, at: "2026-11-26'; drop table documents; --" })).toString('base64url'), pageCursorSchema)).toBeNull();
 	});
 });
 
@@ -39,7 +40,7 @@ describe('toPage', () => {
 			{ id: rows[0]?.id ?? '', name: 'doc-0' },
 			{ id: rows[1]?.id ?? '', name: 'doc-1' },
 		]);
-		expect(page.nextCursor && decodeCursor(page.nextCursor)).toEqual({ at: rows[1]?.cursorAt ?? '', id: rows[1]?.id ?? '' });
+		expect(page.nextCursor && decodeCursor(page.nextCursor, pageCursorSchema)).toEqual({ at: rows[1]?.cursorAt ?? '', id: rows[1]?.id ?? '' });
 	});
 
 	test('has no next cursor on the last page', () => {
@@ -52,5 +53,21 @@ describe('escapeLike', () => {
 	test('escapes the wildcards and the escape character', () => {
 		expect(escapeLike('50%_off\\')).toBe('50\\%\\_off\\\\');
 		expect(escapeLike('Thesis')).toBe('Thesis');
+	});
+});
+
+describe('a cursor by its own key', () => {
+	const versionCursorSchema = z.object({ version: z.int().positive() });
+	const versionQuerySchema = cursorQuerySchema(versionCursorSchema);
+
+	test('pages by the key and decodes it back', () => {
+		const page = pageOf([{ version: 9 }, { version: 8 }, { version: 7 }], 2, row => ({ version: row.version }));
+		expect(page.items).toEqual([{ version: 9 }, { version: 8 }]);
+		expect(versionQuerySchema.parse({ cursor: page.nextCursor })).toEqual({ cursor: { version: 8 }, limit: DEFAULT_PAGE_LIMIT });
+	});
+
+	test('rejects a cursor of another shape', () => {
+		expect(versionQuerySchema.safeParse({ cursor: encodeCursor(cursor) }).success).toBe(false);
+		expect(versionQuerySchema.safeParse({ cursor: encodeCursor({ version: 0 }) }).success).toBe(false);
 	});
 });

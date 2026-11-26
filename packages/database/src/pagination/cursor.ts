@@ -1,7 +1,10 @@
 /**
- * Keyset (cursor) pagination shared by every growing list: newest first,
- * ordered by `(timestamp, id)` descending, where the timestamp is the list's
- * own (`created_at`, or `updated_at` for the most recently active first). The cursor is opaque to clients:
+ * Keyset (cursor) pagination shared by every growing list. Most lists go
+ * newest first, ordered by `(timestamp, id)` descending, where the timestamp
+ * is the list's own (`created_at`, or `updated_at` for the most recently
+ * active first): {@link pageQuerySchema} and {@link toPage}. A list with its
+ * own unique key (e.g. a version number) builds its query with
+ * {@link cursorQuerySchema} and its page with {@link pageOf}. The cursor is opaque to clients:
  * base64url JSON of the last row's key. Server only.
  *
  * @example
@@ -30,21 +33,28 @@ export const MAX_PAGE_LIMIT = 100;
 /** A PostgreSQL `timestamptz` as text, e.g. `2026-11-26 04:51:33.123456+00`; keeps the microseconds a `Date` would drop. */
 const TIMESTAMP_PATTERN = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}(:?\d{2})?)$/;
 
-/** The decoded cursor: the key of the last row of the previous page. */
+/** The decoded `(timestamp, id)` cursor: the key of the last row of the previous page. */
 export const pageCursorSchema = z.object({ at: z.string().regex(TIMESTAMP_PATTERN), id: z.uuid() });
 
-/** The key of the last row of a page. */
+/** The `(timestamp, id)` key of the last row of a page. */
 export type PageCursor = z.infer<typeof pageCursorSchema>;
 
+/** The key a cursor carries: plain JSON values. */
+export type CursorKey = Readonly<Record<string, string | number>>;
+
 /** Encodes a cursor as an opaque base64url string. */
-export function encodeCursor(cursor: PageCursor): string {
+export function encodeCursor(cursor: CursorKey): string {
 	return Buffer.from(JSON.stringify(cursor)).toString('base64url');
 }
 
-/** Decodes an opaque cursor; `null` when it is malformed. */
-export function decodeCursor(value: string): PageCursor | null {
+/**
+ * Decodes an opaque cursor with the list's cursor schema.
+ *
+ * @returns The key, or `null` when the cursor is malformed.
+ */
+export function decodeCursor<TSchema extends z.ZodType>(value: string, schema: TSchema): z.output<TSchema> | null {
 	try {
-		const parsed = pageCursorSchema.safeParse(JSON.parse(Buffer.from(value, 'base64url').toString('utf8')));
+		const parsed = schema.safeParse(JSON.parse(Buffer.from(value, 'base64url').toString('utf8')));
 		return parsed.success ? parsed.data : null;
 	} catch {
 		return null;
@@ -52,21 +62,27 @@ export function decodeCursor(value: string): PageCursor | null {
 }
 
 /**
- * The `cursor` and `limit` search params, with the cursor already decoded.
- * Extend it with the list's own filters (e.g. `q`).
+ * The `cursor` and `limit` search params of a list whose cursor follows
+ * `schema`, with the cursor already decoded. Extend it with the list's own
+ * filters (e.g. `q`).
  */
-export const pageQuerySchema = z.object({
-	cursor: z
-		.string()
-		.transform((value, context) => {
-			const cursor = decodeCursor(value);
-			if (cursor) return cursor;
-			context.issues.push({ code: 'custom', input: value, message: 'Invalid cursor.' });
-			return z.NEVER;
-		})
-		.optional(),
-	limit: z.coerce.number().int().min(1).max(MAX_PAGE_LIMIT).default(DEFAULT_PAGE_LIMIT),
-});
+export function cursorQuerySchema<TSchema extends z.ZodType>(schema: TSchema) {
+	return z.object({
+		cursor: z
+			.string()
+			.transform((value, context) => {
+				const cursor = decodeCursor(value, schema);
+				if (cursor !== null) return cursor;
+				context.issues.push({ code: 'custom', input: value, message: 'Invalid cursor.' });
+				return z.NEVER;
+			})
+			.optional(),
+		limit: z.coerce.number().int().min(1).max(MAX_PAGE_LIMIT).default(DEFAULT_PAGE_LIMIT),
+	});
+}
+
+/** The `cursor` and `limit` search params of a `(timestamp, id)` list. */
+export const pageQuerySchema = cursorQuerySchema(pageCursorSchema);
 
 /** The parsed `cursor` and `limit` of a request. */
 export type PageQuery = z.output<typeof pageQuerySchema>;
@@ -89,14 +105,24 @@ export function afterCursor(at: Column, id: Column, cursor: PageCursor): SQL {
 }
 
 /**
- * Builds the page from rows queried with `limit + 1`: the extra row only
- * tells whether a next page exists. Each row carries its `id` and its
- * `cursorAt` (from {@link cursorTimestamp}), which is left out of the items.
+ * Builds a page from rows queried with `limit + 1`: the extra row only tells
+ * whether a next page exists; the cursor is the key of the last item.
+ *
+ * @param keyOf - The cursor key of a row, e.g. `row => ({ version: row.version })`.
+ */
+export function pageOf<T>(rows: readonly T[], limit: number, keyOf: (row: T) => CursorKey): Page<T> {
+	const last = rows[limit - 1];
+	return { items: rows.slice(0, limit), nextCursor: rows.length > limit && last !== undefined ? encodeCursor(keyOf(last)) : null };
+}
+
+/**
+ * Builds the page of a `(timestamp, id)` list from rows queried with
+ * `limit + 1`. Each row carries its `id` and its `cursorAt` (from
+ * {@link cursorTimestamp}), which is left out of the items.
  */
 export function toPage<T extends { readonly cursorAt: string; readonly id: string }>(rows: readonly T[], limit: number): Page<Omit<T, 'cursorAt'>> {
-	const items = rows.slice(0, limit).map(({ cursorAt: _, ...item }) => item);
-	const last = rows[limit - 1];
-	return { items, nextCursor: rows.length > limit && last ? encodeCursor({ at: last.cursorAt, id: last.id }) : null };
+	const page = pageOf(rows, limit, row => ({ at: row.cursorAt, id: row.id }));
+	return { items: page.items.map(({ cursorAt: _, ...item }) => item), nextCursor: page.nextCursor };
 }
 
 /** Escapes the `LIKE` wildcards (`%`, `_`) and the escape character, so a list's search text (`q`) matches literally. */

@@ -4,6 +4,7 @@
  * @module
  */
 
+import { cursorQuerySchema } from '@paperly/database/pagination';
 import { operationsSchema } from '@paperly/report-blocks';
 import { z } from 'zod';
 
@@ -22,3 +23,12 @@ export const commitBodySchema = z.object({
 
 /** Body of committing a change. */
 export type CommitBody = z.output<typeof commitBodySchema>;
+
+/** The cursor of the versions list: the version number of the last one seen. */
+export const versionCursorSchema = z.object({ version: z.int().positive() });
+
+/** `GET [workspaceId]/reports/[reportId]/versions` search params: the page, newest version first. */
+export const listVersionsQuerySchema = cursorQuerySchema(versionCursorSchema);
+
+/** The parsed search params of the versions list. */
+export type ListVersionsQuery = z.output<typeof listVersionsQuerySchema>;

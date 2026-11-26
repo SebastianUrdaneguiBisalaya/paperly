@@ -34,7 +34,7 @@ export const reports = pgTable(
 		createdAt: createdAt(),
 		updatedAt: updatedAt(),
 	},
-	table => [index('reports_workspace_id_idx').on(table.workspaceId, table.createdAt)]
+	table => [index('reports_workspace_id_idx').on(table.workspaceId, table.createdAt, table.id)]
 );
 
 /** What produced a version. */

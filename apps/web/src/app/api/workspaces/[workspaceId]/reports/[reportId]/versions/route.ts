@@ -1,17 +1,18 @@
 import { apiSuccess, fromAuthError, fromReportsError } from '@paperly/api';
 import { route } from '@paperly/api/server';
 import { requireWorkspaceAccess } from '@paperly/auth';
-import { commitBodySchema, commitOperations, listVersions, reportParamsSchema } from '@paperly/reports';
+import { commitBodySchema, commitOperations, listVersions, listVersionsQuerySchema, reportParamsSchema } from '@paperly/reports';
 
-/** The versions of the report, newest first. */
+/** One page of the versions of the report, newest first. */
 export const GET = route({
-	handler: async ({ params, session }) => {
+	handler: async ({ params, query, session }) => {
 		const access = await requireWorkspaceAccess(session.user.id, params.workspaceId, 'reports:read');
 		if (!access.ok) return fromAuthError(access.error);
-		const result = await listVersions(access.data, params.reportId);
+		const result = await listVersions(access.data, params.reportId, query);
 		return result.ok ? apiSuccess(result.data) : fromReportsError(result.error);
 	},
 	params: reportParamsSchema,
+	query: listVersionsQuerySchema,
 });
 
 /** Commits operations on top of `baseVersion` as a new version; `conflict` (409) when it is outdated. */

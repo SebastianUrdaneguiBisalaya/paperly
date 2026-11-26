@@ -9,16 +9,17 @@
 
 import type { WorkspaceAccess } from '@paperly/auth';
 import { db } from '@paperly/database';
+import { type Page, pageOf } from '@paperly/database/pagination';
 import { reports, type reportVersionOrigin, reportVersions } from '@paperly/database/schema';
 import { diffReports, type Operation, type ReportDocument } from '@paperly/report-blocks';
 import { type PresignedDownload, Storage } from '@paperly/storage';
 import type { ExportReportVersionTask } from '@paperly/trigger/contracts';
 import { idempotencyKeys, tasks } from '@trigger.dev/sdk';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, lt } from 'drizzle-orm';
 import { z } from 'zod';
 import { attempt, failure, fromStorage, type ReportsFailure, type ReportsResult, success } from '../errors';
 import { type CurrentVersion, type PlannedVersion, planCommit } from './plan-commit';
-import type { CommitBody } from './schemas';
+import type { CommitBody, ListVersionsQuery } from './schemas';
 
 /** What produced a version. */
 export type VersionOrigin = (typeof reportVersionOrigin.enumValues)[number];
@@ -68,27 +69,31 @@ const summaryColumns = {
 let storage: Storage | undefined;
 
 /**
- * The versions of a report, newest first.
+ * One page of the versions of a report, newest first. Keyed by the version
+ * number, unique per report, so pages follow the history exactly.
  *
  * @param access - From `requireWorkspaceAccess(..., 'reports:read')`.
  * @param reportId - The report.
+ * @param query - The page (`cursor`, `limit`).
  */
-export async function listVersions(access: WorkspaceAccess, reportId: string): Promise<ReportsResult<readonly VersionSummary[]>> {
+export async function listVersions(access: WorkspaceAccess, reportId: string, query: ListVersionsQuery): Promise<ReportsResult<Page<VersionSummary>>> {
 	if (!idSchema.safeParse(reportId).success) return notFound('Report');
 	const rows = await attempt('database_error', 'Could not list the versions.', () =>
 		db
 			.select(summaryColumns)
 			.from(reportVersions)
 			.innerJoin(reports, eq(reports.id, reportVersions.reportId))
-			.where(and(eq(reports.id, reportId), eq(reports.workspaceId, access.workspaceId)))
+			.where(and(eq(reports.id, reportId), eq(reports.workspaceId, access.workspaceId), query.cursor ? lt(reportVersions.version, query.cursor.version) : undefined))
 			.orderBy(desc(reportVersions.version))
+			.limit(query.limit + 1)
 	);
 	if (!rows.ok) return rows;
 	if (rows.data.length === 0) {
 		const report = await findReport(db, access, reportId);
 		if (!report.ok) return report;
 	}
-	return success(rows.data.map(toSummary));
+	const page = pageOf(rows.data, query.limit, row => ({ version: row.version }));
+	return success({ items: page.items.map(toSummary), nextCursor: page.nextCursor });
 }
 
 /**
