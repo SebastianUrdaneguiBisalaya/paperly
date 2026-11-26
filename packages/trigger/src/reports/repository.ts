@@ -223,7 +223,7 @@ export async function loadConversationContext(conversationId: string): Promise<C
 		.select({ content: messages.content, createdAt: messages.createdAt, id: messages.id, role: messages.role })
 		.from(messages)
 		.where(eq(messages.conversationId, conversationId))
-		.orderBy(desc(messages.createdAt))
+		.orderBy(desc(messages.createdAt), desc(messages.id))
 		.limit(CONVERSATION_MESSAGES);
 	const ordered = [...recent].reverse();
 	if (ordered.length === 0) return { cited: [], messages: [] };
@@ -240,7 +240,7 @@ export async function loadConversationContext(conversationId: string): Promise<C
 				ordered.map(message => message.id)
 			)
 		)
-		.orderBy(asc(messages.createdAt), asc(messageCitations.position));
+		.orderBy(asc(messages.createdAt), asc(messages.id), asc(messageCitations.position));
 	const cited = new Map<string, ReportSource>();
 	for (const row of rows) {
 		if (!cited.has(row.chunkId)) cited.set(row.chunkId, { citation: { blockIds: row.blockIds, documentId: row.documentId, documentName: row.documentName, page: row.page }, content: row.content });

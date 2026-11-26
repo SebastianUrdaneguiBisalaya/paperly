@@ -46,7 +46,7 @@ export const conversations = pgTable(
 		createdAt: createdAt(),
 		updatedAt: updatedAt(),
 	},
-	table => [index('conversations_workspace_id_idx').on(table.workspaceId, table.updatedAt)]
+	table => [index('conversations_workspace_id_idx').on(table.workspaceId, table.updatedAt, table.id)]
 );
 
 export const messages = pgTable(
@@ -63,7 +63,7 @@ export const messages = pgTable(
 		parts: jsonb('parts').$type<readonly StoredMessagePart[]>(),
 		createdAt: createdAt(),
 	},
-	table => [index('messages_conversation_id_idx').on(table.conversationId, table.createdAt)]
+	table => [index('messages_conversation_id_idx').on(table.conversationId, table.createdAt, table.id)]
 );
 
 export const messageCitations = pgTable(

@@ -46,7 +46,7 @@ export const documents = pgTable(
 		createdAt: createdAt(),
 		updatedAt: updatedAt(),
 	},
-	table => [index('documents_workspace_id_idx').on(table.workspaceId, table.createdAt), index('documents_sha256_idx').on(table.workspaceId, table.sha256)]
+	table => [index('documents_workspace_id_idx').on(table.workspaceId, table.createdAt, table.id), index('documents_sha256_idx').on(table.workspaceId, table.sha256)]
 );
 
 export const documentUnits = pgTable(
