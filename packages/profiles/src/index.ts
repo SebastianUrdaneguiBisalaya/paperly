@@ -8,7 +8,7 @@
  * import { completeOnboarding, onboardingAnswersSchema } from '@paperly/profiles';
  *
  * const answers = onboardingAnswersSchema.parse(body);
- * const result = await completeOnboarding(session.user.id, answers);
+ * const result = await completeOnboarding(session.user.id, answers, locale);
  * if (!result.ok) return fromProfileError(result.error); // already_completed → 409
  * ```
  *
