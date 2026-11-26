@@ -11,7 +11,7 @@ export function GoogleButton() {
 
 	const signIn = async () => {
 		setPending(true);
-		const { error } = await authClient.signIn.social({ callbackURL: '/', provider: 'google' });
+		const { error } = await authClient.signIn.social({ callbackURL: '/onboarding', provider: 'google' });
 		if (error) setPending(false);
 	};
 

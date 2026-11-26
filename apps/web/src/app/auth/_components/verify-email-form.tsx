@@ -12,7 +12,7 @@ export function VerifyEmailForm() {
 
 	const verify = async (otp: string) => {
 		const { error } = await authClient.emailOtp.verifyEmail({ email, otp });
-		if (!error) router.replace('/');
+		if (!error) router.replace('/onboarding');
 		return error;
 	};
 

@@ -10,7 +10,7 @@ export function SignInVerifyForm() {
 
 	const verify = async (code: string) => {
 		const { error } = await authClient.twoFactor.verifyOtp({ code });
-		if (!error) router.replace('/');
+		if (!error) router.replace('/onboarding');
 		return error;
 	};
 

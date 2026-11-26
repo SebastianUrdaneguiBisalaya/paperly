@@ -45,7 +45,7 @@ export function SignInForm() {
 			router.push(`/auth/sign-in/verify?email=${encodeURIComponent(email)}`);
 			return;
 		}
-		router.replace('/');
+		router.replace('/onboarding');
 	});
 
 	return (
