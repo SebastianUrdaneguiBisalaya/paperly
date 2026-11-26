@@ -19,6 +19,7 @@
 
 export { answerMessage, HISTORY_MESSAGES, MAX_ANSWER_STEPS, SOURCES_PER_ANSWER } from './answers/answer';
 export { type ChatSource, citedSources, toSources } from './answers/citations';
+export { type MessagePart, messagePartSchema, messagePartsSchema, partsText, type StepContent, type StoredMessage, stepsToParts, toModelMessages } from './answers/parts';
 export { type FailedReportAction, LISTED_REPORTS, REPORT_TOOLS_RULES, reportTools, type StartedReportAction } from './answers/report-tools';
 export { MAX_MESSAGE_CHARS, type SendMessageBody, sendMessageBodySchema } from './answers/schemas';
 export {
