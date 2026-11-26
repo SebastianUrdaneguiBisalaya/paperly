@@ -4,6 +4,7 @@
  * @module
  */
 
+import { pageQuerySchema } from '@paperly/database/pagination';
 import { z } from 'zod';
 
 /** `[workspaceId]/conversations/[conversationId]` route segments. Malformed ids are answered with 404. */
@@ -14,3 +15,25 @@ export const createConversationBodySchema = z.object({ title: z.string().trim().
 
 /** Body of creating a conversation. */
 export type CreateConversationBody = z.output<typeof createConversationBodySchema>;
+
+/** The longest title filter accepted. */
+export const MAX_CONVERSATION_QUERY_LENGTH = 200;
+
+/** `GET [workspaceId]/conversations` search params: the page and an optional case-insensitive title filter `q`. */
+export const listConversationsQuerySchema = pageQuerySchema.extend({
+	q: z
+		.string()
+		.trim()
+		.max(MAX_CONVERSATION_QUERY_LENGTH)
+		.transform(value => value || undefined)
+		.optional(),
+});
+
+/** The parsed search params of the conversations list. */
+export type ListConversationsQuery = z.output<typeof listConversationsQuerySchema>;
+
+/** `GET [workspaceId]/conversations/[conversationId]` search params: the page of messages (`cursor` loads older ones). */
+export const conversationMessagesQuerySchema = pageQuerySchema;
+
+/** The parsed search params of a conversation's messages. */
+export type ConversationMessagesQuery = z.output<typeof conversationMessagesQuerySchema>;

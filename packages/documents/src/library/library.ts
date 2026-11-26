@@ -7,7 +7,7 @@
 
 import type { WorkspaceAccess } from '@paperly/auth';
 import { db } from '@paperly/database';
-import { afterCursor, cursorTimestamp, type Page, toPage } from '@paperly/database/pagination';
+import { afterCursor, cursorTimestamp, escapeLike, type Page, toPage } from '@paperly/database/pagination';
 import { documents } from '@paperly/database/schema';
 import type { PresignedDownload } from '@paperly/storage';
 import type { CleanupTask } from '@paperly/trigger/contracts';
@@ -63,11 +63,6 @@ export async function listDocuments(access: WorkspaceAccess, query: ListDocument
 			.limit(query.limit + 1);
 		return toPage(rows, query.limit);
 	});
-}
-
-/** Escapes the `LIKE` wildcards (`%`, `_`) and the escape character, so `q` matches literally. */
-function escapeLike(value: string): string {
-	return value.replace(/[\\%_]/g, character => `\\${character}`);
 }
 
 /**

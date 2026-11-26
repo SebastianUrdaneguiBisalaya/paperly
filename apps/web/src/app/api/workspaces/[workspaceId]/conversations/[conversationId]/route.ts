@@ -1,17 +1,18 @@
 import { apiSuccess, fromAuthError, fromChatError } from '@paperly/api';
 import { route } from '@paperly/api/server';
 import { requireWorkspaceAccess } from '@paperly/auth';
-import { conversationParamsSchema, deleteConversation, getConversation } from '@paperly/chat';
+import { conversationMessagesQuerySchema, conversationParamsSchema, deleteConversation, getConversation } from '@paperly/chat';
 
-/** The conversation with every message and the citations of each answer. */
+/** The conversation with its latest messages (or those before `cursor`) and the citations of each answer. */
 export const GET = route({
-	handler: async ({ params, session }) => {
+	handler: async ({ params, query, session }) => {
 		const access = await requireWorkspaceAccess(session.user.id, params.workspaceId, 'chat:read');
 		if (!access.ok) return fromAuthError(access.error);
-		const result = await getConversation(access.data, params.conversationId);
+		const result = await getConversation(access.data, params.conversationId, query);
 		return result.ok ? apiSuccess(result.data) : fromChatError(result.error);
 	},
 	params: conversationParamsSchema,
+	query: conversationMessagesQuerySchema,
 });
 
 /** Deletes the conversation with its messages. */

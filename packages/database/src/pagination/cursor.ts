@@ -1,6 +1,7 @@
 /**
  * Keyset (cursor) pagination shared by every growing list: newest first,
- * ordered by `(created_at, id)` descending. The cursor is opaque to clients:
+ * ordered by `(timestamp, id)` descending, where the timestamp is the list's
+ * own (`created_at`, or `updated_at` for the most recently active first). The cursor is opaque to clients:
  * base64url JSON of the last row's key. Server only.
  *
  * @example
@@ -82,9 +83,9 @@ export function cursorTimestamp(column: Column): SQL<string> {
 	return sql<string>`${column}::text`;
 }
 
-/** The rows after the cursor in `(createdAt, id)` descending order. */
-export function afterCursor(createdAt: Column, id: Column, cursor: PageCursor): SQL {
-	return sql`(${createdAt}, ${id}) < (${cursor.at}::timestamptz, ${cursor.id}::uuid)`;
+/** The rows after the cursor in `(at, id)` descending order; `at` is the list's ordering timestamp. */
+export function afterCursor(at: Column, id: Column, cursor: PageCursor): SQL {
+	return sql`(${at}, ${id}) < (${cursor.at}::timestamptz, ${cursor.id}::uuid)`;
 }
 
 /**
@@ -96,4 +97,9 @@ export function toPage<T extends { readonly cursorAt: string; readonly id: strin
 	const items = rows.slice(0, limit).map(({ cursorAt: _, ...item }) => item);
 	const last = rows[limit - 1];
 	return { items, nextCursor: rows.length > limit && last ? encodeCursor({ at: last.cursorAt, id: last.id }) : null };
+}
+
+/** Escapes the `LIKE` wildcards (`%`, `_`) and the escape character, so a list's search text (`q`) matches literally. */
+export function escapeLike(value: string): string {
+	return value.replace(/[\\%_]/g, character => `\\${character}`);
 }
