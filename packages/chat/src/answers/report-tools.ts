@@ -67,9 +67,9 @@ export function reportTools(access: WorkspaceAccess, conversationId: string): To
 		listReports: tool({
 			description: "Lists the workspace's most recent reports with their id, title and status.",
 			execute: async () => {
-				const listed = await listReports(access);
+				const listed = await listReports(access, { limit: LISTED_REPORTS });
 				if (!listed.ok) return failed(listed.error);
-				return { ok: true, reports: listed.data.slice(0, LISTED_REPORTS).map(report => ({ id: report.id, status: report.status, title: report.title })) };
+				return { ok: true, reports: listed.data.items.map(report => ({ id: report.id, status: report.status, title: report.title })) };
 			},
 			inputSchema: z.object({}),
 		}),

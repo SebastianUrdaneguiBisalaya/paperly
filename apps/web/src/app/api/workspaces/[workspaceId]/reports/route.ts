@@ -1,18 +1,19 @@
 import { apiSuccess, fromAuthError, fromReportsError } from '@paperly/api';
 import { route } from '@paperly/api/server';
 import { requireWorkspaceAccess } from '@paperly/auth';
-import { createReport, createReportBodySchema, listReports } from '@paperly/reports';
+import { createReport, createReportBodySchema, listReports, listReportsQuerySchema } from '@paperly/reports';
 import { workspaceParamsSchema } from '@paperly/workspaces';
 
-/** The reports of the workspace, newest first. */
+/** One page of the reports of the workspace, newest first, optionally filtered by title (`q`). */
 export const GET = route({
-	handler: async ({ params, session }) => {
+	handler: async ({ params, query, session }) => {
 		const access = await requireWorkspaceAccess(session.user.id, params.workspaceId, 'reports:read');
 		if (!access.ok) return fromAuthError(access.error);
-		const result = await listReports(access.data);
+		const result = await listReports(access.data, query);
 		return result.ok ? apiSuccess(result.data) : fromReportsError(result.error);
 	},
 	params: workspaceParamsSchema,
+	query: listReportsQuerySchema,
 });
 
 /** Creates a report about its title and starts its generation, if the user has credits left. */

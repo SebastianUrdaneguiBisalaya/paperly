@@ -4,6 +4,7 @@
  * @module
  */
 
+import { pageQuerySchema } from '@paperly/database/pagination';
 import { z } from 'zod';
 
 /** Body of creating a report: its title is also the topic the model writes about. */
@@ -15,3 +16,19 @@ export const createReportBodySchema = z.object({
 
 /** Body of creating a report. */
 export type CreateReportBody = z.output<typeof createReportBodySchema>;
+
+/** The longest title filter accepted. */
+export const MAX_REPORT_QUERY_LENGTH = 200;
+
+/** `GET [workspaceId]/reports` search params: the page and an optional case-insensitive title filter `q`. */
+export const listReportsQuerySchema = pageQuerySchema.extend({
+	q: z
+		.string()
+		.trim()
+		.max(MAX_REPORT_QUERY_LENGTH)
+		.transform(value => value || undefined)
+		.optional(),
+});
+
+/** The parsed search params of the reports list. */
+export type ListReportsQuery = z.output<typeof listReportsQuerySchema>;
