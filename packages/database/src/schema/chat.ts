@@ -4,13 +4,32 @@
  * @module
  */
 
-import { index, integer, pgEnum, pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
+import { index, integer, jsonb, pgEnum, pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
 import { user } from './auth';
 import { createdAt, id, updatedAt } from './columns';
 import { chunks } from './rag';
 import { workspaces } from './workspaces';
 
 export const messageRole = pgEnum('message_role', ['user', 'assistant']);
+
+/** A JSON value stored in a message part. */
+export type MessageJson = string | number | boolean | null | readonly MessageJson[] | { readonly [key: string]: MessageJson };
+
+/**
+ * A part of an assistant answer, in order: its text, or a tool call with its
+ * input and its result (or error). Validate it with the chat package schema
+ * before writing; tool results never hold access tokens.
+ */
+export type StoredMessagePart =
+	| { readonly text: string; readonly type: 'text' }
+	| {
+			readonly error: string | null;
+			readonly input: MessageJson;
+			readonly output: MessageJson;
+			readonly toolCallId: string;
+			readonly toolName: string;
+			readonly type: 'tool';
+	  };
 
 export const conversations = pgTable(
 	'conversations',
@@ -38,7 +57,10 @@ export const messages = pgTable(
 			.notNull()
 			.references(() => conversations.id, { onDelete: 'cascade' }),
 		role: messageRole('role').notNull(),
+		/** The plain text, for every message. */
 		content: text('content').notNull(),
+		/** The parts of an assistant answer (text and tool calls, in order); `null` for user messages and answers without tools. */
+		parts: jsonb('parts').$type<readonly StoredMessagePart[]>(),
 		createdAt: createdAt(),
 	},
 	table => [index('messages_conversation_id_idx').on(table.conversationId, table.createdAt)]
