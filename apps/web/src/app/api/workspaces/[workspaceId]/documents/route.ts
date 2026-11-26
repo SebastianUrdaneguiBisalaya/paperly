@@ -1,18 +1,19 @@
 import { apiSuccess, fromAuthError, fromDocumentError } from '@paperly/api';
 import { route } from '@paperly/api/server';
 import { requireWorkspaceAccess } from '@paperly/auth';
-import { listDocuments, signDocumentUpload, signUploadBodySchema } from '@paperly/documents';
+import { listDocuments, listDocumentsQuerySchema, signDocumentUpload, signUploadBodySchema } from '@paperly/documents';
 import { workspaceParamsSchema } from '@paperly/workspaces';
 
-/** The documents of the workspace. */
+/** One page of the documents of the workspace, newest first, optionally filtered by name (`q`). */
 export const GET = route({
-	handler: async ({ params, session }) => {
+	handler: async ({ params, query, session }) => {
 		const access = await requireWorkspaceAccess(session.user.id, params.workspaceId, 'documents:read');
 		if (!access.ok) return fromAuthError(access.error);
-		const result = await listDocuments(access.data);
+		const result = await listDocuments(access.data, query);
 		return result.ok ? apiSuccess(result.data) : fromDocumentError(result.error);
 	},
 	params: workspaceParamsSchema,
+	query: listDocumentsQuerySchema,
 });
 
 /** Creates a document and signs its browser upload (presigned POST), if the plan allows it. */
