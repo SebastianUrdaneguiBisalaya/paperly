@@ -29,7 +29,7 @@ export {
 	type RenameReportBody,
 	renameReportBodySchema,
 } from './reports/schemas';
-export { acceptRevision, type RevisionInput, type RevisionSource, rejectRevision, requestRevision, type StartedRevision } from './revisions/revisions';
+export { acceptRevision, getPendingRevision, type PendingRevision, type RevisionInput, type RevisionSource, rejectRevision, requestRevision, type StartedRevision } from './revisions/revisions';
 export { MAX_INSTRUCTION_CHARS, MAX_SELECTED_BLOCKS, type RequestRevisionBody, requestRevisionBodySchema, revisionParamsSchema } from './revisions/schemas';
 export { type CurrentVersion, type PlannedVersion, planCommit } from './versions/plan-commit';
 export { type CommitBody, commitBodySchema, type ListVersionsQuery, listVersionsQuerySchema, reportParamsSchema, versionCursorSchema, versionParamsSchema } from './versions/schemas';
