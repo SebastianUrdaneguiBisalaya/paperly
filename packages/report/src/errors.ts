@@ -13,9 +13,8 @@ import type { z } from 'zod';
  * - `validation_error`: the input is invalid (e.g. no sources).
  * - `invalid_output`: the model answered, but its output is not a valid report.
  * - `provider_error`: the model call itself failed (network, API, rate limit).
- * - `render_error`: the PDF could not be rendered.
  */
-export type ReportErrorCode = 'validation_error' | 'invalid_output' | 'provider_error' | 'render_error';
+export type ReportErrorCode = 'validation_error' | 'invalid_output' | 'provider_error';
 
 /** Optional details attached to a {@link ReportError}. */
 export interface ReportErrorOptions {

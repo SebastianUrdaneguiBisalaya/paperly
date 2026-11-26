@@ -57,6 +57,20 @@
       "when": 1795649710863,
       "tag": "0007_document_sha256_nullable",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795651093670,
+      "tag": "0008_reports_drop_content",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795651108180,
+      "tag": "0009_report_versions",
+      "breakpoints": true
     }
   ]
 }

@@ -6,14 +6,14 @@
  */
 
 import { db } from '@paperly/database';
-import { reports } from '@paperly/database/schema';
-import { type ReportContent, reportContentSchema } from '@paperly/report';
-import { eq } from 'drizzle-orm';
+import { reports, reportVersions } from '@paperly/database/schema';
+import { diffReports, type ReportDocument } from '@paperly/report-blocks';
+import { and, eq } from 'drizzle-orm';
 
 /** What the task needs about a report. */
 export interface ReportRecord {
-	/** The content saved by a previous attempt, or `null` when not generated yet. */
-	readonly content: ReportContent | null;
+	/** The version shown and edited; `null` until version 1 is generated. */
+	readonly currentVersionId: string | null;
 	readonly id: string;
 	readonly title: string;
 	/** The user who requested the report, charged for its AI usage. */
@@ -24,28 +24,48 @@ export interface ReportRecord {
 /** Status a report moves through. */
 export type ReportStatus = (typeof reports.status.enumValues)[number];
 
-/** Loads a report, or `null` when it no longer exists. Stored content that fails validation counts as not generated. */
+/** The content every report starts from; version 1's operations build the report from it. */
+const EMPTY_REPORT: ReportDocument = { blocks: [], title: '' };
+
+/** Loads a report, or `null` when it no longer exists. */
 export async function loadReport(reportId: string): Promise<ReportRecord | null> {
 	const [row] = await db
-		.select({ content: reports.content, id: reports.id, title: reports.title, userId: reports.createdBy, workspaceId: reports.workspaceId })
+		.select({ currentVersionId: reports.currentVersionId, id: reports.id, title: reports.title, userId: reports.createdBy, workspaceId: reports.workspaceId })
 		.from(reports)
 		.where(eq(reports.id, reportId))
 		.limit(1);
-	if (!row) return null;
-	const content = reportContentSchema.safeParse(row.content);
-	return { ...row, content: content.success ? content.data : null };
+	return row ?? null;
 }
 
 export async function setReportStatus(reportId: string, status: ReportStatus): Promise<void> {
 	await db.update(reports).set({ status }).where(eq(reports.id, reportId));
 }
 
-/** Saves the generated content and moves the report to `rendering`. */
-export async function saveReportContent(reportId: string, content: ReportContent): Promise<void> {
-	await db.update(reports).set({ content, status: 'rendering' }).where(eq(reports.id, reportId));
-}
-
-/** Saves the PDF's S3 key and marks the report `ready`. */
-export async function saveReportFile(reportId: string, storageKey: string): Promise<void> {
-	await db.update(reports).set({ status: 'ready', storageKey }).where(eq(reports.id, reportId));
+/**
+ * Saves generated content as version 1 (`ai_generate`), makes it the current
+ * version and marks the report `ready`, in one transaction. A retry that finds
+ * version 1 already stored reuses it.
+ *
+ * @returns The id of version 1.
+ */
+export async function saveFirstVersion(report: ReportRecord, content: ReportDocument): Promise<string> {
+	return await db.transaction(async tx => {
+		const [inserted] = await tx
+			.insert(reportVersions)
+			.values({ content, createdBy: report.userId, operations: diffReports(EMPTY_REPORT, content), origin: 'ai_generate', reportId: report.id, version: 1 })
+			.onConflictDoNothing({ target: [reportVersions.reportId, reportVersions.version] })
+			.returning({ id: reportVersions.id });
+		const versionId =
+			inserted?.id ??
+			(
+				await tx
+					.select({ id: reportVersions.id })
+					.from(reportVersions)
+					.where(and(eq(reportVersions.reportId, report.id), eq(reportVersions.version, 1)))
+					.limit(1)
+			)[0]?.id;
+		if (!versionId) throw new Error(`Version 1 of report ${report.id} could not be stored.`);
+		await tx.update(reports).set({ currentVersionId: versionId, status: 'ready' }).where(eq(reports.id, report.id));
+		return versionId;
+	});
 }
