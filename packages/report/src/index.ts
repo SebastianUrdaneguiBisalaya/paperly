@@ -24,6 +24,7 @@
  */
 
 export { ReportError, type ReportErrorCode, type ReportErrorOptions, type ReportFailure, type ReportResult, type ReportSuccess } from './errors';
+export { type ConversationMessage, conversationDigest, MAX_CONVERSATION_CHARS, MAX_DIGEST_MESSAGE_CHARS, mergeSources } from './generation/conversation';
 export { type GeneratedReport, type GenerateReportInput, generateReport, MAX_REPORT_SOURCES, type ReportSource, toBlocks } from './generation/generate-report';
 export { chartPdf, REPORT_PDF_BLOCKS, REPORT_PDF_INLINES, tablePdf } from './rendering/blocks-pdf';
 export { REPORT_CONTENT_TYPE, renderReportPdf } from './rendering/render-pdf';
