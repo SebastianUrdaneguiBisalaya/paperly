@@ -3,7 +3,7 @@ import { route } from '@paperly/api/server';
 import { requireWorkspaceAccess } from '@paperly/auth';
 import { getPendingRevision, reportParamsSchema } from '@paperly/reports';
 
-/** The AI revision awaiting accept or reject on the current version, or `null`. */
+/** The AI revision on the current version being written or awaiting accept or reject, or `null`. */
 export const GET = route({
 	handler: async ({ params, session }) => {
 		const access = await requireWorkspaceAccess(session.user.id, params.workspaceId, 'reports:read');
