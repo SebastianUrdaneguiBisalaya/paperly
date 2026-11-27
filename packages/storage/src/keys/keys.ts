@@ -8,6 +8,7 @@
  * private/workspaces/{workspaceId}/documents/{documentId}/tmp/pages/{page}.png
  * private/workspaces/{workspaceId}/documents/{documentId}/tmp/assets/{assetId}.png
  * private/workspaces/{workspaceId}/reports/{reportId}/versions/{versionId}.pdf
+ * public/users/{userId}/avatar/{uuid}.{ext}
  * ```
  *
  * {@link workspacePrefix} and {@link documentPrefix} cover everything a
@@ -32,6 +33,7 @@ const assetSchema = documentSchema.extend({ assetId: idSegmentSchema });
 const reportVersionSchema = z.object({ reportId: idSegmentSchema, versionId: idSegmentSchema, workspaceId: idSegmentSchema });
 const reportSchema = z.object({ reportId: idSegmentSchema, workspaceId: idSegmentSchema });
 const workspaceSchema = z.object({ workspaceId: idSegmentSchema });
+const userSchema = z.object({ userId: idSegmentSchema });
 
 /** Identifies a document inside a workspace. */
 export type DocumentKeyInput = z.input<typeof documentSchema>;
@@ -46,6 +48,8 @@ export type ReportVersionKeyInput = z.input<typeof reportVersionSchema>;
 export type ReportKeyInput = z.input<typeof reportSchema>;
 /** Identifies a workspace. */
 export type WorkspaceKeyInput = z.input<typeof workspaceSchema>;
+/** Identifies a user. */
+export type UserKeyInput = z.input<typeof userSchema>;
 
 /** The folder of every object of a workspace, ending with `/`: `private/workspaces/{workspaceId}/`. */
 export function workspacePrefix(input: WorkspaceKeyInput): StorageResult<string> {
@@ -95,6 +99,20 @@ export function reportPrefix(input: ReportKeyInput): StorageResult<string> {
 /** The exported PDF of a report version: `private/workspaces/{workspaceId}/reports/{reportId}/versions/{versionId}.pdf`. */
 export function reportVersionKey(input: ReportVersionKeyInput): StorageResult<string> {
 	return build(reportVersionSchema, input, ({ reportId, versionId, workspaceId }) => `${workspaceRoot(workspaceId)}/reports/${reportId}/versions/${versionId}.pdf`);
+}
+
+/**
+ * The `prefix` of a browser upload of a user's avatar, relative to the
+ * visibility root (`Storage.createUpload` adds `public/` and a generated file
+ * name): `users/{userId}/avatar`. The resulting key is inside {@link avatarPrefix}.
+ */
+export function avatarUploadPrefix(input: UserKeyInput): StorageResult<string> {
+	return build(userSchema, input, ({ userId }) => `users/${userId}/avatar`);
+}
+
+/** Every avatar of a user, ending with `/`: `public/users/{userId}/avatar/`, e.g. to check a key or delete the previous avatars. */
+export function avatarPrefix(input: UserKeyInput): StorageResult<string> {
+	return build(userSchema, input, ({ userId }) => `public/users/${userId}/avatar/`);
 }
 
 function workspaceRoot(workspaceId: string): string {

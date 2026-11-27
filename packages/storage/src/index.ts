@@ -30,6 +30,8 @@
 export { StorageError, type StorageErrorCode, type StorageErrorOptions } from './errors';
 export {
 	type AssetKeyInput,
+	avatarPrefix,
+	avatarUploadPrefix,
 	type DocumentKeyInput,
 	documentPrefix,
 	documentSourceKey,
@@ -42,6 +44,7 @@ export {
 	type ReportVersionKeyInput,
 	reportPrefix,
 	reportVersionKey,
+	type UserKeyInput,
 	type WorkspaceKeyInput,
 	workspacePrefix,
 } from './keys';

@@ -148,6 +148,8 @@ export interface StoredObject {
 	readonly lastModified: Date | null;
 	/** User-defined metadata. */
 	readonly metadata: Readonly<Record<string, string>>;
+	/** The permanent public URL for `public` objects; `null` for private ones. */
+	readonly publicUrl: string | null;
 	/** Size in bytes. */
 	readonly size: number;
 	/** Derived from the key's root. */
