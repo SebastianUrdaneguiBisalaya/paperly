@@ -9,15 +9,15 @@ interface SettingsNavProps {
 	readonly section: SettingsSection;
 }
 
-/** The settings sections; the open one is highlighted. */
+/** The settings sections as vertical tabs (a row on small screens); the open one is highlighted. */
 export function SettingsNav({ onSelect, section }: SettingsNavProps) {
 	const { t } = useTranslation();
 	return (
-		<nav aria-label={t('app.settings.nav.label')} className='flex gap-1 overflow-x-auto border-b pb-2'>
+		<nav aria-label={t('app.settings.nav.label')} className='flex gap-1 overflow-x-auto sm:flex-col sm:overflow-visible'>
 			{SETTINGS_SECTIONS.map(item => {
 				const active = item === section;
 				return (
-					<Button aria-current={active ? 'page' : undefined} key={item} onClick={() => onSelect(item)} size='sm' variant={active ? 'secondary' : 'ghost'}>
+					<Button aria-current={active ? 'page' : undefined} className='justify-start' key={item} onClick={() => onSelect(item)} size='sm' variant={active ? 'secondary' : 'ghost'}>
 						{t(`app.settings.nav.${item}`)}
 					</Button>
 				);

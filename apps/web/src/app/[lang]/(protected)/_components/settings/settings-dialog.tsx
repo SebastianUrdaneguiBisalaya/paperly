@@ -1,13 +1,14 @@
 'use client';
 
 import { useTranslation } from '@paperly/i18n/react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@paperly/ui/components/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@paperly/ui/components/dialog';
 import { useState } from 'react';
 import { type SettingsSection, useSettingsParam } from '../../_lib/use-settings-param';
 import { AccountSettings } from './account-settings';
 import { BillingSettings } from './billing-settings';
 import { PreferencesSettings } from './preferences-settings';
 import { SettingsNav } from './settings-nav';
+import { ShortcutsSettings } from './shortcuts-settings';
 import { WorkspacesSettings } from './workspaces-settings';
 
 /**
@@ -24,12 +25,14 @@ export function SettingsDialog() {
 
 	return (
 		<Dialog onOpenChange={open => (open ? null : void setSection(null))} open={section !== null}>
-			<DialogContent className='flex h-[min(85dvh,52rem)] flex-col gap-6 sm:max-w-4xl'>
-				<DialogHeader>
-					<DialogTitle className='font-semibold text-2xl tracking-tight'>{t('app.settings.title')}</DialogTitle>
-				</DialogHeader>
-				<SettingsNav onSelect={next => void setSection(next)} section={shown} />
-				<div className='-mx-6 min-h-0 flex-1 overflow-y-auto px-6'>
+			{/* Two columns: the sections as vertical tabs, sized to them, and the open section with the rest of the width. */}
+			<DialogContent className='flex h-[min(85dvh,52rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl sm:flex-row'>
+				<aside className='flex shrink-0 flex-col gap-4 border-b p-4 sm:border-e sm:border-b-0'>
+					<DialogTitle className='px-2.5 font-semibold text-xl tracking-tight'>{t('app.settings.title')}</DialogTitle>
+					<SettingsNav onSelect={next => void setSection(next)} section={shown} />
+				</aside>
+				{/* The padding keeps the rings of the first and last cards inside the scroll area, and the cards below the close button. */}
+				<div className='min-h-0 min-w-0 flex-1 overflow-y-auto p-6 sm:pt-14'>
 					<SettingsSectionContent section={shown} />
 				</div>
 			</DialogContent>
@@ -47,5 +50,7 @@ function SettingsSectionContent({ section }: { readonly section: SettingsSection
 			return <BillingSettings />;
 		case 'workspaces':
 			return <WorkspacesSettings />;
+		case 'shortcuts':
+			return <ShortcutsSettings />;
 	}
 }
