@@ -1,3 +1,5 @@
+'use client';
+
 /**
  * Follows a report's run in realtime and writes its outcome into the cache.
  *

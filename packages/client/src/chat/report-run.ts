@@ -1,3 +1,5 @@
+'use client';
+
 /**
  * Follows the run of a report the agent started, while its token is known
  * (only during the answer's stream; stored actions have no token).

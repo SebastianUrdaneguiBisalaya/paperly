@@ -1,3 +1,5 @@
+'use client';
+
 /**
  * The live chat of a conversation: `useChat` over `POST .../messages`
  * (streamed), merged with the stored history so both show as one list.

@@ -1,3 +1,5 @@
+'use client';
+
 /**
  * The data side of the report editor: committing its changes as versions, in
  * order and on top of the last saved one, and its AI adapter, which asks
