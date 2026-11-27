@@ -21,6 +21,7 @@
     "@paperly/documents": "workspace:*",
     "@paperly/i18n": "workspace:*",
     "@paperly/profiles": "workspace:*",
+    "@paperly/report-blocks": "workspace:*",
     "@paperly/reports": "workspace:*",
     "@paperly/ui": "workspace:*",
     "@paperly/workspaces": "workspace:*",

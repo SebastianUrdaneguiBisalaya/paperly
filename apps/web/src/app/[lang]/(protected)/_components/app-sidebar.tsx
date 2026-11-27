@@ -1,10 +1,10 @@
-import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarRail } from '@paperly/ui/components/sidebar';
+import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarRail } from '@paperly/ui/components/sidebar';
 import { Skeleton } from '@paperly/ui/components/skeleton';
 import { Suspense } from 'react';
-import { getT } from '@/lib/i18n';
 import { SidebarAccount } from './sidebar-account';
 import { SidebarChats } from './sidebar-chats';
 import { SidebarDocuments } from './sidebar-documents';
+import { SidebarReports } from './sidebar-reports';
 import { SidebarWorkspaces } from './sidebar-workspaces';
 
 /**
@@ -12,8 +12,7 @@ import { SidebarWorkspaces } from './sidebar-workspaces';
  * chats and reports groups in the content (each filled by its feature), and
  * the credits and the user menu in the footer. Collapses to icons (⌘B).
  */
-export async function AppSidebar() {
-	const t = await getT();
+export function AppSidebar() {
 	return (
 		<Sidebar collapsible='icon'>
 			<SidebarHeader>
@@ -22,14 +21,12 @@ export async function AppSidebar() {
 				</Suspense>
 			</SidebarHeader>
 			<SidebarContent>
-				{/* Both read the URL (workspace, open document, chat), so they render inside Suspense. */}
+				{/* They read the URL (workspace, open document, chat, report), so they render inside Suspense. */}
 				<Suspense>
 					<SidebarDocuments />
 					<SidebarChats />
+					<SidebarReports />
 				</Suspense>
-				<SidebarGroup>
-					<SidebarGroupLabel>{t('app.sidebar.reports')}</SidebarGroupLabel>
-				</SidebarGroup>
 			</SidebarContent>
 			<SidebarFooter>
 				{/* The account reads the session, so it streams in. */}

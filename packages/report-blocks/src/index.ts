@@ -24,6 +24,6 @@ export { type CitationProps, citationInline, citationPropsSchema } from './block
 export { MAX_TABLE_COLUMNS, MAX_TABLE_ROWS, type TableProps, tableBlock, tableMarkdown, tablePropsSchema } from './blocks/table';
 export { pickReportBlocks, reportMarkdown, reportOutline } from './context/context';
 export { applyReportOperations, diffReports, type ReportDocument, validateReport } from './document/document';
-export { MAX_OPERATIONS, operationSchema, operationsSchema } from './document/operations-schema';
+export { MAX_OPERATIONS, operationSchema, operationsSchema, reportDocumentSchema } from './document/operations-schema';
 export { ReportBlocksError, type ReportBlocksErrorCode, type ReportBlocksErrorOptions, type ReportBlocksFailure, type ReportBlocksResult, type ReportBlocksSuccess } from './errors';
 export { REPORT_BLOCKS, REPORT_INLINES, reportRegistry } from './registry/registry';
