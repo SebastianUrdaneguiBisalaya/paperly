@@ -38,7 +38,8 @@ export function CountrySelect({ id, onValueChange, value }: CountrySelectProps) 
 					</InputGroupAddon>
 				) : null}
 			</ComboboxInput>
-			<ComboboxContent>
+			{/* The popup is portaled outside the onboarding's dark container, so it opts into the dark theme itself. */}
+			<ComboboxContent className='dark'>
 				<ComboboxEmpty>{t('onboarding.questions.country.empty')}</ComboboxEmpty>
 				<ComboboxList>
 					{(country: Country) => (

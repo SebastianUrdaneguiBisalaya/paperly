@@ -13,11 +13,11 @@ export async function generateMetadata(): Promise<Metadata> {
 	return { title: t('onboarding.metaTitle') };
 }
 
-/** First-time questions, asked once after the account is created. */
+/** First-time questions, asked once after the account is created. Always dark, like the auth pages, whatever the visitor's theme. */
 export default async function OnboardingPage() {
 	const t = await getT();
 	return (
-		<main className='flex min-h-dvh items-center justify-center px-6 py-12'>
+		<main className='dark flex min-h-dvh items-center justify-center bg-background px-6 py-12 text-foreground [color-scheme:dark]'>
 			<div className='flex w-full max-w-lg flex-col gap-8'>
 				<div className='mb-4 flex items-center gap-2'>
 					<Image alt='' className='invert' height={32} priority src='/paperly-logo.png' width={32} />
