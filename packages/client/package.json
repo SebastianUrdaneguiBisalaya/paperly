@@ -18,6 +18,7 @@
     "@paperly/api": "workspace:*",
     "@paperly/report-blocks": "workspace:*",
     "@tanstack/react-query": "catalog:",
+    "@trigger.dev/core": "catalog:",
     "@trigger.dev/react-hooks": "catalog:",
     "@upflowi/core": "catalog:",
     "@upflowi/transport-xhr": "catalog:",

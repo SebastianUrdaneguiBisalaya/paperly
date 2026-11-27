@@ -93,6 +93,7 @@ export {
 } from './documents/uploads';
 export { toViewportRect, type ViewportRect } from './documents/viewport-rect';
 export { getQueryClient, makeQueryClient } from './query-client/query-client';
+export { type RevisionAdapterOptions, revisionAdapter, type SaveStatus, useVersionCommits, type VersionCommits } from './reports/editor';
 export {
 	type NewReport,
 	type PendingRevision,
@@ -103,6 +104,7 @@ export {
 	type ReportVersion,
 	refetchReport,
 	reportKeys,
+	reportPath,
 	reportQuery,
 	reportSchema,
 	reportStatusSchema,
@@ -114,10 +116,13 @@ export {
 	useExportReportPdf,
 	useRejectRevision,
 	useRenameReport,
+	type VersionSummary,
 	versionQuery,
 	versionSchema,
+	versionSummarySchema,
 } from './reports/reports';
 export { type RevisionDiff, type RevisionDiffRow, revisionDiff } from './reports/revision-diff';
 export { type FollowedRun, followReportRun } from './reports/run-store';
 export { useReportRunProgress } from './reports/runs';
+export { type Commit, commitVersion, useRestoreVersion, versionsQuery } from './reports/versions';
 export { canCreateWorkspace, useCreateWorkspace, type WorkspaceSummary, workspaceKeys, workspaceSchema, workspacesQuery } from './workspaces/workspaces';
