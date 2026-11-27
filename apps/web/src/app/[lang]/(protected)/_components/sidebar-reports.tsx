@@ -38,12 +38,12 @@ import { Spinner } from '@paperly/ui/components/spinner';
 import { toast } from '@paperly/ui/components/toast';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { FileTextIcon, MoreHorizontalIcon, PencilIcon, PlusIcon, TrashIcon } from 'lucide-react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { useLoadMore } from '../_lib/use-load-more';
-import { useReportParam } from '../_lib/use-report-param';
+import { useOpenReport } from '../_lib/use-open-report';
 
 /** Matches `MAX_REPORT_TITLE_LENGTH` of `@paperly/reports`, which is not client-safe. */
 const TITLE_MAX = 300;
@@ -57,33 +57,18 @@ export function SidebarReports() {
 	const params = useParams();
 	const workspaceId = typeof params.workspaceId === 'string' ? params.workspaceId : null;
 	if (!workspaceId) return null;
-	return (
-		<WorkspaceReports
-			conversationId={typeof params.conversationId === 'string' ? params.conversationId : null}
-			editingId={typeof params.reportId === 'string' ? params.reportId : null}
-			workspaceId={workspaceId}
-		/>
-	);
+	return <WorkspaceReports conversationId={typeof params.conversationId === 'string' ? params.conversationId : null} workspaceId={workspaceId} />;
 }
 
 interface WorkspaceReportsProps {
 	/** The open conversation, which a new report can be written from. */
 	readonly conversationId: string | null;
-	/** The report open in the editor page, if any. */
-	readonly editingId: string | null;
 	readonly workspaceId: string;
 }
 
-function WorkspaceReports({ conversationId, editingId, workspaceId }: WorkspaceReportsProps) {
+function WorkspaceReports({ conversationId, workspaceId }: WorkspaceReportsProps) {
 	const { t } = useTranslation();
-	const router = useRouter();
-	const [panelId, setPanelId] = useReportParam();
-	const activeId = editingId ?? panelId;
-	// In the editor page a report opens in the editor; elsewhere, in the report panel.
-	const setActiveId = (id: string | null) => {
-		if (editingId === null) return void setPanelId(id);
-		router.push(id ? `/w/${workspaceId}/reports/${id}` : `/w/${workspaceId}`);
-	};
+	const { activeId, open: setActiveId } = useOpenReport(workspaceId);
 	const reports = useInfiniteQuery(reportsQuery(workspaceId));
 	const loadMoreRef = useLoadMore(() => void reports.fetchNextPage(), reports.hasNextPage && !reports.isFetchingNextPage);
 	const [creating, setCreating] = useState(false);
@@ -169,7 +154,7 @@ function titleSchema(t: Translator, prefix: 'newDialog.topic' | 'renameDialog.na
 		.max(TITLE_MAX, { error: t(`app.reports.${prefix}TooLong`, { count: TITLE_MAX }) });
 }
 
-interface NewReportDialogProps {
+export interface NewReportDialogProps {
 	readonly conversationId: string | null;
 	readonly onCreated: (reportId: string) => void;
 	readonly onOpenChange: (open: boolean) => void;
@@ -178,7 +163,7 @@ interface NewReportDialogProps {
 }
 
 /** Creates a report about a title, optionally from the open conversation, and opens it in the panel. */
-function NewReportDialog({ conversationId, onCreated, onOpenChange, open, workspaceId }: NewReportDialogProps) {
+export function NewReportDialog({ conversationId, onCreated, onOpenChange, open, workspaceId }: NewReportDialogProps) {
 	const { t } = useTranslation();
 	const create = useCreateReport(workspaceId);
 	const {
