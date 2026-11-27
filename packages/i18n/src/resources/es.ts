@@ -229,11 +229,6 @@ export const es: Translation = {
 			empty: {
 				description: 'Las respuestas citan los pasajes de tus documentos de los que salen.',
 				title: 'Pregúntale a tus documentos',
-				suggestions: {
-					compare: '¿En qué no coinciden mis documentos?',
-					report: 'Escribe un reporte con los hallazgos clave',
-					summary: 'Resume los puntos principales de mis documentos',
-				},
 			},
 			errors: {
 				generic: 'No pudimos responder. Inténtalo de nuevo.',

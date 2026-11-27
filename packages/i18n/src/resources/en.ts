@@ -228,11 +228,6 @@ export const en = {
 			empty: {
 				description: 'Answers cite the passages of your documents they come from.',
 				title: 'Ask your documents',
-				suggestions: {
-					compare: 'What do my documents disagree on?',
-					report: 'Write a report with the key findings',
-					summary: 'Summarize the main points of my documents',
-				},
 			},
 			errors: {
 				generic: 'We couldn’t answer. Try again.',

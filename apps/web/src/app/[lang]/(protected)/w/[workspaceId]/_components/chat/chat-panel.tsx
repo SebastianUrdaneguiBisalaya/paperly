@@ -3,8 +3,7 @@
 import { conversationQuery, historyEntries, mergeEntries, queueFirstMessage, useConversationChat, useCreateConversation } from '@paperly/client';
 import { useTranslation } from '@paperly/i18n/react';
 import { Alert, AlertDescription } from '@paperly/ui/components/alert';
-import { Button } from '@paperly/ui/components/button';
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@paperly/ui/components/empty';
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@paperly/ui/components/empty';
 import { MessageGroup } from '@paperly/ui/components/message';
 import { Spinner } from '@paperly/ui/components/spinner';
 import { useInfiniteQuery } from '@tanstack/react-query';
@@ -21,8 +20,6 @@ const TITLE_LENGTH = 80;
 
 /** How close to the bottom (px) still counts as following the answer. */
 const FOLLOW_THRESHOLD = 120;
-
-const SUGGESTIONS = ['summary', 'compare', 'report'] as const;
 
 /** The chat of the workspace view: the open conversation (`/c/[conversationId]`), or a new chat. */
 export function ChatPanel({ workspaceId }: { readonly workspaceId: string }) {
@@ -65,13 +62,6 @@ function NewChat({ model, onModelChange, workspaceId }: ModelProps) {
 					<EmptyTitle>{t('app.chat.empty.title')}</EmptyTitle>
 					<EmptyDescription>{t('app.chat.empty.description')}</EmptyDescription>
 				</EmptyHeader>
-				<EmptyContent>
-					{SUGGESTIONS.map(suggestion => (
-						<Button disabled={create.isPending} key={suggestion} onClick={() => start(t(`app.chat.empty.suggestions.${suggestion}`))} size='sm' variant='outline'>
-							{t(`app.chat.empty.suggestions.${suggestion}`)}
-						</Button>
-					))}
-				</EmptyContent>
 			</Empty>
 			{create.isError ? <SendError code={create.error.code} /> : null}
 			<ChatComposer busy={create.isPending} model={model} onModelChange={onModelChange} onSend={start} onStop={() => undefined} />
