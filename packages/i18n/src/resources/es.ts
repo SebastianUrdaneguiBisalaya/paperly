@@ -144,8 +144,6 @@ export const es: Translation = {
 		},
 		documents: {
 			add: 'Agregar documentos',
-			count: '{{count}}/{{max}}',
-			countLabel: '{{count}} de {{max}} documentos de tu plan',
 			delete: 'Eliminar',
 			deleteFailed: 'No pudimos eliminar el documento. Inténtalo de nuevo.',
 			dropHere: 'Suelta tus PDF para subirlos',
@@ -399,7 +397,11 @@ export const es: Translation = {
 		},
 		credits: {
 			label: 'Créditos',
-			value: '{{used}} / {{granted}}',
+		},
+		usage: {
+			documents: 'Documentos en este workspace',
+			value: '{{used}} / {{max}}',
+			workspaces: 'Workspaces',
 		},
 		settings: {
 			title: 'Configuración',

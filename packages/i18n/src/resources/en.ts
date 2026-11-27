@@ -143,8 +143,6 @@ export const en = {
 		},
 		documents: {
 			add: 'Add documents',
-			count: '{{count}}/{{max}}',
-			countLabel: '{{count}} of {{max}} documents of your plan',
 			delete: 'Delete',
 			deleteFailed: 'We couldn’t delete the document. Try again.',
 			dropHere: 'Drop your PDFs to upload them',
@@ -398,7 +396,11 @@ export const en = {
 		},
 		credits: {
 			label: 'Credits',
-			value: '{{used}} / {{granted}}',
+		},
+		usage: {
+			documents: 'Documents in this workspace',
+			value: '{{used}} / {{max}}',
+			workspaces: 'Workspaces',
 		},
 		settings: {
 			title: 'Settings',
