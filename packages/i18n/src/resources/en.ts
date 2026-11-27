@@ -149,6 +149,9 @@ export const en = {
 			dropHere: 'Drop your PDFs to upload them',
 			limits: 'PDF up to {{size}} and {{pages}} pages. Your plan allows {{max}} documents per workspace.',
 			loadFailed: 'We couldn’t load the documents.',
+			retry: 'Retry',
+			retryFailed: 'We couldn’t retry the document. Try again.',
+			retryQuotaExceeded: 'Your plan doesn’t allow processing this document again (credits or pages).',
 			menu: 'Document actions',
 			open: 'Open',
 			deleteDialog: {

@@ -150,6 +150,9 @@ export const es: Translation = {
 			dropHere: 'Suelta tus PDF para subirlos',
 			limits: 'PDF de hasta {{size}} y {{pages}} páginas. Tu plan permite {{max}} documentos por workspace.',
 			loadFailed: 'No pudimos cargar los documentos.',
+			retry: 'Reintentar',
+			retryFailed: 'No pudimos reintentar el documento. Inténtalo de nuevo.',
+			retryQuotaExceeded: 'Tu plan no permite procesar este documento de nuevo (créditos o páginas).',
 			menu: 'Acciones del documento',
 			open: 'Abrir',
 			deleteDialog: {
