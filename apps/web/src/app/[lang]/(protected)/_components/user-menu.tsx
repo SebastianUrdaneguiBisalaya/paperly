@@ -23,6 +23,7 @@ import { ChevronsUpDownIcon, CreditCardIcon, LanguagesIcon, LogOutIcon, PaletteI
 import { useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { authClient } from '@/lib/auth-client';
+import { useSettingsParam } from '../_lib/use-settings-param';
 
 const THEMES = ['light', 'dark', 'system'] as const;
 type Theme = (typeof THEMES)[number];
@@ -40,6 +41,7 @@ export function UserMenu({ user }: UserMenuProps) {
 	const { t } = useTranslation();
 	const locale = useLocale();
 	const router = useRouter();
+	const [, openSettings] = useSettingsParam();
 	const { isMobile } = useSidebar();
 	const { setTheme, theme = 'system' } = useTheme();
 
@@ -80,15 +82,15 @@ export function UserMenu({ user }: UserMenuProps) {
 						</DropdownMenuGroup>
 						<DropdownMenuSeparator />
 						<DropdownMenuGroup>
-							<DropdownMenuItem onClick={() => router.push('/settings/account')}>
+							<DropdownMenuItem onClick={() => void openSettings('account')}>
 								<UserIcon />
 								{t('app.settings.nav.account')}
 							</DropdownMenuItem>
-							<DropdownMenuItem onClick={() => router.push('/settings/preferences')}>
+							<DropdownMenuItem onClick={() => void openSettings('preferences')}>
 								<SlidersHorizontalIcon />
 								{t('app.settings.nav.preferences')}
 							</DropdownMenuItem>
-							<DropdownMenuItem onClick={() => router.push('/settings/billing')}>
+							<DropdownMenuItem onClick={() => void openSettings('billing')}>
 								<CreditCardIcon />
 								{t('app.settings.nav.billing')}
 							</DropdownMenuItem>
