@@ -148,7 +148,6 @@ export const en = {
 			delete: 'Delete',
 			deleteFailed: 'We couldn’t delete the document. Try again.',
 			dropHere: 'Drop your PDFs to upload them',
-			limits: 'PDF up to {{size}} and {{pages}} pages. Your plan allows {{max}} documents per workspace.',
 			loadFailed: 'We couldn’t load the documents.',
 			retry: 'Retry',
 			retryFailed: 'We couldn’t retry the document. Try again.',
