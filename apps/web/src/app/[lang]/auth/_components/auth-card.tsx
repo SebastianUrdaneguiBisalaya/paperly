@@ -16,7 +16,7 @@ export function AuthCard({ children, description, footer, title }: AuthCardProps
 				{description ? <p className='text-balance text-muted-foreground text-sm'>{description}</p> : null}
 			</div>
 			{children}
-			{footer ? <div className='text-muted-foreground text-sm [&_a]:font-medium [&_a]:text-foreground [&_a]:underline-offset-4 [&_a:hover]:underline'>{footer}</div> : null}
+			{footer ? <div className='text-center text-muted-foreground text-sm [&_a]:font-medium [&_a]:text-foreground [&_a]:underline-offset-4 [&_a:hover]:underline'>{footer}</div> : null}
 		</div>
 	);
 }
