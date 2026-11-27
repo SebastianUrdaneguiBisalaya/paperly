@@ -11,12 +11,12 @@ interface AuthCardProps {
 export function AuthCard({ children, description, footer, title }: AuthCardProps) {
 	return (
 		<div className='flex flex-col gap-8'>
-			<div className='flex flex-col gap-2 text-center'>
+			<div className='flex flex-col gap-2'>
 				<h1 className='font-heading font-semibold text-3xl tracking-tight'>{title}</h1>
 				{description ? <p className='text-balance text-muted-foreground text-sm'>{description}</p> : null}
 			</div>
 			{children}
-			{footer ? <div className='text-center text-muted-foreground text-sm [&_a]:font-medium [&_a]:text-foreground [&_a]:underline-offset-4 [&_a:hover]:underline'>{footer}</div> : null}
+			{footer ? <div className='text-muted-foreground text-sm [&_a]:font-medium [&_a]:text-foreground [&_a]:underline-offset-4 [&_a:hover]:underline'>{footer}</div> : null}
 		</div>
 	);
 }
