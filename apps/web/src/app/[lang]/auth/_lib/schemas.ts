@@ -69,3 +69,26 @@ export function resetPasswordSchema(t: Translator) {
 		})
 		.refine(values => values.password === values.confirmPassword, passwordsMatch);
 }
+
+/** The name of the account settings, with the same rules as the sign-up. */
+export function accountNameSchema(t: Translator) {
+	return z.object({
+		name: z
+			.string()
+			.trim()
+			.min(1, { error: t('auth.validation.name') })
+			.max(NAME_MAX, { error: t('auth.validation.maxLength', { count: NAME_MAX }) }),
+	});
+}
+
+/** Changing the password from the account settings. */
+export function changePasswordSchema(t: Translator) {
+	const { newPassword, passwordsMatch } = fields(t);
+	return z
+		.object({
+			confirmPassword: z.string(),
+			currentPassword: z.string().min(1, { error: t('auth.validation.password') }),
+			password: newPassword,
+		})
+		.refine(values => values.password === values.confirmPassword, passwordsMatch);
+}
