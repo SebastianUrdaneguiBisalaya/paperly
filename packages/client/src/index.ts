@@ -70,13 +70,14 @@ export {
 	type ProgressToken,
 	progressTokenQuery,
 	progressTokenSchema,
+	retryDocument,
 	type SignedUpload,
 	signDocumentUpload,
 	signedUploadSchema,
 	useDeleteDocument,
 } from './documents/documents';
 export { checkFiles, DOCUMENT_CONTENT_TYPES, type FileCheck, type FileRejection, type PickedFile, type UploadLimits } from './documents/files';
-export { type DocumentProcessing, type ProcessingStage, processingStageSchema, useDocumentProcessing, useUploadProcessing } from './documents/processing';
+export { type DocumentProcessing, type ProcessingStage, pickIngestRun, processingStageSchema, type TaggedRun, useDocumentProcessing, useUploadProcessing } from './documents/processing';
 export {
 	type DocumentUploadItem,
 	dismissRejections,
@@ -88,6 +89,7 @@ export {
 	useDocumentUploads,
 	useFileRejections,
 	useRemoveUpload,
+	useRetryDocument,
 	useUploadDocuments,
 	withHeaders,
 } from './documents/uploads';

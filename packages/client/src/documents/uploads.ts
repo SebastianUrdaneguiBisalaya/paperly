@@ -8,14 +8,15 @@
  * @module
  */
 
-import { type QueryClient, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createUploader, type Upload, type Uploader, type UploadTransport } from '@upflowi/core';
 import { createXhrTransport } from '@upflowi/transport-xhr';
 import { useCallback } from 'react';
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { accountKeys, meQuery } from '../account/me';
-import { confirmDocumentUpload, deleteDocument, documentKeys, documentsQuery, signDocumentUpload } from './documents';
+import { unwrap } from '../api/request';
+import { confirmDocumentUpload, type DocumentSummary, deleteDocument, documentKeys, documentsQuery, retryDocument, signDocumentUpload } from './documents';
 import { checkFiles, type FileRejection, type UploadLimits } from './files';
 
 /** Where an upload is: sending the file, processing it, finished, or failed. */
@@ -35,6 +36,8 @@ export interface DocumentUploadItem {
 	readonly name: string;
 	/** Bytes sent, from 0 to 100. */
 	readonly percent: number;
+	/** The processing run to follow after a retry; `null` for the first one. */
+	readonly runId: string | null;
 	readonly size: number;
 	readonly state: UploadState;
 	readonly workspaceId: string;
@@ -105,7 +108,7 @@ async function discard(queryClient: QueryClient, workspaceId: string, documentId
 
 async function uploadOne(queryClient: QueryClient, workspaceId: string, file: File): Promise<void> {
 	const id = crypto.randomUUID();
-	const item: DocumentUploadItem = { documentId: null, failure: null, id, name: file.name, percent: 0, size: file.size, state: 'uploading', workspaceId };
+	const item: DocumentUploadItem = { documentId: null, failure: null, id, name: file.name, percent: 0, runId: null, size: file.size, state: 'uploading', workspaceId };
 	useUploadsStore.setState(state => ({ items: [...state.items, item] }));
 
 	const signed = await signDocumentUpload(workspaceId, { contentType: file.type, name: file.name, sizeBytes: file.size });
@@ -173,6 +176,33 @@ export function useRemoveUpload(): (id: string) => void {
 		},
 		[queryClient]
 	);
+}
+
+/**
+ * Retries a failed document. Its processing joins the queue like an upload
+ * that was just confirmed, so the documents panel follows the new run and the
+ * list refetches when it ends.
+ */
+export function useRetryDocument(workspaceId: string) {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: async (document: DocumentSummary) => ({ document, retried: unwrap(await retryDocument(workspaceId, document.id)) }),
+		onSuccess: async ({ document, retried }) => {
+			const item: DocumentUploadItem = {
+				documentId: document.id,
+				failure: null,
+				id: crypto.randomUUID(),
+				name: document.name,
+				percent: 100,
+				runId: retried.runId,
+				size: document.sizeBytes,
+				state: 'processing',
+				workspaceId,
+			};
+			useUploadsStore.setState(state => ({ items: [...state.items.filter(entry => entry.documentId !== document.id), item] }));
+			await refetchDocuments(queryClient, workspaceId);
+		},
+	});
 }
 
 /** Marks a processing upload as finished, from its processing run. */
