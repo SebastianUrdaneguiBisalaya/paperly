@@ -1,8 +1,16 @@
 import { apiSuccess, fromProfileError } from '@paperly/api';
 import { route } from '@paperly/api/server';
 import { LOCALE_COOKIE, LOCALE_COOKIE_OPTIONS } from '@paperly/i18n';
-import { preferencesSchema, updatePreferences } from '@paperly/profiles';
+import { getPreferences, preferencesSchema, updatePreferences } from '@paperly/profiles';
 import { cookies } from 'next/headers';
+
+/** The session user's answer language and interface locale; `404` if the onboarding is not completed. */
+export const GET = route({
+	handler: async ({ session }) => {
+		const result = await getPreferences(session.user.id);
+		return result.ok ? apiSuccess(result.data) : fromProfileError(result.error);
+	},
+});
 
 /**
  * Changes the session user's answer language and/or interface locale; `404`

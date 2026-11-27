@@ -173,8 +173,11 @@ export function fromReportsError(error: Pick<ReportsError, 'cause' | 'code' | 'i
 
 const PROFILE_CODES: Readonly<Record<ProfileErrorCode, ApiErrorCode>> = {
 	already_completed: 'conflict',
+	avatar_locked: 'forbidden',
 	database_error: 'internal_error',
 	not_found: 'not_found',
+	storage_error: 'internal_error',
+	upload_missing: 'validation_error',
 };
 
 /**
