@@ -1,6 +1,6 @@
 'use client';
 
-import { DOCUMENT_CONTENT_TYPES, type DocumentSummary, documentsQuery, meQuery, useAddDocuments, useDeleteDocument, useRetryDocument } from '@paperly/client';
+import { DOCUMENT_CONTENT_TYPES, type DocumentSummary, documentsQuery, useAddDocuments, useDeleteDocument, useRetryDocument } from '@paperly/client';
 import { useTranslation } from '@paperly/i18n/react';
 import {
 	AlertDialog,
@@ -29,8 +29,7 @@ import {
 } from '@paperly/ui/components/sidebar';
 import { Spinner } from '@paperly/ui/components/spinner';
 import { toast } from '@paperly/ui/components/toast';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@paperly/ui/components/tooltip';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { FileTextIcon, MoreHorizontalIcon, PlusIcon, RotateCcwIcon, TrashIcon } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
@@ -43,7 +42,7 @@ const ACCEPT = Object.fromEntries(DOCUMENT_CONTENT_TYPES.map(type => [type, ['.p
 
 /**
  * The documents group of the sidebar inside a workspace: each document with
- * its status, the count against the plan, a `+` to upload, and a menu to open
+ * its status, a `+` to upload, and a menu to open
  * or delete each one, or retry a failed one. Loads more documents as the list scrolls.
  */
 export function SidebarDocuments() {
@@ -56,7 +55,6 @@ export function SidebarDocuments() {
 function WorkspaceDocuments({ workspaceId }: { readonly workspaceId: string }) {
 	const { t } = useTranslation();
 	const documents = useInfiniteQuery(documentsQuery(workspaceId));
-	const { data: me } = useQuery(meQuery());
 	const { add } = useAddDocuments(workspaceId);
 	const { getInputProps, open } = useDropzone({ accept: ACCEPT, noDrag: true, onDrop: (accepted, rejected) => add([...accepted, ...rejected.map(rejection => rejection.file)]) });
 	const loadMoreRef = useLoadMore(() => void documents.fetchNextPage(), documents.hasNextPage && !documents.isFetchingNextPage);
@@ -67,21 +65,11 @@ function WorkspaceDocuments({ workspaceId }: { readonly workspaceId: string }) {
 			onError: error => toast.add({ title: t(error.code === 'quota_exceeded' ? 'app.documents.retryQuotaExceeded' : 'app.documents.retryFailed'), type: 'error' }),
 		});
 
-	const total = documents.data?.pages[0]?.total;
 	const items = documents.data?.pages.flatMap(page => page.items) ?? [];
-	const max = me?.plan.maxDocuments;
 
 	return (
-		<SidebarGroup>
-			<SidebarGroupLabel>
-				<span className='flex-1'>{t('app.sidebar.documents')}</span>
-				{total !== undefined && max !== undefined ? (
-					<Tooltip>
-						<TooltipTrigger render={<span className='me-6 tabular-nums' />}>{t('app.documents.count', { count: total, max })}</TooltipTrigger>
-						<TooltipContent>{t('app.documents.countLabel', { count: total, max })}</TooltipContent>
-					</Tooltip>
-				) : null}
-			</SidebarGroupLabel>
+		<SidebarGroup className='shrink-0'>
+			<SidebarGroupLabel>{t('app.sidebar.documents')}</SidebarGroupLabel>
 			<input {...getInputProps()} />
 			<SidebarGroupAction onClick={open} title={t('app.documents.add')}>
 				<PlusIcon />
