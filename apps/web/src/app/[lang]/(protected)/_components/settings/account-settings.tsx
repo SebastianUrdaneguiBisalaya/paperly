@@ -87,9 +87,9 @@ function AvatarField({ user }: ProfileCardProps) {
 
 	return (
 		<Field orientation='horizontal'>
-			<Avatar className='size-16 rounded-xl'>
+			<Avatar className='size-16'>
 				{user.image ? <AvatarImage alt={user.name} src={user.image} /> : null}
-				<AvatarFallback className='rounded-xl text-lg'>{initials(user.name)}</AvatarFallback>
+				<AvatarFallback className='text-lg'>{initials(user.name)}</AvatarFallback>
 			</Avatar>
 			<div className='flex flex-col gap-1'>
 				<FieldLabel>{t('app.settings.account.avatar')}</FieldLabel>

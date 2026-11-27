@@ -144,9 +144,9 @@ function saveLocale(locale: Locale) {
 
 function UserAvatar({ user }: UserMenuProps) {
 	return (
-		<Avatar className='size-8 rounded-lg'>
+		<Avatar className='size-8'>
 			{user.image ? <AvatarImage alt={user.name} src={user.image} /> : null}
-			<AvatarFallback className='rounded-lg'>{initials(user.name)}</AvatarFallback>
+			<AvatarFallback>{initials(user.name)}</AvatarFallback>
 		</Avatar>
 	);
 }
