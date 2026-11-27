@@ -1,5 +1,6 @@
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarRail } from '@paperly/ui/components/sidebar';
 import { Skeleton } from '@paperly/ui/components/skeleton';
+import Image from 'next/image';
 import { Suspense } from 'react';
 import { CommandSearch } from './command-search';
 import { SidebarAccount } from './sidebar-account';
@@ -9,7 +10,7 @@ import { SidebarReports } from './sidebar-reports';
 import { SidebarWorkspaces } from './sidebar-workspaces';
 
 /**
- * The app sidebar: the workspace switcher and the search (⌘K) go in the header, the documents,
+ * The app sidebar: the Paperly brand, the workspace switcher and the search (⌘K) go in the header, the documents,
  * chats and reports groups in the content (each filled by its feature), and
  * the credits and the user menu in the footer. Collapses to icons (⌘B).
  */
@@ -17,6 +18,7 @@ export function AppSidebar() {
 	return (
 		<Sidebar collapsible='icon'>
 			<SidebarHeader>
+				<Brand />
 				<Suspense fallback={<WorkspaceSkeleton />}>
 					<SidebarWorkspaces />
 				</Suspense>
@@ -41,6 +43,16 @@ export function AppSidebar() {
 			</SidebarFooter>
 			<SidebarRail />
 		</Sidebar>
+	);
+}
+
+/** The Paperly logo and name. The icon is black, so it is inverted in the dark theme; the name hides when the sidebar collapses. */
+function Brand() {
+	return (
+		<div className='flex h-10 items-center gap-2 px-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0'>
+			<Image alt='' className='shrink-0 dark:invert' height={24} priority src='/paperly-logo.png' width={24} />
+			<span className='font-heading font-semibold text-base tracking-tight group-data-[collapsible=icon]:hidden'>Paperly</span>
+		</div>
 	);
 }
 
