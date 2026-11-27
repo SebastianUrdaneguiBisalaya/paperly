@@ -59,27 +59,33 @@ export const versionSchema = z.object({ ...versionFields, content: reportDocumen
 export type ReportVersion = z.infer<typeof versionSchema>;
 
 /** An AI revision awaiting accept or reject, made on the current version. */
-export const pendingRevisionSchema = z
-	.object({
-		baseVersion: z.number(),
-		baseVersionId: z.string(),
-		createdAt: z.coerce.date(),
-		id: z.string(),
-		instruction: z.string(),
-		operations: z.array(operationSchema).readonly(),
-		source: z.enum(['editor', 'chat']),
-	})
-	.readonly();
+const revisionFields = {
+	baseVersion: z.number(),
+	baseVersionId: z.string(),
+	createdAt: z.coerce.date(),
+	id: z.string(),
+	instruction: z.string(),
+	source: z.enum(['editor', 'chat']),
+};
+
+/** The latest AI revision on the current version: being written or failed (no operations), or awaiting accept or reject. */
+export const pendingRevisionSchema = z.discriminatedUnion('status', [
+	z.object({ ...revisionFields, operations: z.null(), status: z.enum(['generating', 'failed']) }).readonly(),
+	z.object({ ...revisionFields, operations: z.array(operationSchema).readonly(), status: z.literal('ready') }).readonly(),
+]);
+
+/** The latest AI revision on the current version: being written, awaiting a decision, or failed. */
+export type PendingRevision = z.infer<typeof pendingRevisionSchema>;
 
 /** An AI revision awaiting accept or reject. */
-export type PendingRevision = z.infer<typeof pendingRevisionSchema>;
+export type ReadyRevision = Extract<PendingRevision, { readonly status: 'ready' }>;
 
 const reportsPageSchema = pageSchema(reportSchema);
 const deletedSchema = z.object({ id: z.string() }).readonly();
 const exportSchema = z.object({ status: z.enum(['ready', 'exporting']), versionId: z.string() }).readonly();
 const downloadSchema = z.object({ expiresAt: z.coerce.date(), url: z.string() }).readonly();
 
-/** How often a report being generated is refetched when its run is not followed in realtime. */
+/** How often a report or a revision being written is refetched when its run is not followed in realtime. */
 const GENERATING_POLL_MS = 5000;
 
 /** How often, and how many times, an exporting PDF is checked. */
@@ -155,11 +161,16 @@ export function versionQuery(workspaceId: string, reportId: string, versionId: s
 	});
 }
 
-/** The AI revision awaiting a decision on the current version, or `null` (`GET .../revisions/pending`). */
+/**
+ * The AI revision on the current version being written or awaiting a
+ * decision, or `null` (`GET .../revisions/pending`). Refetched while it is
+ * being written, so it is followed even without its run token (after a reload).
+ */
 export function pendingRevisionQuery(workspaceId: string, reportId: string) {
 	return queryOptions({
 		queryFn: async ({ signal }) => unwrap(await requestApi(`${reportPath(workspaceId, reportId)}/revisions/pending`, pendingRevisionSchema.nullable(), { signal })),
 		queryKey: reportKeys.pending(workspaceId, reportId),
+		refetchInterval: query => (query.state.data?.status === 'generating' ? GENERATING_POLL_MS : false),
 	});
 }
 

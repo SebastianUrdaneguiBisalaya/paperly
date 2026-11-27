@@ -1,6 +1,6 @@
 'use client';
 
-import { pendingRevisionQuery, type ReportSummary, reportQuery, useExportReportPdf, useReportRunProgress, versionQuery } from '@paperly/client';
+import { type PendingRevision, pendingRevisionQuery, type ReportSummary, reportQuery, useExportReportPdf, useReportRunProgress, versionQuery } from '@paperly/client';
 import { useTranslation } from '@paperly/i18n/react';
 import { reportMarkdown } from '@paperly/report-blocks';
 import { Alert, AlertDescription } from '@paperly/ui/components/alert';
@@ -11,6 +11,7 @@ import { Spinner } from '@paperly/ui/components/spinner';
 import { toast } from '@paperly/ui/components/toast';
 import { useQuery } from '@tanstack/react-query';
 import { AlertCircleIcon, DownloadIcon, XIcon } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { Streamdown } from 'streamdown';
 import { RevisionReview } from './revision-review';
 
@@ -84,32 +85,50 @@ interface CurrentVersionProps {
 	readonly workspaceId: string;
 }
 
-/** The current version, or the pending AI change on top of it. */
+/** The current version, or the pending AI change on top of it; a change being written is noticed even without its run token. */
 function CurrentVersion({ reportId, revising, versionId, workspaceId }: CurrentVersionProps) {
 	const { t } = useTranslation();
 	const version = useQuery(versionQuery(workspaceId, reportId, versionId));
 	const pending = useQuery(pendingRevisionQuery(workspaceId, reportId));
+	useRevisionFailureToast(pending.data);
 
 	if (version.isPending) return <PreviewSkeleton />;
 	if (version.isError) return <Message text={t('app.reports.panel.loadFailed')} />;
 	const revision = pending.data?.baseVersionId === versionId ? pending.data : null;
+	const writing = revising || revision?.status === 'generating';
 
 	return (
 		<div className='mx-auto flex w-full max-w-3xl flex-col gap-4 p-4'>
-			{revising ? (
+			{writing ? (
 				<Alert>
 					<Spinner />
 					<AlertDescription>{t('app.reports.panel.revising')}</AlertDescription>
 				</Alert>
 			) : null}
 			<p className='text-muted-foreground text-xs'>{t('app.reports.panel.version', { version: version.data.version })}</p>
-			{revision ? (
+			{revision?.status === 'ready' ? (
 				<RevisionReview base={version.data.content} reportId={reportId} revision={revision} workspaceId={workspaceId} />
 			) : (
 				<Streamdown>{reportMarkdown(version.data.content)}</Streamdown>
 			)}
 		</div>
 	);
+}
+
+/**
+ * Tells the user when a revision fails while the panel is open. A failure
+ * already there when the panel opens is old news and is not shown again.
+ */
+function useRevisionFailureToast(revision: PendingRevision | null | undefined) {
+	const { t } = useTranslation();
+	const seen = useRef<string | null | undefined>(undefined);
+
+	useEffect(() => {
+		if (revision === undefined) return;
+		const failedId = revision?.status === 'failed' ? revision.id : null;
+		if (seen.current !== undefined && failedId !== null && failedId !== seen.current) toast.add({ title: t('app.reports.revision.failed'), type: 'error' });
+		if (seen.current === undefined || failedId !== null) seen.current = failedId;
+	}, [revision, t]);
 }
 
 interface ExportPdfButtonProps {

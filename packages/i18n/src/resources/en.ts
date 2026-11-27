@@ -306,6 +306,7 @@ export const en = {
 				accept: 'Accept',
 				acceptFailed: 'We couldn’t apply the change. Try again.',
 				added: 'Added',
+				failed: 'We couldn’t write this change. Ask again.',
 				invalid: 'This change no longer applies to the report.',
 				newTitle: 'New title: {{title}}',
 				reject: 'Reject',
