@@ -1,6 +1,6 @@
 'use client';
 
-import { canCreateWorkspace, meQuery, workspacesQuery } from '@paperly/client';
+import { canCreateWorkspace, type Me, meQuery, type WorkspaceSummary, workspacesQuery } from '@paperly/client';
 import { useTranslation } from '@paperly/i18n/react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@paperly/ui/components/dropdown-menu';
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '@paperly/ui/components/sidebar';
@@ -9,21 +9,29 @@ import { useQuery } from '@tanstack/react-query';
 import { CheckIcon, ChevronsUpDownIcon, PlusIcon, SettingsIcon } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { useSettingsParam } from '../_lib/use-settings-param';
 import { CreateWorkspaceDialog } from './create-workspace-dialog';
+
+interface WorkspaceSwitcherProps {
+	readonly initialMe: Me | null;
+	readonly initialWorkspaces: readonly WorkspaceSummary[] | null;
+}
 
 /**
  * The current workspace in the sidebar header; its menu switches, creates and
  * opens the workspace settings. Reads the workspaces and the plan from the
  * query cache, so a created workspace shows up without reloading the route.
  */
-export function WorkspaceSwitcher() {
+export function WorkspaceSwitcher({ initialMe, initialWorkspaces }: WorkspaceSwitcherProps) {
 	const { t } = useTranslation();
-	const { data: workspaces } = useQuery(workspacesQuery());
-	const { data: me } = useQuery(meQuery());
+	// The data read on the server is shown until the queries have data, so the first render matches the server's.
+	const workspaces = useQuery(workspacesQuery()).data ?? initialWorkspaces;
+	const me = useQuery(meQuery()).data ?? initialMe;
 	const router = useRouter();
 	const params = useParams();
 	const { isMobile } = useSidebar();
 	const [creating, setCreating] = useState(false);
+	const [, openSettings] = useSettingsParam();
 
 	if (!workspaces) return null;
 
@@ -72,7 +80,7 @@ export function WorkspaceSwitcher() {
 										<TooltipContent side='right'>{t('app.workspaces.limitReached', { count: maxWorkspaces ?? 0 })}</TooltipContent>
 									</Tooltip>
 								)}
-								<DropdownMenuItem onClick={() => router.push('/settings/workspaces')}>
+								<DropdownMenuItem onClick={() => void openSettings('workspaces')}>
 									<SettingsIcon />
 									{t('app.workspaces.settings')}
 								</DropdownMenuItem>
@@ -89,5 +97,5 @@ export function WorkspaceSwitcher() {
 /** The workspace's initial in a rounded square. */
 function WorkspaceMark({ name, size = 'default' }: { readonly name: string; readonly size?: 'default' | 'sm' }) {
 	const box = size === 'sm' ? 'size-6 rounded-md text-xs' : 'size-8 rounded-lg text-sm';
-	return <span className={`flex shrink-0 items-center justify-center bg-sidebar-primary font-semibold text-sidebar-primary-foreground ${box}`}>{name.trim().charAt(0).toUpperCase()}</span>;
+	return <span className={`flex shrink-0 items-center justify-center bg-foreground font-semibold text-background ${box}`}>{name.trim().charAt(0).toUpperCase()}</span>;
 }

@@ -50,7 +50,7 @@ export function ReportEditor({ reportId, workspaceId }: ReportEditorProps) {
 	const version = useQuery({ ...versionQuery(workspaceId, reportId, loaded?.versionId ?? ''), enabled: loaded !== null });
 
 	return (
-		<div className='flex h-dvh flex-col'>
+		<div className='flex h-full flex-col'>
 			{report.isError || version.isError ? (
 				<Notice text={report.error?.code === 'not_found' ? t('app.reports.panel.notFound') : t('app.reports.editor.loadFailed')} workspaceId={workspaceId} />
 			) : report.data && !report.data.currentVersionId ? (

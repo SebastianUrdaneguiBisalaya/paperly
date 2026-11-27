@@ -1,14 +1,15 @@
 import { getOnboarding } from '@paperly/profiles';
-import { SidebarInset, SidebarProvider } from '@paperly/ui/components/sidebar';
+import { SidebarInset, SidebarProvider, SidebarTrigger } from '@paperly/ui/components/sidebar';
 import { redirect } from 'next/navigation';
 import { type ReactNode, Suspense } from 'react';
 import { getSession } from '@/lib/session';
 import { AppSidebar } from './_components/app-sidebar';
 import { QueryProvider } from './_components/query-provider';
+import { SettingsDialog } from './_components/settings/settings-dialog';
 
 /**
- * Every page of the app: the sidebar shell renders at once, and the page waits
- * for the gate. The gate reads the request, so with Cache Components it renders
+ * Every page of the app: the sidebar shell renders at once, with its trigger
+ * above the content and the settings dialog, and the page waits for the gate. The gate reads the request, so with Cache Components it renders
  * inside `<Suspense>`.
  */
 export default function ProtectedLayout({ children }: LayoutProps<'/[lang]'>) {
@@ -16,11 +17,20 @@ export default function ProtectedLayout({ children }: LayoutProps<'/[lang]'>) {
 		<QueryProvider>
 			<SidebarProvider>
 				<AppSidebar />
-				<SidebarInset>
-					<Suspense>
-						<ProtectedGate>{children}</ProtectedGate>
-					</Suspense>
+				<SidebarInset className='h-dvh min-h-0'>
+					<header className='flex h-10 shrink-0 items-center px-2'>
+						<SidebarTrigger />
+					</header>
+					<div className='min-h-0 flex-1 overflow-auto'>
+						<Suspense>
+							<ProtectedGate>{children}</ProtectedGate>
+						</Suspense>
+					</div>
 				</SidebarInset>
+				{/* The settings open over any page from `?settings=`, which is URL data, so it renders inside <Suspense>. */}
+				<Suspense>
+					<SettingsDialog />
+				</Suspense>
 			</SidebarProvider>
 		</QueryProvider>
 	);

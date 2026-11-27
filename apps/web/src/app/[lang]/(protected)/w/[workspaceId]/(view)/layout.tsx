@@ -1,3 +1,4 @@
+import { type ReactNode, Suspense } from 'react';
 import { WorkspaceView } from '../_components/workspace-view';
 
 /**
@@ -5,12 +6,19 @@ import { WorkspaceView } from '../_components/workspace-view';
  * this layout, so moving between conversations keeps the open documents, the
  * chat and the report panel mounted.
  */
-export default async function WorkspaceViewLayout({ children, params }: LayoutProps<'/[lang]/w/[workspaceId]'>) {
-	const { workspaceId } = await params;
+export default function WorkspaceViewLayout({ children, params }: LayoutProps<'/[lang]/w/[workspaceId]'>) {
 	return (
 		<>
-			<WorkspaceView workspaceId={workspaceId} />
+			{/* The workspace id is URL data, so with Cache Components it is read inside <Suspense>. */}
+			<Suspense>
+				<WorkspaceViewOf params={params} />
+			</Suspense>
 			{children}
 		</>
 	);
+}
+
+async function WorkspaceViewOf({ params }: { readonly params: Promise<{ readonly workspaceId: string }> }): Promise<ReactNode> {
+	const { workspaceId } = await params;
+	return <WorkspaceView workspaceId={workspaceId} />;
 }

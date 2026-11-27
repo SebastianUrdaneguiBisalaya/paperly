@@ -77,13 +77,14 @@ function WorkspaceReports({ conversationId, workspaceId }: WorkspaceReportsProps
 	const items = reports.data?.pages.flatMap(page => page.items) ?? [];
 
 	return (
-		<SidebarGroup>
+		// Chats and reports split the free height of the sidebar in half; each scrolls inside.
+		<SidebarGroup className='min-h-0 flex-1 basis-0'>
 			<SidebarGroupLabel>{t('app.sidebar.reports')}</SidebarGroupLabel>
 			<SidebarGroupAction onClick={() => setCreating(true)} title={t('app.reports.newReport')}>
 				<PlusIcon />
 				<span className='sr-only'>{t('app.reports.newReport')}</span>
 			</SidebarGroupAction>
-			<SidebarGroupContent>
+			<SidebarGroupContent className='min-h-0 flex-1 overflow-y-auto'>
 				<SidebarMenu>
 					{reports.isPending ? (
 						<ReportsSkeleton />

@@ -17,7 +17,7 @@ export async function SidebarWorkspaces() {
 
 	return (
 		<HydrationBoundary state={dehydrate(queryClient)}>
-			<WorkspaceSwitcher />
+			<WorkspaceSwitcher initialMe={me} initialWorkspaces={workspaces.ok ? workspaces.data : null} />
 		</HydrationBoundary>
 	);
 }
