@@ -68,13 +68,13 @@ const revisionFields = {
 	source: z.enum(['editor', 'chat']),
 };
 
-/** An AI revision on the current version: being written (no operations yet), or awaiting accept or reject. */
+/** The latest AI revision on the current version: being written or failed (no operations), or awaiting accept or reject. */
 export const pendingRevisionSchema = z.discriminatedUnion('status', [
-	z.object({ ...revisionFields, operations: z.null(), status: z.literal('generating') }).readonly(),
+	z.object({ ...revisionFields, operations: z.null(), status: z.enum(['generating', 'failed']) }).readonly(),
 	z.object({ ...revisionFields, operations: z.array(operationSchema).readonly(), status: z.literal('ready') }).readonly(),
 ]);
 
-/** An AI revision on the current version, being written or awaiting a decision. */
+/** The latest AI revision on the current version: being written, awaiting a decision, or failed. */
 export type PendingRevision = z.infer<typeof pendingRevisionSchema>;
 
 /** An AI revision awaiting accept or reject. */

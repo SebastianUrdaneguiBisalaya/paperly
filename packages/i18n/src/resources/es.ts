@@ -307,6 +307,7 @@ export const es: Translation = {
 				accept: 'Aceptar',
 				acceptFailed: 'No pudimos aplicar el cambio. Inténtalo de nuevo.',
 				added: 'Añadido',
+				failed: 'No pudimos escribir este cambio. Pídelo de nuevo.',
 				invalid: 'Este cambio ya no se puede aplicar al reporte.',
 				newTitle: 'Nuevo título: {{title}}',
 				reject: 'Rechazar',
