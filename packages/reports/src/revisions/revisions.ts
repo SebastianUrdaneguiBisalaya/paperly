@@ -15,7 +15,7 @@ import { type reportRevisionSource, reportRevisions, reports, reportVersions } f
 import type { Operation } from '@paperly/report-blocks';
 import type { ReviseReportTask } from '@paperly/trigger/contracts';
 import { idempotencyKeys, tasks, auth as triggerAuth } from '@trigger.dev/sdk';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { attempt, failure, fromBilling, type ReportsResult, success } from '../errors';
 import { planCommit } from '../versions/plan-commit';
@@ -37,18 +37,20 @@ export interface StartedRevision {
 /** What a revision is asked with. `baseVersion` is the version the user sees, or `null` for the current one (the chat). */
 export type RevisionInput = Omit<RequestRevisionBody, 'baseVersion'> & { readonly baseVersion: number | null };
 
-/** A revision awaiting accept or reject, made on the current version. */
-export interface PendingRevision {
+/** A revision on the current version: being written, or awaiting accept or reject. */
+export type PendingRevision = {
 	/** The version it was made on: the current one. */
 	readonly baseVersion: number;
 	readonly baseVersionId: string;
 	readonly createdAt: Date;
 	readonly id: string;
 	readonly instruction: string;
-	/** The operations to apply on top of the base version. */
-	readonly operations: readonly Operation[];
 	readonly source: RevisionSource;
-}
+} & (
+	| { readonly operations: null; readonly status: 'generating' }
+	/** `operations` apply on top of the base version. */
+	| { readonly operations: readonly Operation[]; readonly status: 'ready' }
+);
 
 /** How long a revision stream token can be used. */
 const REVISION_TOKEN_TTL = '1h';
@@ -149,12 +151,13 @@ export async function rejectRevision(access: WorkspaceAccess, reportId: string, 
 }
 
 /**
- * The latest revision of a report awaiting a decision, if it was made on the
- * current version; revisions made on an older version can no longer be accepted.
+ * The latest revision of a report being written or awaiting a decision, if it
+ * was made on the current version; revisions made on an older version can no
+ * longer be accepted. Lets the client follow a revision without its run token.
  *
  * @param access - From `requireWorkspaceAccess(..., 'reports:read')`.
  * @param reportId - The report.
- * @returns The revision, `null` when none awaits a decision, or `not_found` for the report.
+ * @returns The revision, `null` when none is being written or awaits a decision, or `not_found` for the report.
  */
 export async function getPendingRevision(access: WorkspaceAccess, reportId: string): Promise<ReportsResult<PendingRevision | null>> {
 	if (!idSchema.safeParse(reportId).success) return failure('not_found', 'Report not found.');
@@ -174,6 +177,7 @@ export async function getPendingRevision(access: WorkspaceAccess, reportId: stri
 					instruction: reportRevisions.instruction,
 					operations: reportRevisions.operations,
 					source: reportRevisions.source,
+					status: reportRevisions.status,
 				})
 				.from(reportRevisions)
 				.innerJoin(reports, eq(reports.id, reportRevisions.reportId))
@@ -182,7 +186,7 @@ export async function getPendingRevision(access: WorkspaceAccess, reportId: stri
 					and(
 						eq(reportRevisions.reportId, reportId),
 						eq(reports.workspaceId, access.workspaceId),
-						eq(reportRevisions.status, 'ready'),
+						inArray(reportRevisions.status, ['generating', 'ready']),
 						eq(reports.currentVersionId, reportRevisions.baseVersionId)
 					)
 				)
@@ -194,6 +198,8 @@ export async function getPendingRevision(access: WorkspaceAccess, reportId: stri
 	const [found, pending] = rows.data;
 	if (found.length === 0) return failure('not_found', 'Report not found.');
 	const [revision] = pending;
-	if (!revision?.operations) return success(null);
-	return success({ ...revision, operations: revision.operations });
+	if (!revision) return success(null);
+	const { operations, status, ...fields } = revision;
+	if (status === 'generating') return success({ ...fields, operations: null, status });
+	return success(operations ? { ...fields, operations, status: 'ready' } : null);
 }
