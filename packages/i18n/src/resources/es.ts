@@ -149,7 +149,6 @@ export const es: Translation = {
 			delete: 'Eliminar',
 			deleteFailed: 'No pudimos eliminar el documento. Inténtalo de nuevo.',
 			dropHere: 'Suelta tus PDF para subirlos',
-			limits: 'PDF de hasta {{size}} y {{pages}} páginas. Tu plan permite {{max}} documentos por workspace.',
 			loadFailed: 'No pudimos cargar los documentos.',
 			retry: 'Reintentar',
 			retryFailed: 'No pudimos reintentar el documento. Inténtalo de nuevo.',
