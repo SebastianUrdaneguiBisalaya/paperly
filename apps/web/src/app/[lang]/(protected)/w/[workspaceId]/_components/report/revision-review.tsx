@@ -1,6 +1,6 @@
 'use client';
 
-import { type PendingRevision, type RevisionDiffRow, revisionDiff, useAcceptRevision, useRejectRevision } from '@paperly/client';
+import { type ReadyRevision, type RevisionDiffRow, revisionDiff, useAcceptRevision, useRejectRevision } from '@paperly/client';
 import { useTranslation } from '@paperly/i18n/react';
 import { type ReportDocument, reportMarkdown } from '@paperly/report-blocks';
 import { Alert, AlertDescription, AlertTitle } from '@paperly/ui/components/alert';
@@ -16,7 +16,7 @@ interface RevisionReviewProps {
 	/** The current version, which the revision was made on. */
 	readonly base: ReportDocument;
 	readonly reportId: string;
-	readonly revision: PendingRevision;
+	readonly revision: ReadyRevision;
 	readonly workspaceId: string;
 }
 

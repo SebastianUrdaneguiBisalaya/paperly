@@ -84,7 +84,7 @@ interface CurrentVersionProps {
 	readonly workspaceId: string;
 }
 
-/** The current version, or the pending AI change on top of it. */
+/** The current version, or the pending AI change on top of it; a change being written is noticed even without its run token. */
 function CurrentVersion({ reportId, revising, versionId, workspaceId }: CurrentVersionProps) {
 	const { t } = useTranslation();
 	const version = useQuery(versionQuery(workspaceId, reportId, versionId));
@@ -93,17 +93,18 @@ function CurrentVersion({ reportId, revising, versionId, workspaceId }: CurrentV
 	if (version.isPending) return <PreviewSkeleton />;
 	if (version.isError) return <Message text={t('app.reports.panel.loadFailed')} />;
 	const revision = pending.data?.baseVersionId === versionId ? pending.data : null;
+	const writing = revising || revision?.status === 'generating';
 
 	return (
 		<div className='mx-auto flex w-full max-w-3xl flex-col gap-4 p-4'>
-			{revising ? (
+			{writing ? (
 				<Alert>
 					<Spinner />
 					<AlertDescription>{t('app.reports.panel.revising')}</AlertDescription>
 				</Alert>
 			) : null}
 			<p className='text-muted-foreground text-xs'>{t('app.reports.panel.version', { version: version.data.version })}</p>
-			{revision ? (
+			{revision?.status === 'ready' ? (
 				<RevisionReview base={version.data.content} reportId={reportId} revision={revision} workspaceId={workspaceId} />
 			) : (
 				<Streamdown>{reportMarkdown(version.data.content)}</Streamdown>
