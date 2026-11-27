@@ -1,3 +1,5 @@
+'use client';
+
 /**
  * Follows a document's processing in realtime: its `ingest-document` run,
  * through a read-only Trigger.dev token scoped to the document's tag.

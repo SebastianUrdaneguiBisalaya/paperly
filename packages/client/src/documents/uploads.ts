@@ -1,3 +1,5 @@
+'use client';
+
 /**
  * The document upload queue of the browser: each file is signed
  * (`POST .../documents`), PUT straight to S3 with `@upflowi/core` over XHR
