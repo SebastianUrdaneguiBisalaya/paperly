@@ -23,3 +23,5 @@ export { type BillingPeriod, type CreditBalance, creditBalance, type Plan, type 
 export { type BillingSummary, getBillingSummary, getCreditBalance, getUsedCredits, getUserPlan, type UserPlan } from './plans/repository';
 export { renewEndedPeriods } from './renewal/renew-periods';
 export { recordUsage, type UsageFeature, type UsageRecord } from './usage/record-usage';
+export { type CreditsByFeature, type DailyUsageRow, summarizeUsage, USAGE_FEATURES, type UsageDay, type UsageSummary } from './usage/summarize';
+export { getUsage, type Usage, type UsageEvent, type UsageQuery, usageQuerySchema } from './usage/usage';
