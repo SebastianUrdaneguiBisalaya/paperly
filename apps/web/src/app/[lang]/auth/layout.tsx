@@ -16,7 +16,7 @@ export default async function AuthLayout({ children }: LayoutProps<'/[lang]/auth
 				<main className='flex flex-1 flex-col items-center justify-center py-16 lg:items-start'>
 					<div className='w-full max-w-sm'>{children}</div>
 				</main>
-				<footer className='flex items-center justify-center gap-3 pb-8 text-muted-foreground text-xs'>
+				<footer className='flex w-full max-w-sm items-center justify-center gap-3 self-center pb-8 text-muted-foreground text-xs lg:self-start'>
 					<Link className='underline-offset-4 hover:text-foreground hover:underline' href='/terms'>
 						{t('legal.terms')}
 					</Link>
