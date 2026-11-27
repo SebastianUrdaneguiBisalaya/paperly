@@ -6,6 +6,7 @@ import { getSession } from '@/lib/session';
 import { AppSidebar } from './_components/app-sidebar';
 import { QueryProvider } from './_components/query-provider';
 import { SettingsDialog } from './_components/settings/settings-dialog';
+import { SidebarHotkey } from './_components/sidebar-hotkey';
 
 /**
  * Every page of the app: the sidebar shell renders at once, with its trigger
@@ -17,6 +18,7 @@ export default function ProtectedLayout({ children }: LayoutProps<'/[lang]'>) {
 		<QueryProvider>
 			<SidebarProvider>
 				<AppSidebar />
+				<SidebarHotkey />
 				<SidebarInset className='h-dvh min-h-0'>
 					<header className='flex h-10 shrink-0 items-center px-2'>
 						<SidebarTrigger />
