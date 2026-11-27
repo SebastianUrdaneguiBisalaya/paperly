@@ -2,6 +2,7 @@ import { requireSession } from '@paperly/auth';
 import { getOnboarding } from '@paperly/profiles';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
+import Image from 'next/image';
 import { redirect } from 'next/navigation';
 import { type ReactNode, Suspense } from 'react';
 import { getT } from '@/lib/i18n';
@@ -18,6 +19,10 @@ export default async function OnboardingPage() {
 	return (
 		<main className='flex min-h-dvh items-center justify-center px-6 py-12'>
 			<div className='flex w-full max-w-lg flex-col gap-8'>
+				<div className='mb-4 flex items-center gap-2'>
+					<Image alt='' height={32} priority src='/paperly-logo.png' width={32} />
+					<span className='font-heading font-semibold text-white text-xl tracking-tight'>Paperly</span>
+				</div>
 				<div className='flex flex-col gap-2'>
 					<h1 className='font-heading font-semibold text-3xl tracking-tight'>{t('onboarding.title')}</h1>
 					<p className='text-muted-foreground text-sm'>{t('onboarding.description')}</p>

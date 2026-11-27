@@ -1,9 +1,10 @@
 'use client';
 
 import { useLocale, useTranslation } from '@paperly/i18n/react';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@paperly/ui/components/select';
+import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList } from '@paperly/ui/components/combobox';
+import { InputGroupAddon } from '@paperly/ui/components/input-group';
 import * as Flags from 'country-flag-icons/react/3x2';
-import { getCountries } from '../_lib/countries';
+import { type Country, getCountries } from '../_lib/countries';
 
 type FlagComponent = (typeof Flags)['PE'];
 
@@ -16,35 +17,43 @@ interface CountrySelectProps {
 	readonly value: string | null;
 }
 
-/** Country picker: each option shows the country's flag and its name in the interface language. */
+/** Searchable country picker: typing filters by name; each option shows the country's flag and its name in the interface language. */
 export function CountrySelect({ id, onValueChange, value }: CountrySelectProps) {
 	const { t } = useTranslation();
 	const countries = getCountries(useLocale());
-	const names: ReadonlyMap<string, string> = new Map(countries.map(country => [country.code, country.name]));
-	const placeholder = t('onboarding.questions.country.placeholder');
+	const selected = countries.find(country => country.code === value) ?? null;
 
 	return (
-		<Select onValueChange={onValueChange} value={value}>
-			<SelectTrigger className='h-11 w-full' id={id}>
-				<SelectValue placeholder={placeholder}>{(code: string | null) => (code ? <CountryLabel code={code} name={names.get(code)} /> : placeholder)}</SelectValue>
-			</SelectTrigger>
-			<SelectContent alignItemWithTrigger={false} className='max-h-72'>
-				{countries.map(country => (
-					<SelectItem key={country.code} value={country.code}>
-						<CountryLabel code={country.code} name={country.name} />
-					</SelectItem>
-				))}
-			</SelectContent>
-		</Select>
+		<Combobox
+			isItemEqualToValue={(item: Country, current: Country) => item.code === current.code}
+			itemToStringLabel={(country: Country) => country.name}
+			items={countries}
+			onValueChange={country => onValueChange(country?.code ?? null)}
+			value={selected}
+		>
+			<ComboboxInput className='h-11 w-full' id={id} placeholder={t('onboarding.questions.country.placeholder')}>
+				{selected ? (
+					<InputGroupAddon align='inline-start'>
+						<CountryFlag code={selected.code} />
+					</InputGroupAddon>
+				) : null}
+			</ComboboxInput>
+			<ComboboxContent>
+				<ComboboxEmpty>{t('onboarding.questions.country.empty')}</ComboboxEmpty>
+				<ComboboxList>
+					{(country: Country) => (
+						<ComboboxItem key={country.code} value={country}>
+							<CountryFlag code={country.code} />
+							{country.name}
+						</ComboboxItem>
+					)}
+				</ComboboxList>
+			</ComboboxContent>
+		</Combobox>
 	);
 }
 
-function CountryLabel({ code, name }: { readonly code: string; readonly name: string | undefined }) {
+function CountryFlag({ code }: { readonly code: string }) {
 	const Flag = FLAGS[code];
-	return (
-		<span className='flex items-center gap-2'>
-			{Flag ? <Flag aria-hidden='true' className='h-3.5 w-auto shrink-0 rounded-[2px]' /> : null}
-			{name ?? code}
-		</span>
-	);
+	return Flag ? <Flag aria-hidden='true' className='h-3.5 w-auto shrink-0 rounded-[2px]' /> : null;
 }
