@@ -70,7 +70,7 @@ function WorkspaceSearch({ conversationId, workspaceId }: WorkspaceSearchProps) 
 	return (
 		<SidebarMenu>
 			<SidebarMenuItem>
-				<SidebarMenuButton onClick={() => setOpen(true)} tooltip={t('app.search.open')}>
+				<SidebarMenuButton className='border border-sidebar-border' onClick={() => setOpen(true)} tooltip={t('app.search.open')}>
 					<SearchIcon />
 					<span className='flex-1'>{t('app.search.open')}</span>
 					{hotkey ? <Kbd className='group-data-[collapsible=icon]:hidden'>{hotkey}</Kbd> : null}
@@ -127,7 +127,7 @@ function SearchResults({ onNewChat, onNewReport, onOpenChat, onOpenDocument, onO
 		// The server filters by `q`; cmdk only keeps the keyboard navigation.
 		<Command shouldFilter={false}>
 			<CommandInput onValueChange={setQuery} placeholder={t('app.search.placeholder')} value={query} />
-			<CommandList>
+			<CommandList className='pt-1'>
 				{!found && searching ? (
 					<div className='flex justify-center py-6'>
 						<Spinner aria-label={t('app.search.searching')} />
@@ -164,7 +164,7 @@ function SearchResults({ onNewChat, onNewReport, onOpenChat, onOpenDocument, onO
 						))}
 					</CommandGroup>
 				) : null}
-				<CommandSeparator />
+				<CommandSeparator className='my-1' />
 				<CommandGroup heading={t('app.search.actions')}>
 					<CommandItem onSelect={onNewChat} value='action:new-chat'>
 						<SquarePenIcon />

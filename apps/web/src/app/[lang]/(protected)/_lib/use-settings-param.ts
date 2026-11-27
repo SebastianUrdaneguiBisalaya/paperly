@@ -3,7 +3,7 @@
 import { parseAsStringLiteral, useQueryState } from 'nuqs';
 
 /** The settings sections, in the order of the navigation. */
-export const SETTINGS_SECTIONS = ['account', 'preferences', 'billing', 'workspaces'] as const;
+export const SETTINGS_SECTIONS = ['account', 'preferences', 'billing', 'workspaces', 'shortcuts'] as const;
 
 /** A settings section. */
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];

@@ -36,7 +36,7 @@ export function ChatComposer({ busy, model, onModelChange, onSend, onStop }: Cha
 		onSend(content);
 		setText('');
 	};
-	useHotkeys('enter', send, { element: textareaRef, ignoreInputs: false, preventDefault: true });
+	useHotkeys('enter', send, { element: textareaRef, ignoreInputs: false, label: t('app.chat.composer.sendMessage'), preventDefault: true });
 
 	return (
 		<form

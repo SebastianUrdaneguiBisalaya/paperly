@@ -1,14 +1,21 @@
 'use client';
 
 import { useTranslation } from '@paperly/i18n/react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@paperly/ui/components/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@paperly/ui/components/dialog';
 import { useState } from 'react';
 import { type SettingsSection, useSettingsParam } from '../../_lib/use-settings-param';
 import { AccountSettings } from './account-settings';
 import { BillingSettings } from './billing-settings';
 import { PreferencesSettings } from './preferences-settings';
 import { SettingsNav } from './settings-nav';
+import { ShortcutsSettings } from './shortcuts-settings';
 import { WorkspacesSettings } from './workspaces-settings';
+
+/** The sections are cards; inside the dialog they show without border, background or padding, as plain sections. */
+const PLAIN_CARDS = [
+	'[&_[data-slot=card]]:overflow-visible [&_[data-slot=card]]:rounded-none [&_[data-slot=card]]:bg-transparent [&_[data-slot=card]]:py-0 [&_[data-slot=card]]:shadow-none [&_[data-slot=card]]:ring-0',
+	'[&_[data-slot=card-content]]:px-0 [&_[data-slot=card-footer]]:px-0 [&_[data-slot=card-header]]:px-0',
+].join(' ');
 
 /**
  * The settings in a large dialog over the current page, so the sidebar keeps
@@ -24,13 +31,18 @@ export function SettingsDialog() {
 
 	return (
 		<Dialog onOpenChange={open => (open ? null : void setSection(null))} open={section !== null}>
-			<DialogContent className='flex h-[min(85dvh,52rem)] flex-col gap-6 sm:max-w-4xl'>
-				<DialogHeader>
-					<DialogTitle className='font-semibold text-2xl tracking-tight'>{t('app.settings.title')}</DialogTitle>
-				</DialogHeader>
-				<SettingsNav onSelect={next => void setSection(next)} section={shown} />
-				<div className='-mx-6 min-h-0 flex-1 overflow-y-auto px-6'>
-					<SettingsSectionContent section={shown} />
+			{/* A header with the title and the close button, then two columns: the sections as vertical tabs and the open section. */}
+			<DialogContent className='flex h-[min(85dvh,52rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl'>
+				<header className='flex h-16 shrink-0 items-center border-b px-6'>
+					<DialogTitle className='font-semibold text-lg tracking-tight'>{t('app.settings.title')}</DialogTitle>
+				</header>
+				<div className='flex min-h-0 flex-1 flex-col sm:flex-row'>
+					<aside className='shrink-0 border-b p-3 sm:w-60 sm:border-e sm:border-b-0'>
+						<SettingsNav onSelect={next => void setSection(next)} section={shown} />
+					</aside>
+					<div className={`min-h-0 min-w-0 flex-1 overflow-y-auto px-6 py-6 sm:px-8 ${PLAIN_CARDS}`}>
+						<SettingsSectionContent section={shown} />
+					</div>
 				</div>
 			</DialogContent>
 		</Dialog>
@@ -47,5 +59,7 @@ function SettingsSectionContent({ section }: { readonly section: SettingsSection
 			return <BillingSettings />;
 		case 'workspaces':
 			return <WorkspacesSettings />;
+		case 'shortcuts':
+			return <ShortcutsSettings />;
 	}
 }

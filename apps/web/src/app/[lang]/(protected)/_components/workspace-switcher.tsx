@@ -45,7 +45,9 @@ export function WorkspaceSwitcher({ initialMe, initialWorkspaces }: WorkspaceSwi
 			<SidebarMenu>
 				<SidebarMenuItem>
 					<DropdownMenu>
-						<DropdownMenuTrigger render={<SidebarMenuButton className='data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground' size='lg' />}>
+						<DropdownMenuTrigger
+							render={<SidebarMenuButton className='border border-sidebar-border data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground' size='lg' />}
+						>
 							<WorkspaceMark name={current?.name ?? ''} />
 							<span className='flex-1 truncate font-medium'>{current?.name ?? t('app.workspaces.label')}</span>
 							<ChevronsUpDownIcon className='ms-auto size-4' />

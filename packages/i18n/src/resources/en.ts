@@ -131,6 +131,7 @@ export const en = {
 			chats: 'Chats',
 			documents: 'Documents',
 			reports: 'Reports',
+			toggle: 'Toggle the sidebar',
 		},
 		search: {
 			actions: 'Quick actions',
@@ -215,6 +216,7 @@ export const en = {
 				model: 'Model',
 				placeholder: 'Ask about your documents…',
 				send: 'Send',
+				sendMessage: 'Send message',
 				stop: 'Stop',
 			},
 			deleteDialog: {
@@ -409,7 +411,13 @@ export const en = {
 				billing: 'Billing',
 				label: 'Settings sections',
 				preferences: 'Preferences',
+				shortcuts: 'Shortcuts',
 				workspaces: 'Workspaces',
+			},
+			shortcuts: {
+				description: 'The shortcuts available on this page.',
+				empty: 'No shortcuts on this page.',
+				title: 'Keyboard shortcuts',
 			},
 			account: {
 				avatar: 'Avatar',
