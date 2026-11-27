@@ -131,6 +131,15 @@ export const en = {
 			documents: 'Documents',
 			reports: 'Reports',
 		},
+		search: {
+			actions: 'Quick actions',
+			description: 'Search the documents, chats and reports of this workspace.',
+			empty: 'No results.',
+			open: 'Search',
+			placeholder: 'Search documents, chats and reports…',
+			searching: 'Searching',
+			title: 'Search',
+		},
 		documents: {
 			add: 'Add documents',
 			count: '{{count}}/{{max}}',

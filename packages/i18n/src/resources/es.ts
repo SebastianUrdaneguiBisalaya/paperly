@@ -132,6 +132,15 @@ export const es: Translation = {
 			documents: 'Documentos',
 			reports: 'Reportes',
 		},
+		search: {
+			actions: 'Acciones rápidas',
+			description: 'Busca en los documentos, chats y reportes de este workspace.',
+			empty: 'Sin resultados.',
+			open: 'Buscar',
+			placeholder: 'Busca documentos, chats y reportes…',
+			searching: 'Buscando',
+			title: 'Buscar',
+		},
 		documents: {
 			add: 'Agregar documentos',
 			count: '{{count}}/{{max}}',
