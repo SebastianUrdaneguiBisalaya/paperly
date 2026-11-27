@@ -6,7 +6,7 @@
  * @module
  */
 
-import type { Block, InlineNode, Operation } from '@useblocknotes/core';
+import type { Block, BlockNotesDocument, InlineNode, Operation } from '@useblocknotes/core';
 import { z } from 'zod';
 
 /** Most operations accepted in one batch. */
@@ -39,3 +39,6 @@ export const operationSchema: z.ZodType<Operation> = z.discriminatedUnion('op', 
 
 /** A batch of 1 to {@link MAX_OPERATIONS} operations, applied in order. */
 export const operationsSchema = z.array(operationSchema).min(1).max(MAX_OPERATIONS).readonly();
+
+/** The shape of a report document as the API sends it; `validateReport` checks it against the registry. */
+export const reportDocumentSchema: z.ZodType<BlockNotesDocument> = z.object({ blocks: z.array(blockSchema).readonly(), title: z.string() }).readonly();
