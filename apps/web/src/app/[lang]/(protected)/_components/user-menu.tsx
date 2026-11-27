@@ -68,7 +68,9 @@ export function UserMenu({ user }: UserMenuProps) {
 		<SidebarMenu>
 			<SidebarMenuItem>
 				<DropdownMenu>
-					<DropdownMenuTrigger render={<SidebarMenuButton className='data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground' size='lg' />}>
+					<DropdownMenuTrigger
+						render={<SidebarMenuButton className='border border-sidebar-border data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground' size='lg' />}
+					>
 						<UserAvatar user={user} />
 						<UserSummary user={user} />
 						<ChevronsUpDownIcon className='ms-auto size-4' />
