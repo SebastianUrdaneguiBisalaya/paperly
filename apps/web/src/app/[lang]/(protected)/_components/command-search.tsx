@@ -70,7 +70,7 @@ function WorkspaceSearch({ conversationId, workspaceId }: WorkspaceSearchProps) 
 	return (
 		<SidebarMenu>
 			<SidebarMenuItem>
-				<SidebarMenuButton className='border border-sidebar-border' onClick={() => setOpen(true)} tooltip={t('app.search.open')}>
+				<SidebarMenuButton onClick={() => setOpen(true)} tooltip={t('app.search.open')}>
 					<SearchIcon />
 					<span className='flex-1'>{t('app.search.open')}</span>
 					{hotkey ? <Kbd className='group-data-[collapsible=icon]:hidden'>{hotkey}</Kbd> : null}
