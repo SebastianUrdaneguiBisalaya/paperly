@@ -15,6 +15,9 @@
  * @packageDocumentation
  */
 
+export { type Avatar, confirmAvatar, signAvatarUpload } from './avatar/avatar';
+export { isAvatarKey } from './avatar/keys';
+export { AVATAR_CONTENT_TYPES, type ConfirmAvatarBody, confirmAvatarBodySchema, MAX_AVATAR_BYTES, type SignAvatarBody, signAvatarBodySchema } from './avatar/schemas';
 export { ProfileError, type ProfileErrorCode, type ProfileFailure, type ProfileResult, type ProfileSuccess } from './errors';
 export { completeOnboarding, getOnboarding, type Onboarding } from './onboarding/onboarding';
 export {
@@ -32,5 +35,5 @@ export {
 	USE_CASES,
 	type UseCase,
 } from './onboarding/schemas';
-export { type Preferences, updatePreferences } from './preferences/preferences';
+export { getPreferences, type Preferences, updatePreferences } from './preferences/preferences';
 export { type PreferencesUpdate, preferencesSchema } from './preferences/schemas';

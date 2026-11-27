@@ -288,6 +288,7 @@ export class Storage {
 				key: parsed.data,
 				lastModified: output.LastModified ?? null,
 				metadata: output.Metadata ?? {},
+				publicUrl: this.#publicUrl(parsed.data),
 				size: output.ContentLength ?? 0,
 				visibility: visibilityOf(parsed.data),
 			};

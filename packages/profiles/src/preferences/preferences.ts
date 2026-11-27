@@ -20,6 +20,22 @@ export interface Preferences {
 }
 
 /**
+ * Reads the user's preferences. The profile is created by the onboarding, so a
+ * user who has not completed it gets `not_found`.
+ *
+ * @param userId - The session user's id; never from the client.
+ * @returns The preferences, `not_found`, or a `database_error`.
+ */
+export async function getPreferences(userId: string): Promise<ProfileResult<Preferences>> {
+	const rows = await attempt('Could not read the preferences.', () =>
+		db.select({ answerLanguage: userProfiles.answerLanguage, locale: userProfiles.locale }).from(userProfiles).where(eq(userProfiles.userId, userId)).limit(1)
+	);
+	if (!rows.ok) return rows;
+	const [row] = rows.data;
+	return row ? success(row) : failure('not_found', 'The profile was not found.');
+}
+
+/**
  * Changes the user's answer language and/or interface locale. The profile is
  * created by the onboarding, so a user who has not completed it gets
  * `not_found`.

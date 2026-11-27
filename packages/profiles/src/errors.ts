@@ -10,8 +10,11 @@
  * - `already_completed`: the user already completed the onboarding.
  * - `database_error`: the database query failed.
  * - `not_found`: the user has no profile yet (the onboarding is not completed).
+ * - `avatar_locked`: the user signs in with Google, which owns the avatar.
+ * - `upload_missing`: the avatar was not uploaded, or is not a valid avatar of the user.
+ * - `storage_error`: S3 failed (configuration, credentials or network).
  */
-export type ProfileErrorCode = 'already_completed' | 'database_error' | 'not_found';
+export type ProfileErrorCode = 'already_completed' | 'avatar_locked' | 'database_error' | 'not_found' | 'storage_error' | 'upload_missing';
 
 /** The single error type returned by the profiles package. */
 export class ProfileError extends Error {

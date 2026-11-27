@@ -19,7 +19,7 @@ import {
 } from '@paperly/ui/components/dropdown-menu';
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '@paperly/ui/components/sidebar';
 import { toast } from '@paperly/ui/components/toast';
-import { ChevronsUpDownIcon, LanguagesIcon, LogOutIcon, PaletteIcon, SettingsIcon } from 'lucide-react';
+import { ChevronsUpDownIcon, CreditCardIcon, LanguagesIcon, LogOutIcon, PaletteIcon, SlidersHorizontalIcon, UserIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { authClient } from '@/lib/auth-client';
@@ -35,7 +35,7 @@ interface UserMenuProps {
 	readonly user: { readonly email: string; readonly image: string | null; readonly name: string };
 }
 
-/** The user in the sidebar footer: settings, theme, language and sign out. */
+/** The user in the sidebar footer: the account, preferences and billing settings, theme, language and sign out. */
 export function UserMenu({ user }: UserMenuProps) {
 	const { t } = useTranslation();
 	const locale = useLocale();
@@ -80,9 +80,17 @@ export function UserMenu({ user }: UserMenuProps) {
 						</DropdownMenuGroup>
 						<DropdownMenuSeparator />
 						<DropdownMenuGroup>
-							<DropdownMenuItem onClick={() => router.push('/settings')}>
-								<SettingsIcon />
-								{t('app.userMenu.settings')}
+							<DropdownMenuItem onClick={() => router.push('/settings/account')}>
+								<UserIcon />
+								{t('app.settings.nav.account')}
+							</DropdownMenuItem>
+							<DropdownMenuItem onClick={() => router.push('/settings/preferences')}>
+								<SlidersHorizontalIcon />
+								{t('app.settings.nav.preferences')}
+							</DropdownMenuItem>
+							<DropdownMenuItem onClick={() => router.push('/settings/billing')}>
+								<CreditCardIcon />
+								{t('app.settings.nav.billing')}
 							</DropdownMenuItem>
 							<DropdownMenuSub>
 								<DropdownMenuSubTrigger>

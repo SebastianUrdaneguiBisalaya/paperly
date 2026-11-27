@@ -33,7 +33,16 @@ export const meSchema = z
 				name: z.string(),
 			})
 			.readonly(),
-		user: z.object({ email: z.string(), id: z.string(), image: z.string().nullable(), name: z.string() }).readonly(),
+		user: z
+			.object({
+				email: z.string(),
+				id: z.string(),
+				image: z.string().nullable(),
+				name: z.string(),
+				/** How the user signs in: a password can be changed; a Google account owns the avatar. */
+				signIn: z.object({ google: z.boolean(), password: z.boolean() }).readonly(),
+			})
+			.readonly(),
 	})
 	.readonly();
 

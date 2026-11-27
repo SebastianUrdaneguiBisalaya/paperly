@@ -48,6 +48,36 @@ export function useCreateWorkspace() {
 	});
 }
 
+/** Renames a workspace (`PATCH /api/workspaces/[workspaceId]`) and refetches the workspaces before it settles. */
+export function useRenameWorkspace() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: async ({ name, workspaceId }: { readonly name: string; readonly workspaceId: string }) =>
+			unwrap(
+				await requestApi(`/api/workspaces/${encodeURIComponent(workspaceId)}`, workspaceSchema, {
+					body: JSON.stringify({ name }),
+					headers: { 'Content-Type': 'application/json' },
+					method: 'PATCH',
+				})
+			),
+		onSuccess: () => queryClient.invalidateQueries({ queryKey: workspaceKeys.all }),
+	});
+}
+
+const deletedWorkspaceSchema = z.object({ id: z.string() }).readonly();
+
+/**
+ * Deletes a workspace with its documents, chats and reports
+ * (`DELETE /api/workspaces/[workspaceId]`) and refetches the workspaces before it settles.
+ */
+export function useDeleteWorkspace() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: async (workspaceId: string) => unwrap(await requestApi(`/api/workspaces/${encodeURIComponent(workspaceId)}`, deletedWorkspaceSchema, { method: 'DELETE' })),
+		onSuccess: () => queryClient.invalidateQueries({ queryKey: workspaceKeys.all }),
+	});
+}
+
 /**
  * Whether the plan allows the user another workspace. The plan counts the
  * workspaces the user owns (`checkQuota`).
