@@ -17,10 +17,12 @@
  * @packageDocumentation
  */
 
+export { AVATAR_CONTENT_TYPES, MAX_AVATAR_BYTES, useUploadAvatar } from './account/avatar';
 export { accountKeys, type Me, meQuery, meSchema } from './account/me';
 export { ClientError, type ClientErrorCode } from './api/errors';
 export { type Page, pageParams, pageSchema } from './api/page';
 export { type ClientResult, readEnvelope, requestApi } from './api/request';
+export { USAGE_FEATURES, type Usage, type UsageEvent, type UsageFeature, usageEventSchema, usageEventsOf, usageKeys, usageQuery, usageSchema } from './billing/usage';
 export {
 	type ChatMessage,
 	type ChatModel,
@@ -94,6 +96,7 @@ export {
 	withHeaders,
 } from './documents/uploads';
 export { toViewportRect, type ViewportRect } from './documents/viewport-rect';
+export { ANSWER_LANGUAGES, type Preferences, type PreferencesUpdate, preferencesQuery, preferencesSchema, profileKeys, useUpdatePreferences } from './profile/preferences';
 export { getQueryClient, makeQueryClient } from './query-client/query-client';
 export { type RevisionAdapterOptions, revisionAdapter, type SaveStatus, useVersionCommits, type VersionCommits } from './reports/editor';
 export {
@@ -127,4 +130,4 @@ export { type RevisionDiff, type RevisionDiffRow, revisionDiff } from './reports
 export { type FollowedRun, followReportRun } from './reports/run-store';
 export { useReportRunProgress } from './reports/runs';
 export { type Commit, commitVersion, useRestoreVersion, versionsQuery } from './reports/versions';
-export { canCreateWorkspace, useCreateWorkspace, type WorkspaceSummary, workspaceKeys, workspaceSchema, workspacesQuery } from './workspaces/workspaces';
+export { canCreateWorkspace, useCreateWorkspace, useDeleteWorkspace, useRenameWorkspace, type WorkspaceSummary, workspaceKeys, workspaceSchema, workspacesQuery } from './workspaces/workspaces';
