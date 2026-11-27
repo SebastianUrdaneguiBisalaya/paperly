@@ -16,6 +16,7 @@
   "dependencies": {
     "@ai-sdk/react": "catalog:",
     "@paperly/api": "workspace:*",
+    "@paperly/report-blocks": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "@trigger.dev/react-hooks": "catalog:",
     "@upflowi/core": "catalog:",

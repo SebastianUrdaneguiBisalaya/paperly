@@ -8,10 +8,10 @@ import type { ApiErrorCode } from '@paperly/api';
 
 /**
  * Why a request failed: an envelope error code, `network_error` when the
- * request could not be sent, or `invalid_response` when the body is not the
- * expected envelope.
+ * request could not be sent, `invalid_response` when the body is not the
+ * expected envelope, or `timeout` when waiting for a background run took too long.
  */
-export type ClientErrorCode = ApiErrorCode | 'invalid_response' | 'network_error';
+export type ClientErrorCode = ApiErrorCode | 'invalid_response' | 'network_error' | 'timeout';
 
 /** A failed request, with the envelope's code, message and issues. */
 export class ClientError extends Error {

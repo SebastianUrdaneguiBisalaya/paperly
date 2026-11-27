@@ -93,4 +93,30 @@ export {
 } from './documents/uploads';
 export { toViewportRect, type ViewportRect } from './documents/viewport-rect';
 export { getQueryClient, makeQueryClient } from './query-client/query-client';
+export {
+	type NewReport,
+	type PendingRevision,
+	pendingRevisionQuery,
+	type ReportStatus,
+	type ReportSummary,
+	type ReportVersion,
+	refetchReport,
+	reportKeys,
+	reportQuery,
+	reportSchema,
+	reportStatusSchema,
+	reportsQuery,
+	setCachedReportStatus,
+	useAcceptRevision,
+	useCreateReport,
+	useDeleteReport,
+	useExportReportPdf,
+	useRejectRevision,
+	useRenameReport,
+	versionQuery,
+	versionSchema,
+} from './reports/reports';
+export { type RevisionDiff, type RevisionDiffRow, revisionDiff } from './reports/revision-diff';
+export { type FollowedRun, followReportRun } from './reports/run-store';
+export { useReportRunProgress } from './reports/runs';
 export { canCreateWorkspace, useCreateWorkspace, type WorkspaceSummary, workspaceKeys, workspaceSchema, workspacesQuery } from './workspaces/workspaces';
