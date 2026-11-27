@@ -9,8 +9,9 @@
  *
  * - `already_completed`: the user already completed the onboarding.
  * - `database_error`: the database query failed.
+ * - `not_found`: the user has no profile yet (the onboarding is not completed).
  */
-export type ProfileErrorCode = 'already_completed' | 'database_error';
+export type ProfileErrorCode = 'already_completed' | 'database_error' | 'not_found';
 
 /** The single error type returned by the profiles package. */
 export class ProfileError extends Error {

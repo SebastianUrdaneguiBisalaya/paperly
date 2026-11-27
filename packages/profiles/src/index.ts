@@ -32,3 +32,5 @@ export {
 	USE_CASES,
 	type UseCase,
 } from './onboarding/schemas';
+export { type Preferences, updatePreferences } from './preferences/preferences';
+export { type PreferencesUpdate, preferencesSchema } from './preferences/schemas';
