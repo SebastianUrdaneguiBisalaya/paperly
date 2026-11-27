@@ -71,7 +71,7 @@ export function UserMenu({ user }: UserMenuProps) {
 					<DropdownMenuTrigger
 						render={
 							<SidebarMenuButton
-								className='border border-sidebar-border group-data-[collapsible=icon]:border-transparent data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground'
+								className='border border-sidebar-border group-data-[collapsible=icon]:border-0 data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground'
 								size='lg'
 							/>
 						}
