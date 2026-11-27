@@ -20,7 +20,7 @@ export default async function OnboardingPage() {
 		<main className='flex min-h-dvh items-center justify-center px-6 py-12'>
 			<div className='flex w-full max-w-lg flex-col gap-8'>
 				<div className='mb-4 flex items-center gap-2'>
-					<Image alt='' height={32} priority src='/paperly-logo.png' width={32} />
+					<Image alt='' className='invert' height={32} priority src='/paperly-logo.png' width={32} />
 					<span className='font-heading font-semibold text-white text-xl tracking-tight'>Paperly</span>
 				</div>
 				<div className='flex flex-col gap-2'>
