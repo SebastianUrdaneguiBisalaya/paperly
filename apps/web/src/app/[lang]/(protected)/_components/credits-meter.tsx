@@ -1,18 +1,24 @@
 'use client';
 
-import { meQuery } from '@paperly/client';
+import { type Me, meQuery } from '@paperly/client';
 import { useTranslation } from '@paperly/i18n/react';
 import { Progress, ProgressLabel } from '@paperly/ui/components/progress';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 
+interface CreditsMeterProps {
+	/** The credits read on the server, shown until the query has data so the first render matches the server's. */
+	readonly initialCredits: Me['credits'] | null;
+}
+
 /** Used credits of the current period (`GET /api/me`), linking to billing. Hidden when the sidebar is collapsed or the credits cannot be read. */
-export function CreditsMeter() {
+export function CreditsMeter({ initialCredits }: CreditsMeterProps) {
 	const { t } = useTranslation();
 	const { data: me } = useQuery(meQuery());
-	if (!me) return null;
+	const credits = me?.credits ?? initialCredits;
+	if (!credits) return null;
 
-	const { granted, used } = me.credits;
+	const { granted, used } = credits;
 	const percent = granted > 0 ? Math.min(100, (used / granted) * 100) : 100;
 
 	return (
