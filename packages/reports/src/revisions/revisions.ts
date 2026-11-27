@@ -15,11 +15,12 @@ import { type reportRevisionSource, reportRevisions, reports, reportVersions } f
 import type { Operation } from '@paperly/report-blocks';
 import type { ReviseReportTask } from '@paperly/trigger/contracts';
 import { idempotencyKeys, tasks, auth as triggerAuth } from '@trigger.dev/sdk';
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { attempt, failure, fromBilling, type ReportsResult, success } from '../errors';
 import { planCommit } from '../versions/plan-commit';
 import { inReportTransaction, insertVersion, type VersionSummary } from '../versions/versions';
+import { type PendingStatus, pendingStatus } from './pending-status';
 import type { RequestRevisionBody } from './schemas';
 
 /** Where a revision was requested. */
@@ -37,7 +38,7 @@ export interface StartedRevision {
 /** What a revision is asked with. `baseVersion` is the version the user sees, or `null` for the current one (the chat). */
 export type RevisionInput = Omit<RequestRevisionBody, 'baseVersion'> & { readonly baseVersion: number | null };
 
-/** A revision on the current version: being written, or awaiting accept or reject. */
+/** The latest revision on the current version: being written, awaiting accept or reject, or failed. */
 export type PendingRevision = {
 	/** The version it was made on: the current one. */
 	readonly baseVersion: number;
@@ -47,7 +48,7 @@ export type PendingRevision = {
 	readonly instruction: string;
 	readonly source: RevisionSource;
 } & (
-	| { readonly operations: null; readonly status: 'generating' }
+	| { readonly operations: null; readonly status: Exclude<PendingStatus, 'ready'> }
 	/** `operations` apply on top of the base version. */
 	| { readonly operations: readonly Operation[]; readonly status: 'ready' }
 );
@@ -151,13 +152,15 @@ export async function rejectRevision(access: WorkspaceAccess, reportId: string, 
 }
 
 /**
- * The latest revision of a report being written or awaiting a decision, if it
- * was made on the current version; revisions made on an older version can no
- * longer be accepted. Lets the client follow a revision without its run token.
+ * The latest revision of a report, if it was made on the current version and
+ * is being written, awaiting a decision or failed; revisions made on an older
+ * version can no longer be accepted. Lets the client follow a revision
+ * without its run token. A revision `generating` for longer than
+ * `STALE_REVISION_MS` is reported as `failed`.
  *
  * @param access - From `requireWorkspaceAccess(..., 'reports:read')`.
  * @param reportId - The report.
- * @returns The revision, `null` when none is being written or awaits a decision, or `not_found` for the report.
+ * @returns The revision, `null` when the latest one was accepted or rejected (or there is none), or `not_found` for the report.
  */
 export async function getPendingRevision(access: WorkspaceAccess, reportId: string): Promise<ReportsResult<PendingRevision | null>> {
 	if (!idSchema.safeParse(reportId).success) return failure('not_found', 'Report not found.');
@@ -182,14 +185,7 @@ export async function getPendingRevision(access: WorkspaceAccess, reportId: stri
 				.from(reportRevisions)
 				.innerJoin(reports, eq(reports.id, reportRevisions.reportId))
 				.innerJoin(reportVersions, eq(reportVersions.id, reportRevisions.baseVersionId))
-				.where(
-					and(
-						eq(reportRevisions.reportId, reportId),
-						eq(reports.workspaceId, access.workspaceId),
-						inArray(reportRevisions.status, ['generating', 'ready']),
-						eq(reports.currentVersionId, reportRevisions.baseVersionId)
-					)
-				)
+				.where(and(eq(reportRevisions.reportId, reportId), eq(reports.workspaceId, access.workspaceId), eq(reports.currentVersionId, reportRevisions.baseVersionId)))
 				.orderBy(desc(reportRevisions.createdAt))
 				.limit(1),
 		])
@@ -200,6 +196,8 @@ export async function getPendingRevision(access: WorkspaceAccess, reportId: stri
 	const [revision] = pending;
 	if (!revision) return success(null);
 	const { operations, status, ...fields } = revision;
-	if (status === 'generating') return success({ ...fields, operations: null, status });
-	return success(operations ? { ...fields, operations, status: 'ready' } : null);
+	const shown = pendingStatus(status, revision.createdAt, new Date());
+	if (shown === null) return success(null);
+	if (shown === 'ready') return success(operations ? { ...fields, operations, status: shown } : { ...fields, operations: null, status: 'failed' });
+	return success({ ...fields, operations: null, status: shown });
 }
