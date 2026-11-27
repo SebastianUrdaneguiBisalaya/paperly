@@ -11,7 +11,7 @@ interface AuthCardProps {
 export function AuthCard({ children, description, footer, title }: AuthCardProps) {
 	return (
 		<div className='flex flex-col gap-8'>
-			<div className='flex flex-col gap-2 text-center'>
+			<div className='flex flex-col gap-2'>
 				<h1 className='font-heading font-semibold text-3xl tracking-tight'>{title}</h1>
 				{description ? <p className='text-balance text-muted-foreground text-sm'>{description}</p> : null}
 			</div>
