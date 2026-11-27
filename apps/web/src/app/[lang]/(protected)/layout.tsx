@@ -1,9 +1,10 @@
 import { getOnboarding } from '@paperly/profiles';
-import { SidebarInset, SidebarProvider, SidebarTrigger } from '@paperly/ui/components/sidebar';
+import { SidebarInset, SidebarProvider } from '@paperly/ui/components/sidebar';
 import { redirect } from 'next/navigation';
 import { type ReactNode, Suspense } from 'react';
 import { getSession } from '@/lib/session';
 import { AppSidebar } from './_components/app-sidebar';
+import { ContentHeader } from './_components/content-header';
 import { QueryProvider } from './_components/query-provider';
 import { SettingsDialog } from './_components/settings/settings-dialog';
 import { SidebarHotkey } from './_components/sidebar-hotkey';
@@ -20,9 +21,10 @@ export default function ProtectedLayout({ children }: LayoutProps<'/[lang]'>) {
 				<AppSidebar />
 				<SidebarHotkey />
 				<SidebarInset className='h-dvh min-h-0'>
-					<header className='flex h-10 shrink-0 items-center px-2'>
-						<SidebarTrigger />
-					</header>
+					{/* It reads the route segments, which are URL data, so it renders inside <Suspense>. */}
+					<Suspense>
+						<ContentHeader />
+					</Suspense>
 					<div className='min-h-0 flex-1 overflow-auto'>
 						<Suspense>
 							<ProtectedGate>{children}</ProtectedGate>

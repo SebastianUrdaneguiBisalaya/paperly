@@ -4,6 +4,7 @@ import { documentsQuery, meQuery } from '@paperly/client';
 import { Drawer, DrawerContent, DrawerTitle } from '@paperly/ui/components/drawer';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@paperly/ui/components/resizable';
 import { Sheet, SheetContent, SheetTitle } from '@paperly/ui/components/sheet';
+import { SidebarTrigger } from '@paperly/ui/components/sidebar';
 import { useIsMobile } from '@paperly/ui/hooks/use-mobile';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useSyncExternalStore } from 'react';
@@ -49,7 +50,12 @@ export function WorkspaceView({ workspaceId }: { readonly workspaceId: string })
 	if (isMobile) {
 		return (
 			<>
-				<ChatPanel workspaceId={workspaceId} />
+				<div className='flex h-full min-h-0 flex-col'>
+					<TriggerRow />
+					<div className='min-h-0 flex-1'>
+						<ChatPanel workspaceId={workspaceId} />
+					</div>
+				</div>
 				<Drawer onOpenChange={open => (open ? null : tabs.dismiss())} open={tabs.active !== null}>
 					<DrawerContent className='h-[90dvh]'>
 						<DrawerTitle className='sr-only'>{tabs.active}</DrawerTitle>
@@ -87,7 +93,12 @@ function DesktopView({ onCloseReport, reportId, tabs, userId, workspaceId }: Des
 	return (
 		<ResizablePanelGroup defaultLayout={layout.defaultLayout} onLayoutChanged={layout.onLayoutChanged} orientation='horizontal'>
 			<ResizablePanel defaultSize={reportId ? '35' : '55'} id='documents' minSize='20'>
-				<DocumentsPanel workspaceId={workspaceId}>{tabs.active ? <OpenDocuments tabs={tabs} workspaceId={workspaceId} /> : null}</DocumentsPanel>
+				<div className='flex h-full min-h-0 flex-col'>
+					<TriggerRow />
+					<div className='min-h-0 flex-1'>
+						<DocumentsPanel workspaceId={workspaceId}>{tabs.active ? <OpenDocuments tabs={tabs} workspaceId={workspaceId} /> : null}</DocumentsPanel>
+					</div>
+				</div>
 			</ResizablePanel>
 			<ResizableHandle withHandle />
 			<ResizablePanel id='chat' minSize='25'>
@@ -102,6 +113,15 @@ function DesktopView({ onCloseReport, reportId, tabs, userId, workspaceId }: Des
 				</>
 			) : null}
 		</ResizablePanelGroup>
+	);
+}
+
+/** The sidebar trigger of the workspace view, inside its first panel so the panels keep the full height. */
+function TriggerRow() {
+	return (
+		<div className='flex h-10 shrink-0 items-center px-2'>
+			<SidebarTrigger />
+		</div>
 	);
 }
 
