@@ -2,12 +2,22 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@paperly/ui/co
 import { listWorkspaces } from '@paperly/workspaces';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { Suspense } from 'react';
 import { getT } from '@/lib/i18n';
 import { LAST_WORKSPACE_COOKIE } from '@/lib/last-workspace';
 import { getSession } from '@/lib/session';
 
 /** Opens the last opened workspace (or the first one); without workspaces, invites to create one. */
-export default async function HomePage() {
+export default function HomePage() {
+	return (
+		// It reads the session and the cookies, so with Cache Components it renders inside <Suspense>.
+		<Suspense>
+			<Home />
+		</Suspense>
+	);
+}
+
+async function Home() {
 	const session = await getSession();
 	if (!session.ok) redirect('/auth/sign-in');
 

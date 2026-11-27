@@ -1,14 +1,29 @@
 import { requireWorkspaceAccess } from '@paperly/auth';
 import { notFound, redirect } from 'next/navigation';
+import { type ReactNode, Suspense } from 'react';
 import { getSession } from '@/lib/session';
 import { RememberWorkspace } from './_components/remember-workspace';
 
 /**
  * Every page of a workspace: a workspace the user cannot access is a 404. The
  * workspace view (documents, chat, report panel) is the `(view)` layout; the
- * report editor is a page of its own.
+ * report editor is a page of its own. The access check reads the request, so
+ * with Cache Components it renders inside `<Suspense>` and navigations stay instant.
  */
-export default async function WorkspaceLayout({ children, params }: LayoutProps<'/[lang]/w/[workspaceId]'>) {
+export default function WorkspaceLayout({ children, params }: LayoutProps<'/[lang]/w/[workspaceId]'>) {
+	return (
+		<Suspense>
+			<WorkspaceGate params={params}>{children}</WorkspaceGate>
+		</Suspense>
+	);
+}
+
+interface WorkspaceGateProps {
+	readonly children: ReactNode;
+	readonly params: Promise<{ readonly workspaceId: string }>;
+}
+
+async function WorkspaceGate({ children, params }: WorkspaceGateProps) {
 	const { workspaceId } = await params;
 	const session = await getSession();
 	if (!session.ok) redirect('/auth/sign-in');
