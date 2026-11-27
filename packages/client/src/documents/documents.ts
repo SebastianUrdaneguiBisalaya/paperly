@@ -141,6 +141,14 @@ export async function signDocumentUpload(workspaceId: string, file: { readonly c
 	return await requestApi(documentsPath(workspaceId), signedUploadSchema, { body: JSON.stringify(file), headers: { 'Content-Type': 'application/json' }, method: 'POST' });
 }
 
+/** A failed document whose processing started again, with the new run to follow. */
+const retriedSchema = z.object({ id: z.string(), runId: z.string(), status: z.literal('processing') }).readonly();
+
+/** Starts the processing of a failed document again (`POST .../documents/[documentId]/retry`); `conflict` if it did not fail. */
+export async function retryDocument(workspaceId: string, documentId: string) {
+	return await requestApi(`${documentPath(workspaceId, documentId)}/retry`, retriedSchema, { method: 'POST' });
+}
+
 /** Confirms that the file reached S3 and starts its processing (`POST .../documents/[documentId]/confirm`). */
 export async function confirmDocumentUpload(workspaceId: string, documentId: string) {
 	return await requestApi(`${documentPath(workspaceId, documentId)}/confirm`, confirmedSchema, { method: 'POST' });

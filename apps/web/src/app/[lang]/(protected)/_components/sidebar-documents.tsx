@@ -1,6 +1,6 @@
 'use client';
 
-import { DOCUMENT_CONTENT_TYPES, type DocumentSummary, documentsQuery, meQuery, useAddDocuments, useDeleteDocument } from '@paperly/client';
+import { DOCUMENT_CONTENT_TYPES, type DocumentSummary, documentsQuery, meQuery, useAddDocuments, useDeleteDocument, useRetryDocument } from '@paperly/client';
 import { useTranslation } from '@paperly/i18n/react';
 import {
 	AlertDialog,
@@ -31,7 +31,7 @@ import { Spinner } from '@paperly/ui/components/spinner';
 import { toast } from '@paperly/ui/components/toast';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@paperly/ui/components/tooltip';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { FileTextIcon, MoreHorizontalIcon, PlusIcon, TrashIcon } from 'lucide-react';
+import { FileTextIcon, MoreHorizontalIcon, PlusIcon, RotateCcwIcon, TrashIcon } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { useDropzone } from 'react-dropzone';
@@ -44,7 +44,7 @@ const ACCEPT = Object.fromEntries(DOCUMENT_CONTENT_TYPES.map(type => [type, ['.p
 /**
  * The documents group of the sidebar inside a workspace: each document with
  * its status, the count against the plan, a `+` to upload, and a menu to open
- * or delete each one. Loads more documents as the list scrolls.
+ * or delete each one, or retry a failed one. Loads more documents as the list scrolls.
  */
 export function SidebarDocuments() {
 	const params = useParams();
@@ -61,6 +61,11 @@ function WorkspaceDocuments({ workspaceId }: { readonly workspaceId: string }) {
 	const { getInputProps, open } = useDropzone({ accept: ACCEPT, noDrag: true, onDrop: (accepted, rejected) => add([...accepted, ...rejected.map(rejection => rejection.file)]) });
 	const loadMoreRef = useLoadMore(() => void documents.fetchNextPage(), documents.hasNextPage && !documents.isFetchingNextPage);
 	const [deleting, setDeleting] = useState<DocumentSummary | null>(null);
+	const retryDocument = useRetryDocument(workspaceId);
+	const retry = (document: DocumentSummary) =>
+		retryDocument.mutate(document, {
+			onError: error => toast.add({ title: t(error.code === 'quota_exceeded' ? 'app.documents.retryQuotaExceeded' : 'app.documents.retryFailed'), type: 'error' }),
+		});
 
 	const total = documents.data?.pages[0]?.total;
 	const items = documents.data?.pages.flatMap(page => page.items) ?? [];
@@ -89,7 +94,7 @@ function WorkspaceDocuments({ workspaceId }: { readonly workspaceId: string }) {
 					) : documents.isError ? (
 						<li className='px-2 py-1 text-destructive text-xs'>{t('app.documents.loadFailed')}</li>
 					) : (
-						items.map(document => <DocumentItem document={document} key={document.id} onDelete={setDeleting} />)
+						items.map(document => <DocumentItem document={document} key={document.id} onDelete={setDeleting} onRetry={retry} />)
 					)}
 					{documents.isFetchingNextPage ? <DocumentsSkeleton /> : null}
 					<li aria-hidden ref={loadMoreRef} />
@@ -103,10 +108,11 @@ function WorkspaceDocuments({ workspaceId }: { readonly workspaceId: string }) {
 interface DocumentItemProps {
 	readonly document: DocumentSummary;
 	readonly onDelete: (document: DocumentSummary) => void;
+	readonly onRetry: (document: DocumentSummary) => void;
 }
 
-/** A document with its status; right click or `⋯` opens its menu. */
-function DocumentItem({ document, onDelete }: DocumentItemProps) {
+/** A document with its status; right click or `⋯` opens its menu, which can retry it when its processing failed. */
+function DocumentItem({ document, onDelete, onRetry }: DocumentItemProps) {
 	const { t } = useTranslation();
 	const { isMobile } = useSidebar();
 	const tabs = useDocumentTabs();
@@ -136,6 +142,12 @@ function DocumentItem({ document, onDelete }: DocumentItemProps) {
 							<FileTextIcon />
 							{t('app.documents.open')}
 						</DropdownMenuItem>
+						{document.status === 'failed' ? (
+							<DropdownMenuItem onClick={() => onRetry(document)}>
+								<RotateCcwIcon />
+								{t('app.documents.retry')}
+							</DropdownMenuItem>
+						) : null}
 						<DropdownMenuItem onClick={() => onDelete(document)} variant='destructive'>
 							<TrashIcon />
 							{t('app.documents.delete')}
@@ -148,6 +160,12 @@ function DocumentItem({ document, onDelete }: DocumentItemProps) {
 					<FileTextIcon />
 					{t('app.documents.open')}
 				</ContextMenuItem>
+				{document.status === 'failed' ? (
+					<ContextMenuItem onClick={() => onRetry(document)}>
+						<RotateCcwIcon />
+						{t('app.documents.retry')}
+					</ContextMenuItem>
+				) : null}
 				<ContextMenuItem onClick={() => onDelete(document)} variant='destructive'>
 					<TrashIcon />
 					{t('app.documents.delete')}

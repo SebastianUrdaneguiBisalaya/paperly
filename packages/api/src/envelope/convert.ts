@@ -110,6 +110,7 @@ const DOCUMENT_CODES: Readonly<Record<DocumentErrorCode, ApiErrorCode>> = {
 	database_error: 'internal_error',
 	invalid_upload: 'validation_error',
 	not_found: 'not_found',
+	not_retryable: 'conflict',
 	quota_exceeded: 'quota_exceeded',
 	storage_error: 'internal_error',
 	task_error: 'internal_error',

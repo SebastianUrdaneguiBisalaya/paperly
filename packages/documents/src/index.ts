@@ -24,6 +24,7 @@ export { type CitationHighlight, type HighlightBox, toHighlight } from './highli
 export { type DocumentSummary, deleteDocument, getDocumentUrl, listDocuments } from './library/library';
 export { type ListDocumentsQuery, listDocumentsQuerySchema, MAX_DOCUMENT_QUERY_LENGTH } from './library/schemas';
 export { createDocumentProgressToken, type DocumentProgressToken, documentRunTag } from './progress/progress';
+export { type RetriedDocument, retryDocument } from './retry/retry';
 export type { DocumentStatus } from './shared/find-document';
 export { documentParamsSchema } from './shared/schemas';
 export { DOCUMENT_CONTENT_TYPES, type SignUploadBody, signUploadBodySchema } from './uploads/schemas';

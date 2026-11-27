@@ -30,16 +30,36 @@ export interface DocumentProcessing {
 /** The task that processes a document; other runs with its tag are ignored. */
 const INGEST_TASK = 'ingest-document';
 
+/** The fields of a realtime run used to pick the document's run. */
+export interface TaggedRun {
+	readonly id: string;
+	readonly taskIdentifier: string;
+}
+
+/**
+ * The run to follow among the runs with the document's tag: `runId` when
+ * given (a retry, whose failed run has the same tag), otherwise the
+ * `ingest-document` run.
+ *
+ * @param runs - The runs with the document's tag.
+ * @param runId - The run to follow, if known.
+ */
+export function pickIngestRun<TRun extends TaggedRun>(runs: readonly TRun[], runId: string | null): TRun | undefined {
+	if (runId !== null) return runs.find(run => run.id === runId);
+	return runs.find(run => run.taskIdentifier === INGEST_TASK);
+}
+
 /**
  * Subscribes to a document's processing run.
  *
  * @param workspaceId - The workspace.
  * @param documentId - The document; `null` subscribes to nothing.
+ * @param runId - The run to follow, e.g. after a retry; `null` for the document's `ingest-document` run.
  */
-export function useDocumentProcessing(workspaceId: string, documentId: string | null): DocumentProcessing {
+export function useDocumentProcessing(workspaceId: string, documentId: string | null, runId: string | null = null): DocumentProcessing {
 	const token = useQuery({ ...progressTokenQuery(workspaceId, documentId ?? ''), enabled: documentId !== null });
 	const { runs } = useRealtimeRunsWithTag(token.data?.tag ?? [], { accessToken: token.data?.token, enabled: token.data !== undefined, skipColumns: ['payload', 'output'] });
-	const run = runs.find(candidate => candidate.taskIdentifier === INGEST_TASK);
+	const run = pickIngestRun(runs, runId);
 	const metadata = processingMetadataSchema.safeParse(run?.metadata ?? {});
 	return {
 		stage: metadata.success ? (metadata.data.stage ?? null) : null,
@@ -55,7 +75,7 @@ export function useDocumentProcessing(workspaceId: string, documentId: string | 
  */
 export function useUploadProcessing(item: DocumentUploadItem): DocumentProcessing {
 	const queryClient = useQueryClient();
-	const processing = useDocumentProcessing(item.workspaceId, item.state === 'processing' ? item.documentId : null);
+	const processing = useDocumentProcessing(item.workspaceId, item.state === 'processing' ? item.documentId : null, item.runId);
 	const { id, state, workspaceId } = item;
 	const { status } = processing;
 

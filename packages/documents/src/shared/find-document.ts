@@ -23,6 +23,8 @@ export interface DocumentRow {
 	readonly sizeBytes: number;
 	readonly status: DocumentStatus;
 	readonly storageKey: string;
+	/** Pages (or units) of the file, once the processing has read them; `null` before. */
+	readonly unitCount: number | null;
 }
 
 const documentIdSchema = z.uuid();
@@ -48,7 +50,15 @@ export async function findDocument(access: WorkspaceAccess, documentId: string):
 	if (!isDocumentId(documentId)) return failure('not_found', 'Document not found.');
 	const rows = await attempt('database_error', 'Could not load the document.', () =>
 		db
-			.select({ createdAt: documents.createdAt, id: documents.id, name: documents.name, sizeBytes: documents.sizeBytes, status: documents.status, storageKey: documents.storageKey })
+			.select({
+				createdAt: documents.createdAt,
+				id: documents.id,
+				name: documents.name,
+				sizeBytes: documents.sizeBytes,
+				status: documents.status,
+				storageKey: documents.storageKey,
+				unitCount: documents.unitCount,
+			})
 			.from(documents)
 			.where(and(eq(documents.id, documentId), eq(documents.workspaceId, access.workspaceId)))
 			.limit(1)
