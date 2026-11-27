@@ -76,10 +76,9 @@ export function DocumentsPanel({ children, workspaceId }: DocumentsPanelProps) {
 	);
 }
 
-/** No documents yet: what can be uploaded and a button to pick files. */
+/** No documents yet: a button to pick files. */
 function DocumentsEmpty({ onPick }: { readonly onPick: () => void }) {
-	const { i18n, t } = useTranslation();
-	const { data: me } = useQuery(meQuery());
+	const { t } = useTranslation();
 	return (
 		<Empty className='flex-1'>
 			<EmptyHeader>
@@ -88,11 +87,6 @@ function DocumentsEmpty({ onPick }: { readonly onPick: () => void }) {
 				</EmptyMedia>
 				<EmptyTitle>{t('app.documents.empty.title')}</EmptyTitle>
 				<EmptyDescription>{t('app.documents.empty.description')}</EmptyDescription>
-				{me ? (
-					<EmptyDescription>
-						{t('app.documents.limits', { max: me.plan.maxDocuments, pages: me.plan.maxPagesPerDocument, size: formatMegabytes(me.plan.maxBytesPerFile, i18n.language) })}
-					</EmptyDescription>
-				) : null}
 			</EmptyHeader>
 			<EmptyContent>
 				<Button onClick={onPick}>
