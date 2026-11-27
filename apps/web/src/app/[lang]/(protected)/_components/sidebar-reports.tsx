@@ -38,7 +38,7 @@ import { Spinner } from '@paperly/ui/components/spinner';
 import { toast } from '@paperly/ui/components/toast';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { FileTextIcon, MoreHorizontalIcon, PencilIcon, PlusIcon, TrashIcon } from 'lucide-react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -57,18 +57,33 @@ export function SidebarReports() {
 	const params = useParams();
 	const workspaceId = typeof params.workspaceId === 'string' ? params.workspaceId : null;
 	if (!workspaceId) return null;
-	return <WorkspaceReports conversationId={typeof params.conversationId === 'string' ? params.conversationId : null} workspaceId={workspaceId} />;
+	return (
+		<WorkspaceReports
+			conversationId={typeof params.conversationId === 'string' ? params.conversationId : null}
+			editingId={typeof params.reportId === 'string' ? params.reportId : null}
+			workspaceId={workspaceId}
+		/>
+	);
 }
 
 interface WorkspaceReportsProps {
 	/** The open conversation, which a new report can be written from. */
 	readonly conversationId: string | null;
+	/** The report open in the editor page, if any. */
+	readonly editingId: string | null;
 	readonly workspaceId: string;
 }
 
-function WorkspaceReports({ conversationId, workspaceId }: WorkspaceReportsProps) {
+function WorkspaceReports({ conversationId, editingId, workspaceId }: WorkspaceReportsProps) {
 	const { t } = useTranslation();
-	const [activeId, setActiveId] = useReportParam();
+	const router = useRouter();
+	const [panelId, setPanelId] = useReportParam();
+	const activeId = editingId ?? panelId;
+	// In the editor page a report opens in the editor; elsewhere, in the report panel.
+	const setActiveId = (id: string | null) => {
+		if (editingId === null) return void setPanelId(id);
+		router.push(id ? `/w/${workspaceId}/reports/${id}` : `/w/${workspaceId}`);
+	};
 	const reports = useInfiniteQuery(reportsQuery(workspaceId));
 	const loadMoreRef = useLoadMore(() => void reports.fetchNextPage(), reports.hasNextPage && !reports.isFetchingNextPage);
 	const [creating, setCreating] = useState(false);
@@ -90,22 +105,15 @@ function WorkspaceReports({ conversationId, workspaceId }: WorkspaceReportsProps
 					) : reports.isError ? (
 						<li className='px-2 py-1 text-destructive text-xs'>{t('app.reports.loadFailed')}</li>
 					) : (
-						items.map(report => (
-							<ReportItem active={report.id === activeId} key={report.id} onDelete={setDeleting} onOpen={id => void setActiveId(id)} onRename={setRenaming} report={report} />
-						))
+						items.map(report => <ReportItem active={report.id === activeId} key={report.id} onDelete={setDeleting} onOpen={setActiveId} onRename={setRenaming} report={report} />)
 					)}
 					{reports.isFetchingNextPage ? <ReportsSkeleton /> : null}
 					<li aria-hidden ref={loadMoreRef} />
 				</SidebarMenu>
 			</SidebarGroupContent>
-			<NewReportDialog conversationId={conversationId} onCreated={id => void setActiveId(id)} onOpenChange={setCreating} open={creating} workspaceId={workspaceId} />
+			<NewReportDialog conversationId={conversationId} onCreated={setActiveId} onOpenChange={setCreating} open={creating} workspaceId={workspaceId} />
 			<RenameReportDialog onOpenChange={next => (next ? null : setRenaming(null))} report={renaming} workspaceId={workspaceId} />
-			<DeleteReportDialog
-				onDeleted={id => (id === activeId ? void setActiveId(null) : null)}
-				onOpenChange={next => (next ? null : setDeleting(null))}
-				report={deleting}
-				workspaceId={workspaceId}
-			/>
+			<DeleteReportDialog onDeleted={id => (id === activeId ? setActiveId(null) : null)} onOpenChange={next => (next ? null : setDeleting(null))} report={deleting} workspaceId={workspaceId} />
 		</SidebarGroup>
 	);
 }

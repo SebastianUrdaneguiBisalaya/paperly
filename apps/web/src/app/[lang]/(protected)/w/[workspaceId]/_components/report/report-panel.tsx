@@ -10,9 +10,11 @@ import { Skeleton } from '@paperly/ui/components/skeleton';
 import { Spinner } from '@paperly/ui/components/spinner';
 import { toast } from '@paperly/ui/components/toast';
 import { useQuery } from '@tanstack/react-query';
-import { AlertCircleIcon, DownloadIcon, XIcon } from 'lucide-react';
+import { AlertCircleIcon, PencilIcon, XIcon } from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { Streamdown } from 'streamdown';
+import { ExportPdfButton } from './export-pdf-button';
 import { RevisionReview } from './revision-review';
 
 interface ReportPanelProps {
@@ -24,7 +26,7 @@ interface ReportPanelProps {
 /**
  * The report open in the workspace view: its generation progress, then a
  * read-only preview of the current version, or the AI change awaiting a
- * decision as a diff. The header exports the version to PDF.
+ * decision as a diff. The header opens the editor and exports the version to PDF.
  */
 export function ReportPanel({ onClose, reportId, workspaceId }: ReportPanelProps) {
 	const { t } = useTranslation();
@@ -35,7 +37,15 @@ export function ReportPanel({ onClose, reportId, workspaceId }: ReportPanelProps
 		<section className='flex h-full min-h-0 flex-col'>
 			<header className='flex items-center gap-2 border-b px-3 py-2'>
 				<h2 className='min-w-0 flex-1 truncate font-medium text-sm'>{report.data?.title}</h2>
-				{report.data?.status === 'ready' && report.data.currentVersionId ? <ExportPdfButton reportId={reportId} versionId={report.data.currentVersionId} workspaceId={workspaceId} /> : null}
+				{report.data?.status === 'ready' && report.data.currentVersionId ? (
+					<>
+						<Button nativeButton={false} render={<Link href={`/w/${workspaceId}/reports/${reportId}`} />} size='sm' variant='outline'>
+							<PencilIcon />
+							{t('app.reports.panel.openEditor')}
+						</Button>
+						<ExportPdfButton reportId={reportId} versionId={report.data.currentVersionId} workspaceId={workspaceId} />
+					</>
+				) : null}
 				<Button onClick={onClose} size='icon-sm' title={t('app.reports.panel.close')} variant='ghost'>
 					<XIcon />
 					<span className='sr-only'>{t('app.reports.panel.close')}</span>
@@ -129,36 +139,6 @@ function useRevisionFailureToast(revision: PendingRevision | null | undefined) {
 		if (seen.current !== undefined && failedId !== null && failedId !== seen.current) toast.add({ title: t('app.reports.revision.failed'), type: 'error' });
 		if (seen.current === undefined || failedId !== null) seen.current = failedId;
 	}, [revision, t]);
-}
-
-interface ExportPdfButtonProps {
-	readonly reportId: string;
-	readonly versionId: string;
-	readonly workspaceId: string;
-}
-
-/** Exports the current version; a toast offers the download when the PDF is ready. */
-function ExportPdfButton({ reportId, versionId, workspaceId }: ExportPdfButtonProps) {
-	const { t } = useTranslation();
-	const exportPdf = useExportReportPdf(workspaceId, reportId);
-
-	const start = () =>
-		exportPdf.mutate(versionId, {
-			onError: () => toast.add({ title: t('app.reports.panel.exportFailed'), type: 'error' }),
-			onSuccess: ({ url }) =>
-				toast.add({
-					actionProps: { children: t('app.reports.panel.download'), onClick: () => window.location.assign(url) },
-					title: t('app.reports.panel.exportReady'),
-					type: 'success',
-				}),
-		});
-
-	return (
-		<Button disabled={exportPdf.isPending} onClick={start} size='sm' variant='outline'>
-			{exportPdf.isPending ? <Spinner /> : <DownloadIcon />}
-			{t('app.reports.panel.exportPdf')}
-		</Button>
-	);
 }
 
 function Message({ text }: { readonly text: string }) {

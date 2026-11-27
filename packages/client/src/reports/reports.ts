@@ -49,8 +49,11 @@ const versionFields = {
 	version: z.number(),
 };
 
-/** A version as listed, or as returned by accepting a revision. */
-const versionSummarySchema = z.object(versionFields).readonly();
+/** A version as listed, or as returned by a commit, a restore or an accepted revision. */
+export const versionSummarySchema = z.object(versionFields).readonly();
+
+/** A version as listed. */
+export type VersionSummary = z.infer<typeof versionSummarySchema>;
 
 /** A version with its content. */
 export const versionSchema = z.object({ ...versionFields, content: reportDocumentSchema }).readonly();
@@ -100,13 +103,15 @@ export const reportKeys = {
 	detail: (workspaceId: string, reportId: string) => [...reportKeys.all, 'detail', workspaceId, reportId] as const,
 	version: (workspaceId: string, reportId: string, versionId: string) => [...reportKeys.all, 'version', workspaceId, reportId, versionId] as const,
 	pending: (workspaceId: string, reportId: string) => [...reportKeys.all, 'pending', workspaceId, reportId] as const,
+	versions: (workspaceId: string, reportId: string) => [...reportKeys.all, 'versions', workspaceId, reportId] as const,
 };
 
 function reportsPath(workspaceId: string): string {
 	return `/api/workspaces/${encodeURIComponent(workspaceId)}/reports`;
 }
 
-function reportPath(workspaceId: string, reportId: string): string {
+/** The API path of a report. */
+export function reportPath(workspaceId: string, reportId: string): string {
 	return `${reportsPath(workspaceId)}/${encodeURIComponent(reportId)}`;
 }
 
@@ -263,11 +268,12 @@ export function useExportReportPdf(workspaceId: string, reportId: string) {
 	});
 }
 
-/** Refetches a report, its pending revision and the lists, e.g. after its run ends or a revision is accepted. */
+/** Refetches a report, its pending revision, its versions and the lists, e.g. after its run ends or a new version. */
 export async function refetchReport(queryClient: QueryClient, workspaceId: string, reportId: string): Promise<void> {
 	await Promise.all([
 		queryClient.invalidateQueries({ queryKey: reportKeys.detail(workspaceId, reportId) }),
 		queryClient.invalidateQueries({ queryKey: reportKeys.pending(workspaceId, reportId) }),
+		queryClient.invalidateQueries({ queryKey: reportKeys.versions(workspaceId, reportId) }),
 		queryClient.invalidateQueries({ queryKey: reportKeys.lists(workspaceId) }),
 	]);
 }

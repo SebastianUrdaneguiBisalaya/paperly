@@ -26,6 +26,7 @@
     "@paperly/ui": "workspace:*",
     "@paperly/workspaces": "workspace:*",
     "@tanstack/react-query": "catalog:",
+    "@useblocknotes/react": "catalog:",
     "@usehotkeys/core": "catalog:",
     "@usehotkeys/react": "catalog:",
     "@usesounds/core": "catalog:",
@@ -42,6 +43,7 @@
     "react-dropzone": "catalog:",
     "react-hook-form": "7.92.0",
     "react-resizable-panels": "catalog:",
+    "recharts": "catalog:",
     "streamdown": "catalog:",
     "zod": "catalog:",
     "zustand": "catalog:"
