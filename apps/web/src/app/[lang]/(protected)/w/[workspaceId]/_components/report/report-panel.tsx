@@ -1,6 +1,6 @@
 'use client';
 
-import { pendingRevisionQuery, type ReportSummary, reportQuery, useExportReportPdf, useReportRunProgress, versionQuery } from '@paperly/client';
+import { type PendingRevision, pendingRevisionQuery, type ReportSummary, reportQuery, useExportReportPdf, useReportRunProgress, versionQuery } from '@paperly/client';
 import { useTranslation } from '@paperly/i18n/react';
 import { reportMarkdown } from '@paperly/report-blocks';
 import { Alert, AlertDescription } from '@paperly/ui/components/alert';
@@ -11,6 +11,7 @@ import { Spinner } from '@paperly/ui/components/spinner';
 import { toast } from '@paperly/ui/components/toast';
 import { useQuery } from '@tanstack/react-query';
 import { AlertCircleIcon, DownloadIcon, XIcon } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { Streamdown } from 'streamdown';
 import { RevisionReview } from './revision-review';
 
@@ -89,6 +90,7 @@ function CurrentVersion({ reportId, revising, versionId, workspaceId }: CurrentV
 	const { t } = useTranslation();
 	const version = useQuery(versionQuery(workspaceId, reportId, versionId));
 	const pending = useQuery(pendingRevisionQuery(workspaceId, reportId));
+	useRevisionFailureToast(pending.data);
 
 	if (version.isPending) return <PreviewSkeleton />;
 	if (version.isError) return <Message text={t('app.reports.panel.loadFailed')} />;
@@ -111,6 +113,22 @@ function CurrentVersion({ reportId, revising, versionId, workspaceId }: CurrentV
 			)}
 		</div>
 	);
+}
+
+/**
+ * Tells the user when a revision fails while the panel is open. A failure
+ * already there when the panel opens is old news and is not shown again.
+ */
+function useRevisionFailureToast(revision: PendingRevision | null | undefined) {
+	const { t } = useTranslation();
+	const seen = useRef<string | null | undefined>(undefined);
+
+	useEffect(() => {
+		if (revision === undefined) return;
+		const failedId = revision?.status === 'failed' ? revision.id : null;
+		if (seen.current !== undefined && failedId !== null && failedId !== seen.current) toast.add({ title: t('app.reports.revision.failed'), type: 'error' });
+		if (seen.current === undefined || failedId !== null) seen.current = failedId;
+	}, [revision, t]);
 }
 
 interface ExportPdfButtonProps {
