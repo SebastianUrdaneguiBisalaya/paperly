@@ -132,6 +132,7 @@ export const es: Translation = {
 			chats: 'Chats',
 			documents: 'Documentos',
 			reports: 'Reportes',
+			toggle: 'Mostrar u ocultar la barra lateral',
 		},
 		search: {
 			actions: 'Acciones rápidas',
@@ -216,6 +217,7 @@ export const es: Translation = {
 				model: 'Modelo',
 				placeholder: 'Pregunta sobre tus documentos…',
 				send: 'Enviar',
+				sendMessage: 'Enviar mensaje',
 				stop: 'Detener',
 			},
 			deleteDialog: {
@@ -410,7 +412,13 @@ export const es: Translation = {
 				billing: 'Facturación',
 				label: 'Secciones de configuración',
 				preferences: 'Preferencias',
+				shortcuts: 'Atajos',
 				workspaces: 'Workspaces',
+			},
+			shortcuts: {
+				description: 'Los atajos disponibles en esta página.',
+				empty: 'No hay atajos en esta página.',
+				title: 'Atajos de teclado',
 			},
 			account: {
 				avatar: 'Avatar',
