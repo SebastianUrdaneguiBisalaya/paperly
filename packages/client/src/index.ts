@@ -97,6 +97,7 @@ export {
 	type NewReport,
 	type PendingRevision,
 	pendingRevisionQuery,
+	type ReadyRevision,
 	type ReportStatus,
 	type ReportSummary,
 	type ReportVersion,
