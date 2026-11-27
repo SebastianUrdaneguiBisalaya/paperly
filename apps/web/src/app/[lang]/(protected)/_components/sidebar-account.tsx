@@ -18,7 +18,7 @@ export async function SidebarAccount() {
 	return (
 		<>
 			<HydrationBoundary state={dehydrate(queryClient)}>
-				<CreditsMeter />
+				<CreditsMeter initialCredits={me?.credits ?? null} />
 			</HydrationBoundary>
 			<UserMenu user={{ email, image: image ?? null, name }} />
 		</>
