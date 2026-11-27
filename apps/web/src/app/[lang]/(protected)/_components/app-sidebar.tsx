@@ -1,6 +1,7 @@
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarRail } from '@paperly/ui/components/sidebar';
 import { Skeleton } from '@paperly/ui/components/skeleton';
 import { Suspense } from 'react';
+import { CommandSearch } from './command-search';
 import { SidebarAccount } from './sidebar-account';
 import { SidebarChats } from './sidebar-chats';
 import { SidebarDocuments } from './sidebar-documents';
@@ -8,7 +9,7 @@ import { SidebarReports } from './sidebar-reports';
 import { SidebarWorkspaces } from './sidebar-workspaces';
 
 /**
- * The app sidebar: the workspace switcher goes in the header, the documents,
+ * The app sidebar: the workspace switcher and the search (⌘K) go in the header, the documents,
  * chats and reports groups in the content (each filled by its feature), and
  * the credits and the user menu in the footer. Collapses to icons (⌘B).
  */
@@ -18,6 +19,10 @@ export function AppSidebar() {
 			<SidebarHeader>
 				<Suspense fallback={<WorkspaceSkeleton />}>
 					<SidebarWorkspaces />
+				</Suspense>
+				{/* It reads the workspace from the URL, so it renders inside Suspense. */}
+				<Suspense>
+					<CommandSearch />
 				</Suspense>
 			</SidebarHeader>
 			<SidebarContent>
