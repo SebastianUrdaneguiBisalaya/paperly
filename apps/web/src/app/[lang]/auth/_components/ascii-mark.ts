@@ -2,8 +2,11 @@ import type { Grid } from './ascii-field';
 
 // The mask is drawn this many times finer than the grid, so each cell gets a coverage between 0 and 1.
 const SUPERSAMPLE = 4;
-// Share of the field's smaller side the logo takes.
-const MAX_SIZE = 0.62;
+// Share of the field's smaller side the icon takes.
+const ICON_SIZE = 0.4;
+// The word is as wide as this share of the icon, and sits this share of the icon below it.
+const WORD_WIDTH = 1.15;
+const WORD_GAP = 0.16;
 
 interface Bounds {
 	readonly height: number;
@@ -38,8 +41,19 @@ export function opaqueBounds(image: HTMLImageElement): Bounds {
 	return { x: left, y: top, width: right - left + 1, height: bottom - top + 1 };
 }
 
-/** Lays the logo out in the middle of the grid and writes how much of each cell its opaque pixels cover. */
-export function measureLogo(grid: Grid, logo: HTMLImageElement, bounds: Bounds) {
+interface MarkOptions {
+	/** The logo's visible pixels, from `opaqueBounds`. */
+	readonly bounds: Bounds;
+	/** The font family the word is drawn with. */
+	readonly font: string;
+	readonly logo: HTMLImageElement;
+	readonly word: string;
+}
+
+/**
+ * Lays the icon out with the word under it, both centered in the grid, and writes how much of each cell they cover.
+ */
+export function measureMark(grid: Grid, { logo, bounds, word, font }: MarkOptions) {
 	const { cols, rows, cellWidth, cellHeight } = grid;
 	const gridWidth = cols * cellWidth;
 	const gridHeight = rows * cellHeight;
@@ -52,10 +66,26 @@ export function measureLogo(grid: Grid, logo: HTMLImageElement, bounds: Bounds) 
 	// Draw in CSS pixels; the mask's pixels are not square because the cells aren't.
 	context.scale(SUPERSAMPLE / cellWidth, SUPERSAMPLE / cellHeight);
 
-	const scale = (Math.min(gridWidth, gridHeight) * MAX_SIZE) / Math.max(bounds.width, bounds.height);
-	const width = bounds.width * scale;
-	const height = bounds.height * scale;
-	context.drawImage(logo, bounds.x, bounds.y, bounds.width, bounds.height, (gridWidth - width) / 2, (gridHeight - height) / 2, width, height);
+	const iconSize = Math.min(gridWidth, gridHeight) * ICON_SIZE;
+	const scale = iconSize / Math.max(bounds.width, bounds.height);
+	const iconWidth = bounds.width * scale;
+	const iconHeight = bounds.height * scale;
+
+	// The word is measured at a reference size, then scaled to its share of the icon's width.
+	const reference = 100;
+	context.font = `600 ${reference}px ${font}`;
+	const metrics = context.measureText(word);
+	const wordScale = (iconWidth * WORD_WIDTH) / (metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight);
+	const wordWidth = (metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight) * wordScale;
+	const wordAscent = metrics.actualBoundingBoxAscent * wordScale;
+	const wordHeight = wordAscent + metrics.actualBoundingBoxDescent * wordScale;
+	const gap = iconSize * WORD_GAP;
+
+	const top = (gridHeight - (iconHeight + gap + wordHeight)) / 2;
+	context.drawImage(logo, bounds.x, bounds.y, bounds.width, bounds.height, (gridWidth - iconWidth) / 2, top, iconWidth, iconHeight);
+	context.font = `600 ${reference * wordScale}px ${font}`;
+	context.textBaseline = 'alphabetic';
+	context.fillText(word, (gridWidth - wordWidth) / 2 + metrics.actualBoundingBoxLeft * wordScale, top + iconHeight + gap + wordAscent);
 
 	const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
 	const samples = SUPERSAMPLE * SUPERSAMPLE * 255;
