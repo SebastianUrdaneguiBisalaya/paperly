@@ -560,7 +560,8 @@ export const es: Translation = {
 				title: '¿En qué idioma prefieres las respuestas?',
 			},
 			country: {
-				placeholder: 'Selecciona tu país',
+				empty: 'No se encontraron países.',
+				placeholder: 'Busca tu país',
 				title: '¿Desde qué país usas Paperly?',
 			},
 			documentTypes: {

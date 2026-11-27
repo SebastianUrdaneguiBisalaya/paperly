@@ -559,7 +559,8 @@ export const en = {
 				title: 'Which language do you prefer for the answers?',
 			},
 			country: {
-				placeholder: 'Select your country',
+				empty: 'No countries found.',
+				placeholder: 'Search for your country',
 				title: 'Which country do you use Paperly from?',
 			},
 			documentTypes: {
