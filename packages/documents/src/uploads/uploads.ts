@@ -10,12 +10,10 @@ import { checkQuota } from '@paperly/billing';
 import { db } from '@paperly/database';
 import { ABANDONED_UPLOAD_AFTER_MS, documents } from '@paperly/database/schema';
 import { documentUploadPrefix, type PresignedUpload } from '@paperly/storage';
-import type { IngestDocumentTask } from '@paperly/trigger/contracts';
-import { idempotencyKeys, tasks } from '@trigger.dev/sdk';
 import { and, eq } from 'drizzle-orm';
 import { attempt, type DocumentResult, failure, fromBilling, fromStorage, success } from '../errors';
-import { documentRunTag } from '../progress/progress';
 import { type DocumentStatus, findDocument } from '../shared/find-document';
+import { triggerIngestion } from '../shared/ingestion';
 import { getStorage } from '../shared/storage';
 import { DOCUMENT_CONTENT_TYPES, type SignUploadBody } from './schemas';
 
@@ -100,17 +98,7 @@ export async function confirmDocumentUpload(access: WorkspaceAccess, documentId:
 	}
 	if (stored.data.size !== sizeBytes) return failure('upload_missing', 'The uploaded file does not match the signed upload.');
 
-	const triggered = await attempt('task_error', 'Could not trigger the document ingestion.', async () =>
-		tasks.trigger<IngestDocumentTask>(
-			'ingest-document',
-			{ documentId: id },
-			{
-				concurrencyKey: access.userId,
-				idempotencyKey: await idempotencyKeys.create(`ingest-${id}`, { scope: 'global' }),
-				tags: [documentRunTag(id)],
-			}
-		)
-	);
+	const triggered = await triggerIngestion(access.userId, id);
 	if (!triggered.ok) return triggered;
 
 	const updated = await attempt('database_error', 'Could not update the document status.', () =>

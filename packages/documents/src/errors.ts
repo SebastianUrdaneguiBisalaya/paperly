@@ -13,13 +13,14 @@ import type { StorageError } from '@paperly/storage';
  * - `quota_exceeded`: the plan does not allow the file's size or another document.
  * - `not_found`: the document (or the cited blocks) does not exist in the workspace.
  * - `upload_missing`: the file was not uploaded yet, or does not match the signed upload.
+ * - `not_retryable`: only a `failed` document can be retried.
  * - `invalid_upload`: S3 rejected the upload request (see {@link DocumentError.issues}).
  * - `billing_error`: the plan could not be read (e.g. the account has no subscription).
  * - `storage_error`: S3 failed (configuration, credentials or network).
  * - `database_error`: the database query failed.
  * - `task_error`: a Trigger.dev call failed.
  */
-export type DocumentErrorCode = 'quota_exceeded' | 'not_found' | 'upload_missing' | 'invalid_upload' | 'billing_error' | 'storage_error' | 'database_error' | 'task_error';
+export type DocumentErrorCode = 'quota_exceeded' | 'not_found' | 'upload_missing' | 'not_retryable' | 'invalid_upload' | 'billing_error' | 'storage_error' | 'database_error' | 'task_error';
 
 /** Optional details attached to a {@link DocumentError}. */
 export interface DocumentErrorOptions {
