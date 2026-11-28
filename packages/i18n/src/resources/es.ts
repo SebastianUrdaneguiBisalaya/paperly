@@ -419,6 +419,7 @@ export const es: Translation = {
 				avatarInvalid: 'Elige una imagen JPEG, PNG o WebP de hasta 2 MB.',
 				avatarUploadFailed: 'No pudimos subir tu avatar. Inténtalo de nuevo.',
 				avatarUploaded: 'Tu avatar se actualizó.',
+				avatarUploading: 'Subiendo avatar',
 				changeAvatar: 'Cambiar avatar',
 				description: 'Tu nombre, correo y avatar.',
 				email: 'Correo',
