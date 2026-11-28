@@ -11,12 +11,11 @@ import type { BillingError } from '@paperly/billing';
  *
  * - `not_found`: the conversation does not exist in the workspace.
  * - `quota_exceeded`: the user has no credits left this period.
- * - `invalid_model`: the requested model is not an active chat model of the catalog.
  * - `billing_error`: the plan could not be read (e.g. the account has no subscription).
  * - `ai_error`: the model or the retrieval could not be prepared.
  * - `database_error`: the database query failed.
  */
-export type ChatErrorCode = 'not_found' | 'quota_exceeded' | 'invalid_model' | 'billing_error' | 'ai_error' | 'database_error';
+export type ChatErrorCode = 'not_found' | 'quota_exceeded' | 'billing_error' | 'ai_error' | 'database_error';
 
 /** The single error type returned by the chat package. */
 export class ChatError extends Error {
@@ -26,7 +25,7 @@ export class ChatError extends Error {
 
 	/**
 	 * @param code - The error category.
-	 * @param message - A human-readable description; safe to show for `not_found`, `quota_exceeded` and `invalid_model`.
+	 * @param message - A human-readable description; safe to show for `not_found` and `quota_exceeded`.
 	 * @param cause - The underlying error, if any.
 	 */
 	constructor(code: ChatErrorCode, message: string, cause?: Error) {

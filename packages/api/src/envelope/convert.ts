@@ -132,7 +132,6 @@ const CHAT_CODES: Readonly<Record<ChatErrorCode, ApiErrorCode>> = {
 	ai_error: 'internal_error',
 	billing_error: 'internal_error',
 	database_error: 'internal_error',
-	invalid_model: 'validation_error',
 	not_found: 'not_found',
 	quota_exceeded: 'quota_exceeded',
 };
