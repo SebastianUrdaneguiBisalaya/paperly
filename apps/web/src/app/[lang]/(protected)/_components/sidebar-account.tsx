@@ -5,7 +5,7 @@ import { getMe, getSession } from '@/lib/session';
 import { UsageMeters } from './usage-meters';
 import { UserMenu } from './user-menu';
 
-/** The footer of the sidebar: the credits of the period, prefetched for the first paint, and the user menu. */
+/** The footer of the sidebar: the credits of the period and the user menu, with the account prefetched for the first paint. */
 export async function SidebarAccount() {
 	const session = await getSession();
 	if (!session.ok) return null;
@@ -19,8 +19,8 @@ export async function SidebarAccount() {
 		<>
 			<HydrationBoundary state={dehydrate(queryClient)}>
 				<UsageMeters initialCredits={me?.credits ?? null} />
+				<UserMenu user={{ email, image: image ?? null, name }} />
 			</HydrationBoundary>
-			<UserMenu user={{ email, image: image ?? null, name }} />
 		</>
 	);
 }

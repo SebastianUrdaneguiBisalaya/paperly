@@ -1,5 +1,6 @@
 'use client';
 
+import { meQuery } from '@paperly/client';
 import { isLocale, LOCALES, type Locale, serializeLocaleCookie } from '@paperly/i18n';
 import { useLocale, useTranslation } from '@paperly/i18n/react';
 import { Avatar, AvatarFallback, AvatarImage } from '@paperly/ui/components/avatar';
@@ -19,6 +20,7 @@ import {
 } from '@paperly/ui/components/dropdown-menu';
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '@paperly/ui/components/sidebar';
 import { toast } from '@paperly/ui/components/toast';
+import { useQuery } from '@tanstack/react-query';
 import { ChevronsUpDownIcon, CreditCardIcon, LanguagesIcon, LogOutIcon, PaletteIcon, SlidersHorizontalIcon, UserIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
@@ -36,8 +38,13 @@ interface UserMenuProps {
 	readonly user: { readonly email: string; readonly image: string | null; readonly name: string };
 }
 
-/** The user in the sidebar footer: the account, preferences and billing settings, theme, language and sign out. */
-export function UserMenu({ user }: UserMenuProps) {
+/**
+ * The user in the sidebar footer: the account, preferences and billing settings, theme, language and sign out.
+ * It follows the account query, so a new avatar or name shows without reloading; `user` (the session) is shown until it loads.
+ */
+export function UserMenu({ user: sessionUser }: UserMenuProps) {
+	const { data: me } = useQuery(meQuery());
+	const user = me?.user ?? sessionUser;
 	const { t } = useTranslation();
 	const locale = useLocale();
 	const router = useRouter();
