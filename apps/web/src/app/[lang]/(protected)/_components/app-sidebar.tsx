@@ -7,12 +7,13 @@ import { SidebarAccount } from './sidebar-account';
 import { SidebarChats } from './sidebar-chats';
 import { SidebarDocuments } from './sidebar-documents';
 import { SidebarReports } from './sidebar-reports';
+import { SidebarToggle } from './sidebar-toggle';
 import { SidebarWorkspaces } from './sidebar-workspaces';
 
 /**
- * The app sidebar: the Paperly brand, the workspace switcher and the search (⌘K) go in the header, the documents,
- * chats and reports groups in the content (each filled by its feature), and
- * the credits and the user menu in the footer. Collapses to icons (⌘B).
+ * The app sidebar: the Paperly brand with the toggle, the workspace switcher and the search (⌘K) go in the header,
+ * the documents, chats and reports groups in the content (each filled by its feature), and the usage, a separator
+ * and the user menu in the footer. Collapses to icons (⌘B); collapsed, the toggle sits in the footer.
  */
 export function AppSidebar() {
 	return (
@@ -46,12 +47,18 @@ export function AppSidebar() {
 	);
 }
 
-/** The Paperly logo and name. The icon is black, so it is inverted in the dark theme; the name hides when the sidebar collapses. */
+/**
+ * The Paperly logo and name, with the sidebar toggle at the other end. The icon is black, so it is inverted in the
+ * dark theme; the name and the toggle hide when the sidebar collapses (the toggle moves to the footer).
+ */
 function Brand() {
 	return (
-		<div className='flex h-10 items-center gap-2 px-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0'>
-			<Image alt='' className='shrink-0 dark:invert' height={24} priority src='/paperly-logo.png' width={24} />
-			<span className='font-heading font-semibold text-base tracking-tight group-data-[collapsible=icon]:hidden'>Paperly</span>
+		<div className='flex h-10 items-center justify-between gap-2 ps-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0'>
+			<div className='flex min-w-0 items-center gap-2'>
+				<Image alt='' className='shrink-0 dark:invert' height={24} priority src='/paperly-logo.png' width={24} />
+				<span className='font-heading font-semibold text-base tracking-tight group-data-[collapsible=icon]:hidden'>Paperly</span>
+			</div>
+			<SidebarToggle className='group-data-[collapsible=icon]:hidden' />
 		</div>
 	);
 }

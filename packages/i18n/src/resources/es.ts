@@ -394,6 +394,7 @@ export const es: Translation = {
 		},
 		usage: {
 			documents: 'Documentos en este workspace',
+			title: 'Uso del plan',
 			value: '{{used}} / {{max}}',
 			workspaces: 'Workspaces',
 		},

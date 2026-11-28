@@ -393,6 +393,7 @@ export const en = {
 		},
 		usage: {
 			documents: 'Documents in this workspace',
+			title: 'Plan usage',
 			value: '{{used}} / {{max}}',
 			workspaces: 'Workspaces',
 		},

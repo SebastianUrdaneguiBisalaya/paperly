@@ -1,26 +1,12 @@
 'use client';
 
-import {
-	DOCUMENT_CONTENT_TYPES,
-	type DocumentUploadItem,
-	dismissRejections,
-	documentsQuery,
-	meQuery,
-	useAddDocuments,
-	useDocumentUploads,
-	useFileRejections,
-	useRemoveUpload,
-	useUploadProcessing,
-} from '@paperly/client';
+import { DOCUMENT_CONTENT_TYPES, dismissRejections, documentsQuery, meQuery, useAddDocuments, useDocumentUploads, useFileRejections } from '@paperly/client';
 import { useTranslation } from '@paperly/i18n/react';
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@paperly/ui/components/alert';
-import { Attachment, AttachmentAction, AttachmentActions, AttachmentContent, AttachmentDescription, AttachmentGroup, AttachmentMedia, AttachmentTitle } from '@paperly/ui/components/attachment';
 import { Button } from '@paperly/ui/components/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@paperly/ui/components/empty';
-import { Progress } from '@paperly/ui/components/progress';
-import { Spinner } from '@paperly/ui/components/spinner';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { AlertCircleIcon, CheckIcon, FileTextIcon, UploadIcon, XIcon } from 'lucide-react';
+import { AlertCircleIcon, FileTextIcon, UploadIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { formatMegabytes } from '../../../_lib/format-bytes';
@@ -36,8 +22,8 @@ interface DocumentsPanelProps {
 
 /**
  * The documents panel of the workspace: PDFs dropped anywhere on it are
- * uploaded, with the progress of each one; files the plan does not allow are
- * explained before any request. Without documents it shows the empty state.
+ * uploaded (their progress shows in the upload toasts); files the plan does
+ * not allow are explained before any request. Without documents it shows the empty state.
  */
 export function DocumentsPanel({ children, workspaceId }: DocumentsPanelProps) {
 	const { t } = useTranslation();
@@ -58,13 +44,6 @@ export function DocumentsPanel({ children, workspaceId }: DocumentsPanelProps) {
 			<input {...getInputProps()} />
 			<div className='flex flex-col gap-3 empty:hidden [&:not(:empty)]:p-3'>
 				<FileRejections workspaceId={workspaceId} />
-				{uploads.length > 0 ? (
-					<AttachmentGroup>
-						{uploads.map(item => (
-							<UploadAttachment item={item} key={item.id} />
-						))}
-					</AttachmentGroup>
-				) : null}
 			</div>
 			{empty ? <DocumentsEmpty onPick={open} /> : <div className='flex min-h-0 flex-1 flex-col'>{children}</div>}
 			{isDragActive ? (
@@ -124,40 +103,5 @@ function FileRejections({ workspaceId }: { readonly workspaceId: string }) {
 				</Button>
 			</AlertAction>
 		</Alert>
-	);
-}
-
-/** One upload: its progress while uploading, its processing stage, then done or failed. */
-function UploadAttachment({ item }: { readonly item: DocumentUploadItem }) {
-	const { t } = useTranslation();
-	const remove = useRemoveUpload();
-	const processing = useUploadProcessing(item);
-
-	const description =
-		item.state === 'uploading'
-			? t('app.documents.upload.uploading', { percent: item.percent })
-			: item.state === 'processing'
-				? t(`app.documents.upload.stage.${processing.stage ?? 'queued'}`)
-				: item.state === 'done'
-					? t('app.documents.upload.done')
-					: t(`app.documents.upload.failure.${item.failure ?? 'upload_failed'}`);
-
-	return (
-		<Attachment className='w-64' state={item.state}>
-			<AttachmentMedia>{item.state === 'error' ? <AlertCircleIcon /> : item.state === 'done' ? <CheckIcon /> : item.state === 'processing' ? <Spinner /> : <FileTextIcon />}</AttachmentMedia>
-			<AttachmentContent>
-				<AttachmentTitle>{item.name}</AttachmentTitle>
-				<AttachmentDescription>{description}</AttachmentDescription>
-				{item.state === 'uploading' || item.state === 'processing' ? (
-					// Indeterminate (`null`) while processing: the run reports stages, not a percentage.
-					<Progress aria-label={t('app.documents.upload.progress')} className='mt-1.5' value={item.state === 'uploading' ? item.percent : null} />
-				) : null}
-			</AttachmentContent>
-			<AttachmentActions>
-				<AttachmentAction aria-label={t('app.documents.upload.remove')} onClick={() => remove(item.id)}>
-					<XIcon />
-				</AttachmentAction>
-			</AttachmentActions>
-		</Attachment>
 	);
 }
