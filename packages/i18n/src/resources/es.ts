@@ -152,8 +152,10 @@ export const es: Translation = {
 			retry: 'Reintentar',
 			retryFailed: 'No pudimos reintentar el documento. Inténtalo de nuevo.',
 			retryQuotaExceeded: 'Tu plan no permite procesar este documento de nuevo (créditos o páginas).',
+			hidePanel: 'Ocultar documentos',
 			menu: 'Acciones del documento',
 			open: 'Abrir',
+			showPanel: 'Mostrar documentos',
 			deleteDialog: {
 				cancel: 'Cancelar',
 				confirm: 'Eliminar',
@@ -213,8 +215,6 @@ export const es: Translation = {
 				sources: 'Fuentes',
 			},
 			composer: {
-				defaultModel: '{{model}} · predeterminado',
-				model: 'Modelo',
 				placeholder: 'Pregunta sobre tus documentos…',
 				send: 'Enviar',
 				sendMessage: 'Enviar mensaje',
@@ -227,8 +227,7 @@ export const es: Translation = {
 				title: '¿Eliminar este chat?',
 			},
 			empty: {
-				description: 'Las respuestas citan los pasajes de tus documentos de los que salen.',
-				title: 'Pregúntale a tus documentos',
+				title: '¿Qué quieres descubrir hoy?',
 			},
 			errors: {
 				generic: 'No pudimos responder. Inténtalo de nuevo.',

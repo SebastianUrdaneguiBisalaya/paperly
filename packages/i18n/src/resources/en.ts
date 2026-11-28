@@ -151,8 +151,10 @@ export const en = {
 			retry: 'Retry',
 			retryFailed: 'We couldn’t retry the document. Try again.',
 			retryQuotaExceeded: 'Your plan doesn’t allow processing this document again (credits or pages).',
+			hidePanel: 'Hide documents',
 			menu: 'Document actions',
 			open: 'Open',
+			showPanel: 'Show documents',
 			deleteDialog: {
 				cancel: 'Cancel',
 				confirm: 'Delete',
@@ -212,8 +214,6 @@ export const en = {
 				sources: 'Sources',
 			},
 			composer: {
-				defaultModel: '{{model}} · default',
-				model: 'Model',
 				placeholder: 'Ask about your documents…',
 				send: 'Send',
 				sendMessage: 'Send message',
@@ -226,8 +226,7 @@ export const en = {
 				title: 'Delete this chat?',
 			},
 			empty: {
-				description: 'Answers cite the passages of your documents they come from.',
-				title: 'Ask your documents',
+				title: 'What do you want to uncover today?',
 			},
 			errors: {
 				generic: 'We couldn’t answer. Try again.',
