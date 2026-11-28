@@ -11,7 +11,7 @@ import { useChat } from '@ai-sdk/react';
 import { API_ERROR_CODES } from '@paperly/api';
 import { type InfiniteData, useQueryClient } from '@tanstack/react-query';
 import { DefaultChatTransport, type UIMessage } from 'ai';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo } from 'react';
 import { z } from 'zod';
 import { accountKeys } from '../account/me';
 import type { ClientErrorCode } from '../api/errors';
@@ -90,21 +90,15 @@ export interface ConversationChat {
  * Chats in a conversation. When an answer ends, the conversation (marked
  * stale, without refetching while it is open), the conversations lists (their
  * order) and the account (credits) are invalidated.
- *
- * @param model - The chat model to answer with; `null` for the default one.
  */
-export function useConversationChat(workspaceId: string, conversationId: string, model: string | null): ConversationChat {
+export function useConversationChat(workspaceId: string, conversationId: string): ConversationChat {
 	const queryClient = useQueryClient();
-	const modelRef = useRef(model);
-	useEffect(() => {
-		modelRef.current = model;
-	}, [model]);
 
 	const transport = useMemo(
 		() =>
 			new DefaultChatTransport({
 				api: `${conversationPath(workspaceId, conversationId)}/messages`,
-				prepareSendMessagesRequest: ({ messages }) => ({ body: { content: lastUserText(messages), ...(modelRef.current ? { model: modelRef.current } : {}) } }),
+				prepareSendMessagesRequest: ({ messages }) => ({ body: { content: lastUserText(messages) } }),
 			}),
 		[conversationId, workspaceId]
 	);

@@ -213,8 +213,6 @@ export const es: Translation = {
 				sources: 'Fuentes',
 			},
 			composer: {
-				defaultModel: '{{model}} · predeterminado',
-				model: 'Modelo',
 				placeholder: 'Pregunta sobre tus documentos…',
 				send: 'Enviar',
 				sendMessage: 'Enviar mensaje',
@@ -227,8 +225,7 @@ export const es: Translation = {
 				title: '¿Eliminar este chat?',
 			},
 			empty: {
-				description: 'Las respuestas citan los pasajes de tus documentos de los que salen.',
-				title: 'Pregúntale a tus documentos',
+				title: '¿Qué quieres descubrir hoy?',
 			},
 			errors: {
 				generic: 'No pudimos responder. Inténtalo de nuevo.',
@@ -422,6 +419,7 @@ export const es: Translation = {
 				avatarInvalid: 'Elige una imagen JPEG, PNG o WebP de hasta 2 MB.',
 				avatarUploadFailed: 'No pudimos subir tu avatar. Inténtalo de nuevo.',
 				avatarUploaded: 'Tu avatar se actualizó.',
+				avatarUploading: 'Subiendo avatar',
 				changeAvatar: 'Cambiar avatar',
 				description: 'Tu nombre, correo y avatar.',
 				email: 'Correo',

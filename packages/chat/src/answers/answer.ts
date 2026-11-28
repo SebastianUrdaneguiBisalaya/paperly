@@ -49,8 +49,8 @@ const STREAM_ERROR_MESSAGE = 'The answer could not be completed. Please try agai
  *
  * @param access - From `requireWorkspaceAccess(..., 'chat:write')`.
  * @param conversationId - The conversation.
- * @param body - The question and the optional model.
- * @returns The streamed response, or `not_found`, `quota_exceeded`, `invalid_model`, or a `*_error`.
+ * @param body - The question.
+ * @returns The streamed response, or `not_found`, `quota_exceeded`, or a `*_error`.
  */
 export async function answerMessage(access: WorkspaceAccess, conversationId: string, body: SendMessageBody): Promise<ChatResult<Response>> {
 	const conversation = await findConversation(access, conversationId);
@@ -59,11 +59,8 @@ export async function answerMessage(access: WorkspaceAccess, conversationId: str
 	const quota = await checkQuota(access.userId, { kind: 'ai_request' });
 	if (!quota.ok) return fromBilling(quota.error);
 
-	const catalog = await selectModel('chat', body.model);
-	if (!catalog.ok) {
-		const invalid = catalog.error.code === 'unknown_model' || catalog.error.code === 'unsupported_capability';
-		return failure(invalid ? 'invalid_model' : 'ai_error', invalid ? 'The model is not an available chat model.' : catalog.error.message, catalog.error);
-	}
+	const catalog = await selectModel('chat');
+	if (!catalog.ok) return failure('ai_error', catalog.error.message, catalog.error);
 	const model = languageModel(catalog.data);
 	if (!model.ok) return failure('ai_error', model.error.message, model.error);
 

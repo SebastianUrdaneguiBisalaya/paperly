@@ -25,12 +25,9 @@ export { type ClientResult, readEnvelope, requestApi } from './api/request';
 export { USAGE_FEATURES, type Usage, type UsageEvent, type UsageFeature, usageEventSchema, usageEventsOf, usageKeys, usageQuery, usageSchema } from './billing/usage';
 export {
 	type ChatMessage,
-	type ChatModel,
 	type ConversationPage,
 	type ConversationSummary,
 	chatMessageSchema,
-	chatModelSchema,
-	chatModelsQuery,
 	conversationKeys,
 	conversationPageSchema,
 	conversationQuery,
@@ -93,7 +90,6 @@ export {
 	useRemoveUpload,
 	useRetryDocument,
 	useUploadDocuments,
-	withHeaders,
 } from './documents/uploads';
 export { toViewportRect, type ViewportRect } from './documents/viewport-rect';
 export { ANSWER_LANGUAGES, type Preferences, type PreferencesUpdate, preferencesQuery, preferencesSchema, profileKeys, useUpdatePreferences } from './profile/preferences';

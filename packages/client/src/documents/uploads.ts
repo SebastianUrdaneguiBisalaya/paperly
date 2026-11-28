@@ -11,12 +11,12 @@
  */
 
 import { type QueryClient, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createUploader, type Upload, type Uploader, type UploadTransport } from '@upflowi/core';
-import { createXhrTransport } from '@upflowi/transport-xhr';
+import type { Upload } from '@upflowi/core';
 import { useCallback } from 'react';
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { accountKeys, meQuery } from '../account/me';
+import { queuePresignedPut } from '../api/presigned-put';
 import { unwrap } from '../api/request';
 import { confirmDocumentUpload, type DocumentSummary, deleteDocument, documentKeys, documentsQuery, retryDocument, signDocumentUpload } from './documents';
 import { checkFiles, type FileRejection, type UploadLimits } from './files';
@@ -45,12 +45,6 @@ export interface DocumentUploadItem {
 	readonly workspaceId: string;
 }
 
-/** Files transferred at once. */
-const CONCURRENCY = 3;
-
-/** Attempts per file, including the first one; 5xx, 429 and network errors are retried. */
-const MAX_ATTEMPTS = 3;
-
 /** A picked file that was not uploaded, with why. */
 export interface RejectedFile {
 	readonly name: string;
@@ -67,28 +61,6 @@ const useUploadsStore = create<UploadsStore>(() => ({ items: [], rejections: {} 
 
 /** The transfers in progress, to cancel them. */
 const transfers = new Map<string, Upload>();
-
-let uploader: Uploader | undefined;
-let transport: UploadTransport | undefined;
-
-/** The uploader and its XHR transport, created on the first upload (XHR exists only in the browser). */
-function getUploader(): { readonly transport: UploadTransport; readonly uploader: Uploader } {
-	transport ??= createXhrTransport();
-	if (!uploader) {
-		uploader = createUploader({ concurrency: CONCURRENCY, retry: { maxAttempts: MAX_ATTEMPTS } });
-		uploader.start();
-	}
-	return { transport, uploader };
-}
-
-/**
- * A transport that adds `headers` to every request. `@upflowi/core` sends a
- * single-request upload without headers, and the presigned PUT signs its
- * `Content-Type`.
- */
-export function withHeaders(base: UploadTransport, headers: Readonly<Record<string, string>>): UploadTransport {
-	return { send: request => base.send({ ...request, headers: { ...request.headers, ...headers } }) };
-}
 
 function update(id: string, changes: Partial<Omit<DocumentUploadItem, 'id'>>): void {
 	useUploadsStore.setState(state => ({ items: state.items.map(item => (item.id === id ? { ...item, ...changes } : item)) }));
@@ -126,8 +98,7 @@ async function uploadOne(queryClient: QueryClient, workspaceId: string, file: Fi
 	}
 	update(id, { documentId });
 
-	const { transport: base, uploader: queue } = getUploader();
-	const transfer = queue.add({ options: { transport: withHeaders(base, upload.headers), url: upload.url }, source: { fileId: id, read: async () => file, size: file.size } });
+	const transfer = queuePresignedPut(id, upload, file);
 	transfers.set(id, transfer);
 	transfer.on('progress', progress => update(id, { percent: Math.round(progress.percent) }));
 	transfer.on('failed', () => {

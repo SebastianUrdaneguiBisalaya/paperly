@@ -8,6 +8,7 @@ import { Button } from '@paperly/ui/components/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@paperly/ui/components/card';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@paperly/ui/components/field';
 import { Input } from '@paperly/ui/components/input';
+import { Progress } from '@paperly/ui/components/progress';
 import { Skeleton } from '@paperly/ui/components/skeleton';
 import { Spinner } from '@paperly/ui/components/spinner';
 import { toast } from '@paperly/ui/components/toast';
@@ -68,7 +69,7 @@ function ProfileCard({ user }: ProfileCardProps) {
 /** The avatar; a user without Google can upload their own. */
 function AvatarField({ user }: ProfileCardProps) {
 	const { t } = useTranslation();
-	const upload = useUploadAvatar();
+	const { percent, upload } = useUploadAvatar();
 	const canUpload = user.signIn.password && !user.signIn.google;
 	const { getInputProps, open } = useDropzone({
 		accept: ACCEPT,
@@ -87,10 +88,13 @@ function AvatarField({ user }: ProfileCardProps) {
 
 	return (
 		<Field orientation='horizontal'>
-			<Avatar className='size-16'>
-				{user.image ? <AvatarImage alt={user.name} src={user.image} /> : null}
-				<AvatarFallback className='text-lg'>{initials(user.name)}</AvatarFallback>
-			</Avatar>
+			<div className='flex w-16 shrink-0 flex-col gap-2'>
+				<Avatar className='size-16'>
+					{user.image ? <AvatarImage alt={user.name} src={user.image} /> : null}
+					<AvatarFallback className='text-lg'>{initials(user.name)}</AvatarFallback>
+				</Avatar>
+				{percent === null ? null : <Progress aria-label={t('app.settings.account.avatarUploading')} value={percent} />}
+			</div>
 			<div className='flex flex-col gap-1'>
 				<FieldLabel>{t('app.settings.account.avatar')}</FieldLabel>
 				{canUpload ? (

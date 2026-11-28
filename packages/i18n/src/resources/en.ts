@@ -212,8 +212,6 @@ export const en = {
 				sources: 'Sources',
 			},
 			composer: {
-				defaultModel: '{{model}} · default',
-				model: 'Model',
 				placeholder: 'Ask about your documents…',
 				send: 'Send',
 				sendMessage: 'Send message',
@@ -226,8 +224,7 @@ export const en = {
 				title: 'Delete this chat?',
 			},
 			empty: {
-				description: 'Answers cite the passages of your documents they come from.',
-				title: 'Ask your documents',
+				title: 'What do you want to uncover today?',
 			},
 			errors: {
 				generic: 'We couldn’t answer. Try again.',
@@ -419,6 +416,7 @@ export const en = {
 				avatarDescription: 'JPEG, PNG or WebP up to 2 MB.',
 				avatarFromGoogle: 'Your avatar comes from your Google account.',
 				avatarInvalid: 'Choose a JPEG, PNG or WebP image up to 2 MB.',
+				avatarUploading: 'Uploading avatar',
 				avatarUploadFailed: 'We couldn’t upload your avatar. Try again.',
 				avatarUploaded: 'Your avatar was updated.',
 				changeAvatar: 'Change avatar',

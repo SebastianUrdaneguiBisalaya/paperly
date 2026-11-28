@@ -1,11 +1,10 @@
 /**
- * Queries and mutations of the conversations of a workspace and of the chat
- * models.
+ * Queries and mutations of the conversations of a workspace.
  *
  * @module
  */
 
-import { infiniteQueryOptions, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
+import { infiniteQueryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { type Page, pageParams, pageSchema } from '../api/page';
 import { requestApi, unwrap } from '../api/request';
@@ -65,12 +64,6 @@ export const conversationPageSchema = z.object({ ...conversationFields, messages
 /** A conversation with one page of its messages. */
 export type ConversationPage = z.infer<typeof conversationPageSchema>;
 
-/** A chat model offered in the composer. */
-export const chatModelSchema = z.object({ id: z.string(), isDefault: z.boolean(), provider: z.string() }).readonly();
-
-/** A chat model offered in the composer. */
-export type ChatModel = z.infer<typeof chatModelSchema>;
-
 const conversationsPageSchema = pageSchema(conversationSchema);
 const deletedSchema = z.object({ id: z.string() }).readonly();
 
@@ -80,7 +73,6 @@ export const conversationKeys = {
 	lists: (workspaceId: string) => [...conversationKeys.all, 'list', workspaceId] as const,
 	list: (workspaceId: string, q: string) => [...conversationKeys.lists(workspaceId), q] as const,
 	detail: (workspaceId: string, conversationId: string) => [...conversationKeys.all, 'detail', workspaceId, conversationId] as const,
-	models: () => ['models'] as const,
 };
 
 /** The API path of a workspace's conversations. */
@@ -123,15 +115,6 @@ export function conversationQuery(workspaceId: string, conversationId: string) {
 		initialPageParam: firstPage(),
 		queryFn: async ({ pageParam, signal }) => unwrap(await requestApi(`${conversationPath(workspaceId, conversationId)}${pageParams(pageParam)}`, conversationPageSchema, { signal })),
 		queryKey: conversationKeys.detail(workspaceId, conversationId),
-	});
-}
-
-/** The active chat models, the default one first (`GET /api/models`). */
-export function chatModelsQuery() {
-	return queryOptions({
-		queryFn: async ({ signal }) => unwrap(await requestApi('/api/models', z.array(chatModelSchema).readonly(), { signal })),
-		queryKey: conversationKeys.models(),
-		staleTime: 60 * 60 * 1000,
 	});
 }
 
