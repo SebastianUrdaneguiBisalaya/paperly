@@ -152,10 +152,8 @@ export const es: Translation = {
 			retry: 'Reintentar',
 			retryFailed: 'No pudimos reintentar el documento. Inténtalo de nuevo.',
 			retryQuotaExceeded: 'Tu plan no permite procesar este documento de nuevo (créditos o páginas).',
-			hidePanel: 'Ocultar documentos',
 			menu: 'Acciones del documento',
 			open: 'Abrir',
-			showPanel: 'Mostrar documentos',
 			deleteDialog: {
 				cancel: 'Cancelar',
 				confirm: 'Eliminar',

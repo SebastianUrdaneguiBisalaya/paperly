@@ -151,10 +151,8 @@ export const en = {
 			retry: 'Retry',
 			retryFailed: 'We couldn’t retry the document. Try again.',
 			retryQuotaExceeded: 'Your plan doesn’t allow processing this document again (credits or pages).',
-			hidePanel: 'Hide documents',
 			menu: 'Document actions',
 			open: 'Open',
-			showPanel: 'Show documents',
 			deleteDialog: {
 				cancel: 'Cancel',
 				confirm: 'Delete',
