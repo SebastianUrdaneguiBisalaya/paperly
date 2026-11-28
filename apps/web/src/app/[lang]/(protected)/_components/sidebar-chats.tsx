@@ -40,6 +40,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { useIsBrowser } from '../_lib/use-is-browser';
 import { useLoadMore } from '../_lib/use-load-more';
 import { useWorkspaceHref } from '../_lib/use-workspace-href';
 
@@ -67,6 +68,8 @@ function WorkspaceChats({ activeId, workspaceId }: WorkspaceChatsProps) {
 	const { t } = useTranslation();
 	const href = useWorkspaceHref();
 	const conversations = useInfiniteQuery(conversationsQuery(workspaceId));
+	// The list is not prefetched on the server, so it shows its skeleton until hydrated (see `useIsBrowser`).
+	const isBrowser = useIsBrowser();
 	const loadMoreRef = useLoadMore(() => void conversations.fetchNextPage(), conversations.hasNextPage && !conversations.isFetchingNextPage);
 	const [renaming, setRenaming] = useState<ConversationSummary | null>(null);
 	const [deleting, setDeleting] = useState<ConversationSummary | null>(null);
@@ -82,7 +85,7 @@ function WorkspaceChats({ activeId, workspaceId }: WorkspaceChatsProps) {
 			</SidebarGroupAction>
 			<SidebarGroupContent className='min-h-0 flex-1 overflow-y-auto'>
 				<SidebarMenu>
-					{conversations.isPending ? (
+					{!isBrowser || conversations.isPending ? (
 						<ChatsSkeleton />
 					) : conversations.isError ? (
 						<li className='px-2 py-1 text-destructive text-xs'>{t('app.chat.loadFailed')}</li>

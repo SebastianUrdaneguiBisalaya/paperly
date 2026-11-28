@@ -35,6 +35,7 @@ import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { useDocumentTabs } from '../_lib/use-document-tabs';
+import { useIsBrowser } from '../_lib/use-is-browser';
 import { useLoadMore } from '../_lib/use-load-more';
 
 /** `react-dropzone`'s `accept`: the document content types with their extension. */
@@ -55,6 +56,8 @@ export function SidebarDocuments() {
 function WorkspaceDocuments({ workspaceId }: { readonly workspaceId: string }) {
 	const { t } = useTranslation();
 	const documents = useInfiniteQuery(documentsQuery(workspaceId));
+	// The list is not prefetched on the server, so it shows its skeleton until hydrated (see `useIsBrowser`).
+	const isBrowser = useIsBrowser();
 	const { add } = useAddDocuments(workspaceId);
 	const { getInputProps, open } = useDropzone({ accept: ACCEPT, noDrag: true, onDrop: (accepted, rejected) => add([...accepted, ...rejected.map(rejection => rejection.file)]) });
 	const loadMoreRef = useLoadMore(() => void documents.fetchNextPage(), documents.hasNextPage && !documents.isFetchingNextPage);
@@ -77,7 +80,7 @@ function WorkspaceDocuments({ workspaceId }: { readonly workspaceId: string }) {
 			</SidebarGroupAction>
 			<SidebarGroupContent>
 				<SidebarMenu>
-					{documents.isPending ? (
+					{!isBrowser || documents.isPending ? (
 						<DocumentsSkeleton />
 					) : documents.isError ? (
 						<li className='px-2 py-1 text-destructive text-xs'>{t('app.documents.loadFailed')}</li>
@@ -110,7 +113,7 @@ function DocumentItem({ document, onDelete, onRetry }: DocumentItemProps) {
 	return (
 		<ContextMenu>
 			<ContextMenuTrigger render={<SidebarMenuItem />}>
-				<SidebarMenuButton isActive={tabs.active === document.id} onClick={open} tooltip={document.name}>
+				<SidebarMenuButton isActive={tabs.active === document.id} onClick={open}>
 					<FileTextIcon />
 					<span className='flex-1 truncate'>{document.name}</span>
 					{busy ? <Spinner aria-label={t(`app.documents.status.${document.status}`)} className='me-5' /> : null}
