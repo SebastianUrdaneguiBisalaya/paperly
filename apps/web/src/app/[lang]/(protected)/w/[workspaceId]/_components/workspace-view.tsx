@@ -7,9 +7,9 @@ import { Sheet, SheetContent, SheetTitle } from '@paperly/ui/components/sheet';
 import { SidebarTrigger } from '@paperly/ui/components/sidebar';
 import { useIsMobile } from '@paperly/ui/hooks/use-mobile';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { useSyncExternalStore } from 'react';
 import { useDefaultLayout } from 'react-resizable-panels';
 import { type DocumentTabs as DocumentTabsState, useDocumentTabs } from '../../../_lib/use-document-tabs';
+import { useIsBrowser } from '../../../_lib/use-is-browser';
 import { useReportParam } from '../../../_lib/use-report-param';
 import { ChatPanel } from './chat/chat-panel';
 import { DocumentTabs } from './document-tabs';
@@ -20,18 +20,6 @@ import { UploadToasts } from './upload-toasts';
 
 const PANEL_IDS = ['documents', 'chat'];
 const REPORT_PANEL_IDS = ['documents', 'chat', 'report'];
-
-/** Never changes: being in the browser is fixed for the page. */
-const subscribeNever = () => () => undefined;
-
-/** `false` on the server and while hydrating, `true` once in the browser. */
-function useIsBrowser(): boolean {
-	return useSyncExternalStore(
-		subscribeNever,
-		() => true,
-		() => false
-	);
-}
 
 /**
  * The workspace view. On desktop, resizable panels: documents (drop zone, tabs
