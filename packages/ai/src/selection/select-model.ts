@@ -15,8 +15,8 @@ import { chooseEmbeddingModel, chooseModel } from './choose-model';
  *
  * @example
  * ```ts
- * const model = await selectModel('chat', body.model);
- * if (!model.ok) return apiFailure('validation_error', model.error.message);
+ * const model = await selectModel('chat');
+ * if (!model.ok) return failure('ai_error', model.error.message);
  * ```
  */
 export async function selectModel(capability: SelectableCapability, id?: string): Promise<AiResult<CatalogModel>> {
