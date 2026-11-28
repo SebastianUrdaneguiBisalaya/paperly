@@ -13,6 +13,7 @@ import '@useblocknotes/react/styles.css';
 import { AlertCircleIcon, ArrowLeftIcon, HistoryIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useIsBrowser } from '../../../../_lib/use-is-browser';
 import { EditorAiPopover, EditorAskAiButton, RevisionActionsContext } from './editor-ai';
 import { EDITOR_BLOCKS, EDITOR_INLINES } from './editor-blocks';
 import { ExportPdfButton } from './export-pdf-button';
@@ -34,6 +35,8 @@ export function ReportEditor({ reportId, workspaceId }: ReportEditorProps) {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const report = useQuery(reportQuery(workspaceId, reportId));
+	// The report is not prefetched on the server, so it shows the skeleton until hydrated (see `useIsBrowser`).
+	const isBrowser = useIsBrowser();
 	const [loaded, setLoaded] = useState<{ readonly generation: number; readonly versionId: string } | null>(null);
 	const currentVersionId = report.data?.currentVersionId ?? null;
 
@@ -51,7 +54,9 @@ export function ReportEditor({ reportId, workspaceId }: ReportEditorProps) {
 
 	return (
 		<div className='flex h-full flex-col'>
-			{report.isError || version.isError ? (
+			{!isBrowser ? (
+				<EditorSkeleton />
+			) : report.isError || version.isError ? (
 				<Notice text={report.error?.code === 'not_found' ? t('app.reports.panel.notFound') : t('app.reports.editor.loadFailed')} workspaceId={workspaceId} />
 			) : report.data && !report.data.currentVersionId ? (
 				<Notice text={report.data.status === 'failed' ? t('app.reports.panel.failed') : t('app.reports.editor.notReady')} workspaceId={workspaceId} />

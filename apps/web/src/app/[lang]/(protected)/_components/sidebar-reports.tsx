@@ -42,6 +42,7 @@ import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { useIsBrowser } from '../_lib/use-is-browser';
 import { useLoadMore } from '../_lib/use-load-more';
 import { useOpenReport } from '../_lib/use-open-report';
 
@@ -70,6 +71,8 @@ function WorkspaceReports({ conversationId, workspaceId }: WorkspaceReportsProps
 	const { t } = useTranslation();
 	const { activeId, open: setActiveId } = useOpenReport(workspaceId);
 	const reports = useInfiniteQuery(reportsQuery(workspaceId));
+	// The list is not prefetched on the server, so it shows its skeleton until hydrated (see `useIsBrowser`).
+	const isBrowser = useIsBrowser();
 	const loadMoreRef = useLoadMore(() => void reports.fetchNextPage(), reports.hasNextPage && !reports.isFetchingNextPage);
 	const [creating, setCreating] = useState(false);
 	const [renaming, setRenaming] = useState<ReportSummary | null>(null);
@@ -86,7 +89,7 @@ function WorkspaceReports({ conversationId, workspaceId }: WorkspaceReportsProps
 			</SidebarGroupAction>
 			<SidebarGroupContent className='min-h-0 flex-1 overflow-y-auto'>
 				<SidebarMenu>
-					{reports.isPending ? (
+					{!isBrowser || reports.isPending ? (
 						<ReportsSkeleton />
 					) : reports.isError ? (
 						<li className='px-2 py-1 text-destructive text-xs'>{t('app.reports.loadFailed')}</li>

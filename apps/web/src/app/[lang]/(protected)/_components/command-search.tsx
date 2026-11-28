@@ -11,10 +11,11 @@ import { formatHotkey } from '@usehotkeys/core';
 import { useHotkeys } from '@usehotkeys/react';
 import { FilePlusIcon, FileTextIcon, MessageSquareIcon, NotebookPenIcon, SearchIcon, SquarePenIcon } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
-import { useState, useSyncExternalStore } from 'react';
+import { useState } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { useDebouncedValue } from '../_lib/use-debounced-value';
 import { useDocumentTabs } from '../_lib/use-document-tabs';
+import { useIsBrowser } from '../_lib/use-is-browser';
 import { useOpenReport } from '../_lib/use-open-report';
 import { useWorkspaceHref } from '../_lib/use-workspace-href';
 import { NewReportDialog } from './sidebar-reports';
@@ -184,17 +185,10 @@ function SearchResults({ onNewChat, onNewReport, onOpenChat, onOpenDocument, onO
 	);
 }
 
-/** Never changes: the platform is fixed for the page. */
-const subscribeNever = () => () => undefined;
-
 /**
  * A combo as the user's platform writes it (`⌘K` or `Ctrl+K`). Empty on the
  * server and while hydrating, since the platform is only known in the browser.
  */
 function useHotkeyLabel(combo: string): string {
-	return useSyncExternalStore(
-		subscribeNever,
-		() => formatHotkey(combo),
-		() => ''
-	);
+	return useIsBrowser() ? formatHotkey(combo) : '';
 }

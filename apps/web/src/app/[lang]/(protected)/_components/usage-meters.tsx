@@ -8,16 +8,13 @@ import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@paperly/ui/com
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { ChartColumnIcon } from 'lucide-react';
 import { useParams } from 'next/navigation';
-import { useSyncExternalStore } from 'react';
+import { useIsBrowser } from '../_lib/use-is-browser';
 import { useSettingsParam } from '../_lib/use-settings-param';
 
 interface UsageMetersProps {
 	/** The credits read on the server, shown until the query has data so the first render matches the server's. */
 	readonly initialCredits: Me['credits'] | null;
 }
-
-/** Never changes: being in the browser is fixed for the page. */
-const subscribeNever = () => () => undefined;
 
 /**
  * The plan usage in the sidebar footer, opening the billing settings: the
@@ -68,11 +65,7 @@ function UsageMeterList({ credits }: { readonly credits: Me['credits'] }) {
 	const params = useParams();
 	const workspaceId = typeof params.workspaceId === 'string' ? params.workspaceId : null;
 	// The documents and workspaces are not prefetched with the credits, so they show once hydrated to match the server.
-	const hydrated = useSyncExternalStore(
-		subscribeNever,
-		() => true,
-		() => false
-	);
+	const hydrated = useIsBrowser();
 
 	return (
 		<>

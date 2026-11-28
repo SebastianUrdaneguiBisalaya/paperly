@@ -5,10 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@pape
 import { Kbd, KbdGroup } from '@paperly/ui/components/kbd';
 import { formatHotkey } from '@usehotkeys/core';
 import { useBindings } from '@usehotkeys/react';
-import { useSyncExternalStore } from 'react';
-
-/** Never changes: the platform is fixed for the page. */
-const subscribeNever = () => () => undefined;
+import { useIsBrowser } from '../../_lib/use-is-browser';
 
 /**
  * Every labeled shortcut registered with `@usehotkeys/react`, with its keys as
@@ -19,11 +16,7 @@ export function ShortcutsSettings() {
 	const { t } = useTranslation();
 	const bindings = useBindings({ labeledOnly: true });
 	// The platform is only known in the browser, so the keys show once hydrated.
-	const hydrated = useSyncExternalStore(
-		subscribeNever,
-		() => true,
-		() => false
-	);
+	const hydrated = useIsBrowser();
 	// A shortcut bound by several components shows once.
 	const shortcuts = [...new Map(bindings.map(binding => [binding.label, binding])).values()];
 
