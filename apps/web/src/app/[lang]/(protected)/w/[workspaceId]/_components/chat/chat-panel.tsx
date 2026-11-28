@@ -3,13 +3,13 @@
 import { conversationQuery, historyEntries, mergeEntries, queueFirstMessage, useConversationChat, useCreateConversation } from '@paperly/client';
 import { useTranslation } from '@paperly/i18n/react';
 import { Alert, AlertDescription } from '@paperly/ui/components/alert';
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@paperly/ui/components/empty';
+import { Empty, EmptyHeader, EmptyTitle } from '@paperly/ui/components/empty';
 import { MessageGroup } from '@paperly/ui/components/message';
 import { Spinner } from '@paperly/ui/components/spinner';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { AlertCircleIcon, MessageSquareIcon } from 'lucide-react';
+import { AlertCircleIcon } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useLoadMore } from '../../../../_lib/use-load-more';
 import { useWorkspaceHref } from '../../../../_lib/use-workspace-href';
 import { ChatComposer } from './chat-composer';
@@ -25,20 +25,12 @@ const FOLLOW_THRESHOLD = 120;
 export function ChatPanel({ workspaceId }: { readonly workspaceId: string }) {
 	const params = useParams();
 	const conversationId = typeof params.conversationId === 'string' ? params.conversationId : null;
-	// The picked model is kept while moving between conversations.
-	const [model, setModel] = useState<string | null>(null);
-	if (!conversationId) return <NewChat model={model} onModelChange={setModel} workspaceId={workspaceId} />;
-	return <Conversation conversationId={conversationId} key={conversationId} model={model} onModelChange={setModel} workspaceId={workspaceId} />;
-}
-
-interface ModelProps {
-	readonly model: string | null;
-	readonly onModelChange: (model: string | null) => void;
-	readonly workspaceId: string;
+	if (!conversationId) return <NewChat workspaceId={workspaceId} />;
+	return <Conversation conversationId={conversationId} key={conversationId} workspaceId={workspaceId} />;
 }
 
 /** A chat without a conversation yet: the first message creates it (titled after the message) and opens it. */
-function NewChat({ model, onModelChange, workspaceId }: ModelProps) {
+function NewChat({ workspaceId }: { readonly workspaceId: string }) {
 	const { t } = useTranslation();
 	const router = useRouter();
 	const href = useWorkspaceHref();
@@ -56,25 +48,21 @@ function NewChat({ model, onModelChange, workspaceId }: ModelProps) {
 		<div className='flex h-full min-h-0 flex-col'>
 			<Empty className='flex-1'>
 				<EmptyHeader>
-					<EmptyMedia variant='icon'>
-						<MessageSquareIcon />
-					</EmptyMedia>
 					<EmptyTitle>{t('app.chat.empty.title')}</EmptyTitle>
-					<EmptyDescription>{t('app.chat.empty.description')}</EmptyDescription>
 				</EmptyHeader>
 			</Empty>
 			{create.isError ? <SendError code={create.error.code} /> : null}
-			<ChatComposer busy={create.isPending} model={model} onModelChange={onModelChange} onSend={start} onStop={() => undefined} />
+			<ChatComposer busy={create.isPending} onSend={start} onStop={() => undefined} />
 		</div>
 	);
 }
 
 /** A conversation: its stored history, loading older pages when scrolled up, and the live answer. */
-function Conversation({ conversationId, model, onModelChange, workspaceId }: ModelProps & { readonly conversationId: string }) {
+function Conversation({ conversationId, workspaceId }: { readonly conversationId: string; readonly workspaceId: string }) {
 	const { t } = useTranslation();
 	// While it is open, the chat already shows new messages; the history refetches the next time it opens.
 	const history = useInfiniteQuery({ ...conversationQuery(workspaceId, conversationId), refetchOnWindowFocus: false });
-	const chat = useConversationChat(workspaceId, conversationId, model);
+	const chat = useConversationChat(workspaceId, conversationId);
 	const entries = mergeEntries(historyEntries(history.data), chat.live);
 	const busy = chat.status === 'submitted' || chat.status === 'streaming';
 	const loadOlderRef = useLoadMore(() => void history.fetchNextPage(), history.hasNextPage && !history.isFetchingNextPage);
@@ -94,7 +82,7 @@ function Conversation({ conversationId, model, onModelChange, workspaceId }: Mod
 				</MessageGroup>
 			</div>
 			{chat.errorCode ? <SendError code={chat.errorCode} /> : null}
-			<ChatComposer busy={busy} model={model} onModelChange={onModelChange} onSend={chat.send} onStop={chat.stop} />
+			<ChatComposer busy={busy} onSend={chat.send} onStop={chat.stop} />
 		</div>
 	);
 }
