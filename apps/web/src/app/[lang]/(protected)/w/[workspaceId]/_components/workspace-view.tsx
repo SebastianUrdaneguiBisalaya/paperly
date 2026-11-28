@@ -16,6 +16,7 @@ import { DocumentTabs } from './document-tabs';
 import { DocumentViewer } from './document-viewer';
 import { DocumentsPanel } from './documents-panel';
 import { ReportPanel } from './report/report-panel';
+import { UploadToasts } from './upload-toasts';
 
 const PANEL_IDS = ['documents', 'chat'];
 const REPORT_PANEL_IDS = ['documents', 'chat', 'report'];
@@ -33,11 +34,12 @@ function useIsBrowser(): boolean {
 }
 
 /**
- * The workspace view. On desktop, resizable panels: documents (uploads, tabs
+ * The workspace view. On desktop, resizable panels: documents (drop zone, tabs
  * and the viewer), the chat and, when a report is open (`?report=`), the
  * report; the sizes are remembered per user in this browser, with and without
  * the report. On mobile the chat fills the view, open documents show in a
- * drawer and the report in a sheet.
+ * drawer and the report in a sheet. Uploads show as toasts, and a processed
+ * document opens in its tab.
  */
 export function WorkspaceView({ workspaceId }: { readonly workspaceId: string }) {
 	const isMobile = useIsMobile();
@@ -46,6 +48,7 @@ export function WorkspaceView({ workspaceId }: { readonly workspaceId: string })
 	const { data: me } = useQuery(meQuery());
 	const isBrowser = useIsBrowser();
 	const closeReport = () => void setReportId(null);
+	const uploadToasts = <UploadToasts onReady={tabs.open} workspaceId={workspaceId} />;
 
 	if (isMobile) {
 		return (
@@ -68,13 +71,18 @@ export function WorkspaceView({ workspaceId }: { readonly workspaceId: string })
 						{reportId ? <ReportPanel onClose={closeReport} reportId={reportId} workspaceId={workspaceId} /> : null}
 					</SheetContent>
 				</Sheet>
+				{uploadToasts}
 			</>
 		);
 	}
-	// The saved sizes are read from `localStorage` when the group mounts, so it waits for the browser and the user.
-	if (!isBrowser || !me) return null;
-	// The group is remounted when the report opens or closes, so each layout keeps its own sizes.
-	return <DesktopView key={reportId ? 'report' : 'base'} onCloseReport={closeReport} reportId={reportId} tabs={tabs} userId={me.user.id} workspaceId={workspaceId} />;
+	return (
+		<>
+			{/* The saved sizes are read from `localStorage` when the group mounts, so it waits for the browser and the user. */}
+			{/* The group is remounted when the report opens or closes, so each layout keeps its own sizes. */}
+			{isBrowser && me ? <DesktopView key={reportId ? 'report' : 'base'} onCloseReport={closeReport} reportId={reportId} tabs={tabs} userId={me.user.id} workspaceId={workspaceId} /> : null}
+			{uploadToasts}
+		</>
+	);
 }
 
 interface ViewProps {
@@ -93,12 +101,7 @@ function DesktopView({ onCloseReport, reportId, tabs, userId, workspaceId }: Des
 	return (
 		<ResizablePanelGroup defaultLayout={layout.defaultLayout} onLayoutChanged={layout.onLayoutChanged} orientation='horizontal'>
 			<ResizablePanel defaultSize={reportId ? '35' : '55'} id='documents' minSize='20'>
-				<div className='flex h-full min-h-0 flex-col'>
-					<TriggerRow />
-					<div className='min-h-0 flex-1'>
-						<DocumentsPanel workspaceId={workspaceId}>{tabs.active ? <OpenDocuments tabs={tabs} workspaceId={workspaceId} /> : null}</DocumentsPanel>
-					</div>
-				</div>
+				<DocumentsPanel workspaceId={workspaceId}>{tabs.active ? <OpenDocuments tabs={tabs} workspaceId={workspaceId} /> : null}</DocumentsPanel>
 			</ResizablePanel>
 			<ResizableHandle withHandle />
 			<ResizablePanel id='chat' minSize='25'>
@@ -116,7 +119,7 @@ function DesktopView({ onCloseReport, reportId, tabs, userId, workspaceId }: Des
 	);
 }
 
-/** The sidebar trigger of the workspace view, inside its first panel so the panels keep the full height. */
+/** The sidebar trigger of the mobile workspace view; on desktop the toggle lives inside the sidebar. */
 function TriggerRow() {
 	return (
 		<div className='flex h-10 shrink-0 items-center px-2'>
