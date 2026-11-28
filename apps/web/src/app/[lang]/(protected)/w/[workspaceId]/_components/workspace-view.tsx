@@ -1,14 +1,17 @@
 'use client';
 
 import { documentsQuery, meQuery } from '@paperly/client';
+import { useTranslation } from '@paperly/i18n/react';
+import { Button } from '@paperly/ui/components/button';
 import { Drawer, DrawerContent, DrawerTitle } from '@paperly/ui/components/drawer';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@paperly/ui/components/resizable';
 import { Sheet, SheetContent, SheetTitle } from '@paperly/ui/components/sheet';
 import { SidebarTrigger } from '@paperly/ui/components/sidebar';
 import { useIsMobile } from '@paperly/ui/hooks/use-mobile';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { useSyncExternalStore } from 'react';
-import { useDefaultLayout } from 'react-resizable-panels';
+import { PanelLeftCloseIcon, PanelLeftOpenIcon } from 'lucide-react';
+import { type ReactNode, useState, useSyncExternalStore } from 'react';
+import { useDefaultLayout, usePanelRef } from 'react-resizable-panels';
 import { type DocumentTabs as DocumentTabsState, useDocumentTabs } from '../../../_lib/use-document-tabs';
 import { useReportParam } from '../../../_lib/use-report-param';
 import { ChatPanel } from './chat/chat-panel';
@@ -90,11 +93,15 @@ interface DesktopViewProps extends ViewProps {
 
 function DesktopView({ onCloseReport, reportId, tabs, userId, workspaceId }: DesktopViewProps) {
 	const layout = useDefaultLayout(reportId ? { id: `paperly:workspace-view:${userId}:report`, panelIds: REPORT_PANEL_IDS } : { id: `paperly:workspace-view:${userId}`, panelIds: PANEL_IDS });
+	const documentsRef = usePanelRef();
+	const [documentsHidden, setDocumentsHidden] = useState(false);
+	const toggleDocuments = () => (documentsRef.current?.isCollapsed() ? documentsRef.current.expand() : documentsRef.current?.collapse());
+	const toggle = <DocumentsToggle hidden={documentsHidden} onToggle={toggleDocuments} />;
 	return (
 		<ResizablePanelGroup defaultLayout={layout.defaultLayout} onLayoutChanged={layout.onLayoutChanged} orientation='horizontal'>
-			<ResizablePanel defaultSize={reportId ? '35' : '55'} id='documents' minSize='20'>
+			<ResizablePanel collapsible defaultSize={reportId ? '35' : '55'} id='documents' minSize='20' onResize={size => setDocumentsHidden(size.asPercentage === 0)} panelRef={documentsRef}>
 				<div className='flex h-full min-h-0 flex-col'>
-					<TriggerRow />
+					<TriggerRow>{toggle}</TriggerRow>
 					<div className='min-h-0 flex-1'>
 						<DocumentsPanel workspaceId={workspaceId}>{tabs.active ? <OpenDocuments tabs={tabs} workspaceId={workspaceId} /> : null}</DocumentsPanel>
 					</div>
@@ -102,7 +109,13 @@ function DesktopView({ onCloseReport, reportId, tabs, userId, workspaceId }: Des
 			</ResizablePanel>
 			<ResizableHandle withHandle />
 			<ResizablePanel id='chat' minSize='25'>
-				<ChatPanel workspaceId={workspaceId} />
+				<div className='flex h-full min-h-0 flex-col'>
+					{/* With the documents hidden, their row (sidebar trigger and toggle) moves to the chat. */}
+					{documentsHidden ? <TriggerRow>{toggle}</TriggerRow> : null}
+					<div className='min-h-0 flex-1'>
+						<ChatPanel workspaceId={workspaceId} />
+					</div>
+				</div>
 			</ResizablePanel>
 			{reportId ? (
 				<>
@@ -116,12 +129,24 @@ function DesktopView({ onCloseReport, reportId, tabs, userId, workspaceId }: Des
 	);
 }
 
-/** The sidebar trigger of the workspace view, inside its first panel so the panels keep the full height. */
-function TriggerRow() {
+/** The sidebar trigger of the workspace view, inside its first panel so the panels keep the full height, and any extra controls after it. */
+function TriggerRow({ children }: { readonly children?: ReactNode }) {
 	return (
-		<div className='flex h-10 shrink-0 items-center px-2'>
+		<div className='flex h-10 shrink-0 items-center gap-1 px-2'>
 			<SidebarTrigger />
+			{children}
 		</div>
+	);
+}
+
+/** Shows or hides the documents panel on desktop. */
+function DocumentsToggle({ hidden, onToggle }: { readonly hidden: boolean; readonly onToggle: () => void }) {
+	const { t } = useTranslation();
+	const label = hidden ? t('app.documents.showPanel') : t('app.documents.hidePanel');
+	return (
+		<Button aria-label={label} onClick={onToggle} size='icon-sm' title={label} variant='ghost'>
+			{hidden ? <PanelLeftOpenIcon /> : <PanelLeftCloseIcon />}
+		</Button>
 	);
 }
 
