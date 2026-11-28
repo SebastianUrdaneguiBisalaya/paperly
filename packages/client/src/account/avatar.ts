@@ -1,3 +1,5 @@
+'use client';
+
 /**
  * Uploading the session user's avatar: sign the presigned PUT, send the image
  * straight to S3 with its progress, then save it. Only for users who sign in with email and
