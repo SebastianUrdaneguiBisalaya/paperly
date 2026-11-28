@@ -90,7 +90,6 @@ export {
 	useRemoveUpload,
 	useRetryDocument,
 	useUploadDocuments,
-	withHeaders,
 } from './documents/uploads';
 export { toViewportRect, type ViewportRect } from './documents/viewport-rect';
 export { ANSWER_LANGUAGES, type Preferences, type PreferencesUpdate, preferencesQuery, preferencesSchema, profileKeys, useUpdatePreferences } from './profile/preferences';

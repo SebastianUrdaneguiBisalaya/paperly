@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { TransportRequest, TransportResponse } from '@upflowi/core';
-import { withHeaders } from './uploads';
+import { withHeaders } from './presigned-put';
 
 describe('withHeaders', () => {
 	test('adds the signed headers to every request', async () => {
