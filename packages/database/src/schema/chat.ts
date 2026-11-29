@@ -92,8 +92,8 @@ export const messages = pgTable(
 		content: text('content').notNull(),
 		/** The parts of an assistant answer (text and tool calls, in order); `null` for user messages and answers without tools. */
 		parts: jsonb('parts').$type<readonly StoredMessagePart[]>(),
-		/** What the user selected in the viewer and asked about; `null` for other messages. */
-		selection: jsonb('selection').$type<MessageSelection>(),
+		/** What the user selected in the viewer and asked about, in the order it was added; empty for other messages. */
+		selections: jsonb('selections').$type<readonly MessageSelection[]>().default([]).notNull(),
 		/** The documents a question was asked about (the open tabs), in tab order; `null` for answers and older questions. */
 		documentIds: uuid('document_ids').array(),
 		createdAt: createdAt(),

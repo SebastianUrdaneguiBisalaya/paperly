@@ -22,8 +22,8 @@ import { type MessagePart, messagePartsSchema, partsText, stepsToParts, toModelM
 import { chatSystem } from './prompts';
 import { REPORT_TOOLS_RULES, reportTools } from './report-tools';
 import type { SendMessageBody } from './schemas';
-import { resolveSelection, selectionImageUrl } from './selection';
-import { selectionQuery, withSelection } from './selection-text';
+import { resolveSelections, selectionImageUrl } from './selection';
+import { selectionsQuery, withSelections } from './selection-text';
 
 /** Previous messages sent to the model with each question. */
 export const HISTORY_MESSAGES = 20;
@@ -96,10 +96,10 @@ async function answer(access: WorkspaceAccess, conversationId: string, body: Sen
 	return started;
 }
 
-/** A question with the documents and the selection it is about. */
+/** A question with the documents and the selections it is about. */
 interface Question extends QuestionDocuments {
 	readonly content: string;
-	readonly selection: MessageSelection | null;
+	readonly selections: readonly MessageSelection[];
 }
 
 async function startAnswer(access: WorkspaceAccess, conversationId: string, body: SendMessageBody | null): Promise<ChatResult<Response>> {
@@ -123,7 +123,7 @@ async function startAnswer(access: WorkspaceAccess, conversationId: string, body
 
 	const found = await searchWorkspace({
 		documentIds: question.readyIds,
-		query: selectionQuery(question.content, question.selection),
+		query: selectionsQuery(question.content, question.selections),
 		topK: SOURCES_PER_ANSWER,
 		workspaceId: access.workspaceId,
 	});
@@ -133,7 +133,7 @@ async function startAnswer(access: WorkspaceAccess, conversationId: string, body
 
 	if (body) {
 		const stored = await attempt('Could not store the message.', () =>
-			db.insert(messages).values({ content: question.content, conversationId, documentIds: [...question.documentIds], role: 'user', selection: question.selection })
+			db.insert(messages).values({ content: question.content, conversationId, documentIds: [...question.documentIds], role: 'user', selections: [...question.selections] })
 		);
 		if (!stored.ok) return stored;
 	}
@@ -143,7 +143,7 @@ async function startAnswer(access: WorkspaceAccess, conversationId: string, body
 	const withReports = can(access.role, 'reports:write');
 	const system = chatSystem(found.data.results);
 	const result = streamText({
-		// A pending question is the history's last message; it is replaced by its full version, with its image.
+		// A pending question is the history's last message; it is replaced by its full version, with its images.
 		messages: [...(body ? history.data : history.data.slice(0, -1)), asked.data.message],
 		model: model.data,
 		onAbort: () => releaseAnswer(conversationId),
@@ -181,40 +181,36 @@ async function startAnswer(access: WorkspaceAccess, conversationId: string, body
 }
 
 /**
- * The question as the model receives it: its text with the selection, and a
- * selected image attached by a short-lived URL. Earlier turns of the history
- * keep only the text, so an image is not sent again.
+ * The question as the model receives it: its text with the selections, and
+ * the selected images attached in order by short-lived URLs. Earlier turns of
+ * the history keep only the text, so images are not sent again.
  */
 async function questionMessage(question: Question): Promise<ChatResult<{ readonly message: ModelMessage }>> {
-	const text = withSelection(question.content, question.selection);
-	if (question.selection?.kind !== 'image') return success({ message: { content: text, role: 'user' } });
-	const url = await selectionImageUrl(question.selection.key);
-	if (!url.ok) return url;
-	return success({
-		message: {
-			content: [
-				{ text, type: 'text' },
-				{ image: url.data, type: 'image' },
-			],
-			role: 'user',
-		},
-	});
+	const text = withSelections(question.content, question.selections);
+	const keys = question.selections.flatMap(selection => (selection.kind === 'image' ? [selection.key] : []));
+	if (keys.length === 0) return success({ message: { content: text, role: 'user' } });
+	const urls = await Promise.all(keys.map(selectionImageUrl));
+	const images: { readonly image: URL; readonly type: 'image' }[] = [];
+	for (const url of urls) {
+		if (!url.ok) return url;
+		images.push({ image: url.data, type: 'image' });
+	}
+	return success({ message: { content: [{ text, type: 'text' }, ...images], role: 'user' } });
 }
 
-/** A new question, with its documents and selection checked against the workspace. */
+/** A new question, with its documents and selections checked against the workspace. */
 async function newQuestion(access: WorkspaceAccess, body: SendMessageBody): Promise<ChatResult<Question>> {
 	const documents = await questionDocuments(access, body.documentIds);
 	if (!documents.ok) return documents;
-	if (!body.selection) return success({ content: body.content, ...documents.data, selection: null });
-	const selection = await resolveSelection(access, body.selection);
-	return selection.ok ? success({ content: body.content, ...documents.data, selection: selection.data }) : selection;
+	const selections = await resolveSelections(access, body.selections);
+	return selections.ok ? success({ content: body.content, ...documents.data, selections: selections.data }) : selections;
 }
 
 /** The last message of the conversation when it is a question without an answer, with its documents checked again; `conflict` otherwise. */
 async function pendingQuestion(access: WorkspaceAccess, conversationId: string): Promise<ChatResult<Question>> {
 	const rows = await attempt('Could not load the last message.', () =>
 		db
-			.select({ content: messages.content, documentIds: messages.documentIds, role: messages.role, selection: messages.selection })
+			.select({ content: messages.content, documentIds: messages.documentIds, role: messages.role, selections: messages.selections })
 			.from(messages)
 			.where(eq(messages.conversationId, conversationId))
 			.orderBy(desc(messages.createdAt), desc(messages.id))
@@ -225,7 +221,7 @@ async function pendingQuestion(access: WorkspaceAccess, conversationId: string):
 	// A question stored before questions had documents has none to search.
 	if (last?.role !== 'user' || !last.documentIds?.length) return failure('conflict', 'No message is waiting for an answer.');
 	const documents = await questionDocuments(access, last.documentIds);
-	return documents.ok ? success({ content: last.content, ...documents.data, selection: last.selection }) : documents;
+	return documents.ok ? success({ content: last.content, ...documents.data, selections: last.selections }) : documents;
 }
 
 /**
@@ -262,7 +258,7 @@ async function releaseAnswer(conversationId: string): Promise<void> {
 async function loadHistory(conversationId: string): Promise<ChatResult<readonly ModelMessage[]>> {
 	const rows = await attempt('Could not load the history.', () =>
 		db
-			.select({ content: messages.content, parts: messages.parts, role: messages.role, selection: messages.selection })
+			.select({ content: messages.content, parts: messages.parts, role: messages.role, selections: messages.selections })
 			.from(messages)
 			.where(eq(messages.conversationId, conversationId))
 			.orderBy(desc(messages.createdAt), desc(messages.id))
@@ -270,7 +266,7 @@ async function loadHistory(conversationId: string): Promise<ChatResult<readonly 
 	);
 	if (!rows.ok) return rows;
 	// Earlier questions keep the text they were about.
-	return success(toModelMessages([...rows.data].reverse().map(row => ({ ...row, content: withSelection(row.content, row.selection) }))));
+	return success(toModelMessages([...rows.data].reverse().map(row => ({ ...row, content: withSelections(row.content, row.selections) }))));
 }
 
 /**

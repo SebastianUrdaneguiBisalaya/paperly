@@ -47,12 +47,12 @@ export interface ChatEntry {
 	readonly id: string;
 	readonly parts: readonly ChatEntryPart[];
 	readonly role: 'user' | 'assistant';
-	/** What a question was about, selected in the viewer; `null` otherwise. */
-	readonly selection: ChatSelection | null;
+	/** What a question was about, selected in the viewer, in order; empty otherwise. */
+	readonly selections: readonly ChatSelection[];
 }
 
-/** The metadata of a `useChat` user message: the selection it was sent with. */
-const messageMetadataSchema = z.object({ selection: chatSelectionSchema.nullish() });
+/** The metadata of a `useChat` user message: the selections it was sent with. */
+const messageMetadataSchema = z.object({ selections: z.array(chatSelectionSchema).readonly().optional() });
 
 const REPORT_TOOLS: Readonly<Record<string, ReportActionKind>> = { createReport: 'create', listReports: 'list', reviseReport: 'revise' };
 
@@ -96,7 +96,7 @@ export function fromStoredMessage(message: ChatMessage): ChatEntry {
 			{ blockIds: citation.blockIds, documentId: citation.documentId, documentName: citation.documentName, number: citation.position, page: citation.page },
 		])
 	);
-	return { citations, id: message.id, parts: parts.length > 0 ? parts : [{ text: message.content, type: 'text' }], role: message.role, selection: message.selection };
+	return { citations, id: message.id, parts: parts.length > 0 ? parts : [{ text: message.content, type: 'text' }], role: message.role, selections: message.selections };
 }
 
 /** A `useChat` message as a chat entry; its citations come from the `data-sources` part. */
@@ -122,8 +122,8 @@ export function fromUIMessage(message: UIMessage): ChatEntry {
 	const cited = citedNumbers(parts.flatMap(part => (part.type === 'text' ? [part.text] : [])).join(''));
 	const citedSources = new Map([...citations].filter(([number]) => cited.has(number)));
 	const metadata = messageMetadataSchema.safeParse(message.metadata ?? {});
-	const selection = metadata.success ? (metadata.data.selection ?? null) : null;
-	return { citations: citedSources, id: message.id, parts, role: message.role === 'user' ? 'user' : 'assistant', selection };
+	const selections = metadata.success ? (metadata.data.selections ?? []) : [];
+	return { citations: citedSources, id: message.id, parts, role: message.role === 'user' ? 'user' : 'assistant', selections };
 }
 
 /** The numbers of the `[n]` and `[n, m]` citations of a text. */

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { encodeCursor } from '@paperly/database/pagination';
-import { MAX_MESSAGE_CHARS } from '../answers/schemas';
+import { MAX_IMAGE_SELECTIONS, MAX_MESSAGE_CHARS, MAX_SELECTIONS } from '../answers/schemas';
 import {
 	conversationMessagesQuerySchema,
 	createConversationBodySchema,
@@ -49,7 +49,11 @@ const DOCUMENT_ID = '0198c0a0-0000-7000-8000-000000000001';
 
 describe('createConversationBodySchema', () => {
 	test('trims the first message', () => {
-		expect(createConversationBodySchema.parse({ content: '  What changed in Q3?  ', documentIds: [DOCUMENT_ID] })).toEqual({ content: 'What changed in Q3?', documentIds: [DOCUMENT_ID] });
+		expect(createConversationBodySchema.parse({ content: '  What changed in Q3?  ', documentIds: [DOCUMENT_ID] })).toEqual({
+			content: 'What changed in Q3?',
+			documentIds: [DOCUMENT_ID],
+			selections: [],
+		});
 	});
 
 	test('rejects a missing, blank or too long first message', () => {
@@ -76,30 +80,30 @@ describe('titleFromMessage', () => {
 	});
 });
 
-describe('createConversationBodySchema with a selection', () => {
+describe('createConversationBodySchema with selections', () => {
 	const selection = { documentId: '0b6f1c1e-6a3e-4a8e-9f3b-2f1a7c9d4e5b', kind: 'text', page: 4, text: '  Revenue grew 12%  ' };
-
-	test('accepts a selection and trims its text', () => {
-		expect(createConversationBodySchema.parse({ content: 'Why?', documentIds: [DOCUMENT_ID], selection }).selection).toMatchObject({ text: 'Revenue grew 12%' });
-	});
-
-	test('rejects a selection with a malformed document, page or empty text', () => {
-		expect(createConversationBodySchema.safeParse({ content: 'Why?', documentIds: [DOCUMENT_ID], selection: { ...selection, documentId: 'nope' } }).success).toBe(false);
-		expect(createConversationBodySchema.safeParse({ content: 'Why?', documentIds: [DOCUMENT_ID], selection: { ...selection, page: 0 } }).success).toBe(false);
-		expect(createConversationBodySchema.safeParse({ content: 'Why?', documentIds: [DOCUMENT_ID], selection: { ...selection, text: '  ' } }).success).toBe(false);
-	});
-});
-
-describe('createConversationBodySchema with an image', () => {
 	const image = { documentId: '0b6f1c1e-6a3e-4a8e-9f3b-2f1a7c9d4e5b', key: 'private/workspaces/w/documents/d/selections/a.png', kind: 'image', page: 2, source: 'area' };
+	const body = (selections: readonly object[]) => ({ content: 'Why?', documentIds: [DOCUMENT_ID], selections });
 
-	test('accepts a figure or an area', () => {
-		expect(createConversationBodySchema.safeParse({ content: 'What is this?', documentIds: [DOCUMENT_ID], selection: image }).success).toBe(true);
-		expect(createConversationBodySchema.safeParse({ content: 'What is this?', documentIds: [DOCUMENT_ID], selection: { ...image, blockId: 'p2-b3', source: 'figure' } }).success).toBe(true);
+	test('accepts selections and trims their text', () => {
+		expect(createConversationBodySchema.parse(body([selection, image])).selections[0]).toMatchObject({ text: 'Revenue grew 12%' });
 	});
 
-	test('rejects an image without its key or with an unknown source', () => {
-		expect(createConversationBodySchema.safeParse({ content: 'What is this?', documentIds: [DOCUMENT_ID], selection: { ...image, key: '' } }).success).toBe(false);
-		expect(createConversationBodySchema.safeParse({ content: 'What is this?', documentIds: [DOCUMENT_ID], selection: { ...image, source: 'page' } }).success).toBe(false);
+	test('rejects a text with a malformed document, page or empty text', () => {
+		expect(createConversationBodySchema.safeParse(body([{ ...selection, documentId: 'nope' }])).success).toBe(false);
+		expect(createConversationBodySchema.safeParse(body([{ ...selection, page: 0 }])).success).toBe(false);
+		expect(createConversationBodySchema.safeParse(body([{ ...selection, text: '  ' }])).success).toBe(false);
+	});
+
+	test('accepts a figure or an area, and rejects an image without its key or with an unknown source', () => {
+		expect(createConversationBodySchema.safeParse(body([{ ...image, blockId: 'p2-b3', source: 'figure' }])).success).toBe(true);
+		expect(createConversationBodySchema.safeParse(body([{ ...image, key: '' }])).success).toBe(false);
+		expect(createConversationBodySchema.safeParse(body([{ ...image, source: 'page' }])).success).toBe(false);
+	});
+
+	test(`accepts up to ${MAX_SELECTIONS} selections, of which ${MAX_IMAGE_SELECTIONS} images`, () => {
+		expect(createConversationBodySchema.safeParse(body([image, image, image, selection, selection])).success).toBe(true);
+		expect(createConversationBodySchema.safeParse(body([image, image, image, selection, selection, selection])).success).toBe(false);
+		expect(createConversationBodySchema.safeParse(body([image, image, image, image])).success).toBe(false);
 	});
 });

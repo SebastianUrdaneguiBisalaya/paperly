@@ -5,7 +5,7 @@ import type { ChatEntry } from './entries';
 import { chatErrorCode, lastQuestionDocuments, mergeEntries, pendingQuestion } from './use-conversation-chat';
 
 function entry(id: string, role: ChatEntry['role'], text: string): ChatEntry {
-	return { citations: new Map(), id, parts: [{ text, type: 'text' }], role, selection: null };
+	return { citations: new Map(), id, parts: [{ text, type: 'text' }], role, selections: [] };
 }
 
 describe('mergeEntries', () => {
@@ -37,7 +37,7 @@ describe('chatErrorCode', () => {
 });
 
 function stored(id: string, role: ChatMessage['role'], content: string, documentIds: readonly string[] | null = null): ChatMessage {
-	return { citations: [], content, createdAt: new Date('2026-11-28T12:00:00Z'), documentIds, id, parts: [{ text: content, type: 'text' }], role, selection: null };
+	return { citations: [], content, createdAt: new Date('2026-11-28T12:00:00Z'), documentIds, id, parts: [{ text: content, type: 'text' }], role, selections: [] };
 }
 
 function history(...pages: readonly (readonly ChatMessage[])[]): InfiniteData<ConversationPage> {
@@ -55,7 +55,7 @@ function history(...pages: readonly (readonly ChatMessage[])[]): InfiniteData<Co
 
 describe('pendingQuestion', () => {
 	test('is the newest message when it is a question', () => {
-		expect(pendingQuestion(history([stored('m1', 'user', 'What changed?')]))).toEqual({ id: 'm1', selection: null, text: 'What changed?' });
+		expect(pendingQuestion(history([stored('m1', 'user', 'What changed?')]))).toEqual({ id: 'm1', selections: [], text: 'What changed?' });
 	});
 
 	test('is null once the question is answered, without messages or history', () => {
@@ -66,7 +66,7 @@ describe('pendingQuestion', () => {
 
 	test('reads the first page, which holds the newest messages', () => {
 		const data = history([stored('m3', 'user', 'And Q4?')], [stored('m1', 'user', 'What changed?'), stored('m2', 'assistant', 'Costs fell.')]);
-		expect(pendingQuestion(data)).toEqual({ id: 'm3', selection: null, text: 'And Q4?' });
+		expect(pendingQuestion(data)).toEqual({ id: 'm3', selections: [], text: 'And Q4?' });
 	});
 });
 
@@ -87,10 +87,10 @@ describe('lastQuestionDocuments', () => {
 	});
 });
 
-describe('pendingQuestion with a selection', () => {
-	test('keeps the selection the question was sent with', () => {
+describe('pendingQuestion with selections', () => {
+	test('keeps the selections the question was sent with', () => {
 		const selection = { documentId: 'd1', documentName: 'Q3.pdf', kind: 'text', lines: 1, page: 4, text: 'Revenue grew 12%' } as const;
-		const message = { ...stored('m1', 'user', 'Why?'), selection };
-		expect(pendingQuestion(history([message]))?.selection).toEqual(selection);
+		const message = { ...stored('m1', 'user', 'Why?'), selections: [selection] };
+		expect(pendingQuestion(history([message]))?.selections).toEqual([selection]);
 	});
 });

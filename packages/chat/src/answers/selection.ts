@@ -53,6 +53,24 @@ export async function resolveSelection(access: WorkspaceAccess, input: Selection
 	return success({ description, documentId: input.documentId, documentName: name.data, key: input.key, kind: 'image', page: input.page, source: input.source });
 }
 
+/**
+ * The selections to store with a question, in order, each resolved by
+ * {@link resolveSelection}.
+ *
+ * @param access - From `requireWorkspaceAccess`; every document must belong to its workspace.
+ * @param inputs - The selections from the request.
+ * @returns The selections, or the first failure.
+ */
+export async function resolveSelections(access: WorkspaceAccess, inputs: readonly SelectionInput[]): Promise<ChatResult<readonly MessageSelection[]>> {
+	const resolved = await Promise.all(inputs.map(input => resolveSelection(access, input)));
+	const selections: MessageSelection[] = [];
+	for (const result of resolved) {
+		if (!result.ok) return result;
+		selections.push(result.data);
+	}
+	return success(selections);
+}
+
 /** A selected image must be a PNG within the limit, uploaded to the document's selections. */
 async function checkUploadedImage(access: WorkspaceAccess, documentId: string, key: string): Promise<ChatResult<null>> {
 	const prefix = selectionImagePrefix({ documentId, workspaceId: access.workspaceId });
@@ -119,8 +137,8 @@ export async function selectionImageUrl(key: string): Promise<ChatResult<URL>> {
 }
 
 /** Deletes the images selected in messages, e.g. with their conversation. Best effort: failures are logged. */
-export async function deleteSelectionImages(selections: readonly (MessageSelection | null)[]): Promise<void> {
-	const keys = selections.flatMap(selection => (selection?.kind === 'image' ? [selection.key] : []));
+export async function deleteSelectionImages(selections: readonly MessageSelection[]): Promise<void> {
+	const keys = selections.flatMap(selection => (selection.kind === 'image' ? [selection.key] : []));
 	if (keys.length === 0) return;
 	const storage = getStorage();
 	if (!storage.ok) return console.error('[chat] Could not delete the selected images.', storage.error);

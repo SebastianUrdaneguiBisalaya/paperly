@@ -423,6 +423,8 @@ export const en = {
 				figure: 'Figure',
 				lines_one: '{{count}} line selected',
 				lines_other: '{{count}} lines selected',
+				limitImages: 'A question can include up to {{max}} images. Remove one to add another.',
+				limitSelections: 'A question can include up to {{max}} selections. Remove one to add another.',
 				page: 'p. {{page}}',
 				remove: 'Remove the selection',
 			},

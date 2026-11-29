@@ -1,13 +1,14 @@
 'use client';
 
 import {
-	clearChatSelection,
+	clearChatSelections,
 	conversationQuery,
 	historyEntries,
 	lastQuestionDocuments,
 	mergeEntries,
 	pendingQuestion,
-	useChatSelection,
+	removeChatSelection,
+	useChatSelections,
 	useConversationChat,
 	useCreateConversation,
 } from '@paperly/client';
@@ -55,16 +56,16 @@ function NewChat({ workspaceId }: { readonly workspaceId: string }) {
 	const router = useRouter();
 	const href = useWorkspaceHref();
 	const create = useCreateConversation(workspaceId);
-	const selection = useChatSelection();
+	const selections = useChatSelections();
 	const { tabs } = useDocumentTabs();
 	const blocked = useBlocked(workspaceId, tabs);
 
 	const start = (text: string) =>
 		create.mutate(
-			{ content: text, documentIds: tabs, selection },
+			{ content: text, documentIds: tabs, selections },
 			{
 				onSuccess: conversation => {
-					clearChatSelection();
+					clearChatSelections();
 					router.push(href(`/w/${workspaceId}/c/${conversation.id}`));
 				},
 			}
@@ -78,7 +79,7 @@ function NewChat({ workspaceId }: { readonly workspaceId: string }) {
 				</EmptyHeader>
 			</Empty>
 			{create.isError ? <SendError code={create.error.code} /> : null}
-			<ChatComposer blocked={blocked} busy={create.isPending} onClearSelection={clearChatSelection} onSend={start} onStop={() => undefined} selection={selection} />
+			<ChatComposer blocked={blocked} busy={create.isPending} onRemoveSelection={removeChatSelection} onSend={start} onStop={() => undefined} selections={selections} />
 		</div>
 	);
 }
@@ -92,12 +93,12 @@ function Conversation({ conversationId, workspaceId }: { readonly conversationId
 	const chat = useConversationChat(workspaceId, conversationId, history.isSuccess ? pendingQuestion(history.data) : null);
 	const entries = mergeEntries(historyEntries(history.data), chat.live);
 	const busy = chat.status === 'submitted' || chat.status === 'streaming';
-	const selection = useChatSelection();
+	const selections = useChatSelections();
 	const { replace, tabs } = useDocumentTabs();
 	const blocked = useBlocked(workspaceId, tabs);
 	const send = (text: string) => {
-		chat.send(text, tabs, selection);
-		clearChatSelection();
+		chat.send(text, tabs, selections);
+		clearChatSelections();
 	};
 	useRestoreTabs(history.isSuccess ? lastQuestionDocuments(history.data) : null, replace);
 	const loadOlderRef = useLoadMore(() => void history.fetchNextPage(), history.hasNextPage && !history.isFetchingNextPage);
@@ -117,7 +118,7 @@ function Conversation({ conversationId, workspaceId }: { readonly conversationId
 				</MessageGroup>
 			</div>
 			{chat.errorCode ? <SendError code={chat.errorCode} /> : null}
-			<ChatComposer blocked={blocked} busy={busy} onClearSelection={clearChatSelection} onSend={send} onStop={chat.stop} selection={selection} />
+			<ChatComposer blocked={blocked} busy={busy} onRemoveSelection={removeChatSelection} onSend={send} onStop={chat.stop} selections={selections} />
 		</div>
 	);
 }

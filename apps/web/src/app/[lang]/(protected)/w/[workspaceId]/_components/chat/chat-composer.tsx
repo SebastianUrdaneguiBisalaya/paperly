@@ -6,7 +6,7 @@ import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } fro
 import { useHotkeys } from '@usehotkeys/react';
 import { ArrowUpIcon, SquareIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { SelectionChip } from './selection-chip';
+import { SelectionChip, selectionKey } from './selection-chip';
 
 /** Matches `MAX_MESSAGE_CHARS` of `@paperly/chat`, which is not client-safe. */
 const MAX_MESSAGE_CHARS = 4000;
@@ -16,27 +16,29 @@ interface ChatComposerProps {
 	readonly blocked: string | null;
 	/** Whether an answer is on its way; sending waits, and the button stops it. */
 	readonly busy: boolean;
-	/** Removes the selection before it is sent. */
-	readonly onClearSelection: () => void;
+	/** Removes one selection before it is sent. */
+	readonly onRemoveSelection: (selection: ChatSelection) => void;
 	readonly onSend: (text: string) => void;
 	readonly onStop: () => void;
-	/** What the next message is about, selected in the viewer; shown above the input. */
-	readonly selection: ChatSelection | null;
+	/** What the next message is about, selected in the viewer, in order; shown above the input. */
+	readonly selections: readonly ChatSelection[];
 }
 
 /**
  * The message box: Enter sends, Shift+Enter adds a line; the send or stop
- * button sits below. A selection from the viewer shows above the input, which
- * takes the focus so the question can be typed right away.
+ * button sits below. The selections from the viewer show above the input,
+ * each removable; adding one gives the input the focus so the question can be
+ * typed right away.
  */
-export function ChatComposer({ blocked, busy, onClearSelection, onSend, onStop, selection }: ChatComposerProps) {
+export function ChatComposer({ blocked, busy, onRemoveSelection, onSend, onStop, selections }: ChatComposerProps) {
 	const { t } = useTranslation();
 	const [text, setText] = useState('');
 	const textareaRef = useRef<HTMLTextAreaElement>(null);
 
+	const count = selections.length;
 	useEffect(() => {
-		if (selection) textareaRef.current?.focus();
-	}, [selection]);
+		if (count > 0) textareaRef.current?.focus();
+	}, [count]);
 
 	const send = () => {
 		const content = text.trim();
@@ -54,9 +56,11 @@ export function ChatComposer({ blocked, busy, onClearSelection, onSend, onStop, 
 				send();
 			}}
 		>
-			{selection ? (
-				<div className='mb-2 flex'>
-					<SelectionChip onRemove={onClearSelection} selection={selection} />
+			{selections.length > 0 ? (
+				<div className='mb-2 flex flex-wrap gap-1.5'>
+					{selections.map(selection => (
+						<SelectionChip key={selectionKey(selection)} onRemove={() => onRemoveSelection(selection)} selection={selection} />
+					))}
 				</div>
 			) : null}
 			<InputGroup>
