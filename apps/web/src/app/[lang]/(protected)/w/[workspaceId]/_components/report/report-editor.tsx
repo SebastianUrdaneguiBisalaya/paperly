@@ -110,7 +110,7 @@ interface LoadedEditorProps {
 function LoadedEditor({ onReload, reportId, title, version, workspaceId }: LoadedEditorProps) {
 	const { t } = useTranslation();
 	const locale = useLocale();
-	const commits = useVersionCommits(workspaceId, reportId, version.version);
+	const commits = useVersionCommits(workspaceId, reportId, version.version, version.content);
 	const accept = useAcceptRevision(workspaceId, reportId);
 	const reject = useRejectRevision(workspaceId, reportId);
 	const [versionsOpen, setVersionsOpen] = useState(false);
