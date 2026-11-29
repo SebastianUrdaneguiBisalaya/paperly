@@ -1,10 +1,11 @@
 'use client';
 
-import { type PageFigure, selectForChat, toViewportRect, uploadSelectionImage } from '@paperly/client';
+import { chatSelectionLimit, type PageFigure, selectForChat, toViewportRect, uploadSelectionImage } from '@paperly/client';
 import { useTranslation } from '@paperly/i18n/react';
 import { Spinner } from '@paperly/ui/components/spinner';
 import { toast } from '@paperly/ui/components/toast';
 import { type PointerEvent, type RefObject, useCallback, useEffect, useRef, useState } from 'react';
+import { toastSelectionLimit } from './chat/selection-limit';
 
 /** A rectangle on the rendered page, in CSS pixels from its top left corner. */
 interface PageRect {
@@ -37,7 +38,9 @@ interface ImageSelectionTarget {
 
 /**
  * Selects a figure or an area of the page for the chat: crops it from the
- * rendered page, uploads it and hands it to the composer.
+ * rendered page, uploads it and adds it to the composer's selections. When
+ * the question already has the most selections or images, nothing is uploaded
+ * and the user is told why.
  *
  * @returns `select`, and whether an image is being prepared.
  */
@@ -49,12 +52,16 @@ export function useImageSelection({ canvasRef, documentId, documentName, page, w
 		async (rect: PageRect, source: 'figure' | 'area', blockId?: string) => {
 			const canvas = canvasRef.current;
 			if (!canvas || busy) return;
+			const limit = chatSelectionLimit('image');
+			if (limit) return toastSelectionLimit(limit, t);
 			setBusy(true);
 			try {
 				const image = await cropPage(canvas, rect);
 				if (!image) throw new Error('The page could not be cropped.');
 				const key = await uploadSelectionImage(workspaceId, documentId, image);
-				selectForChat({ ...(blockId ? { blockId } : {}), description: null, documentId, documentName, key, kind: 'image', page, source });
+				// Another selection may have been added while this one was uploading.
+				const added = selectForChat({ ...(blockId ? { blockId } : {}), description: null, documentId, documentName, key, kind: 'image', page, source });
+				if (added) toastSelectionLimit(added, t);
 			} catch {
 				toast.add({ title: t('app.viewer.selectFailed'), type: 'error' });
 			} finally {

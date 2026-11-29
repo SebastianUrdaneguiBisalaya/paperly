@@ -56,6 +56,26 @@ export const chatSelectionSchema = z.discriminatedUnion('kind', [
 		.readonly(),
 ]);
 
+/** Most selections sent with one question; matches `MAX_SELECTIONS` of `@paperly/chat`, which is not client-safe. */
+export const MAX_SELECTIONS = 5;
+
+/** Most images (figures or areas) among them; matches `MAX_IMAGE_SELECTIONS` of `@paperly/chat`. */
+export const MAX_IMAGE_SELECTIONS = 3;
+
+/** Why a selection cannot be added: the question has {@link MAX_SELECTIONS}, or {@link MAX_IMAGE_SELECTIONS} images. */
+export type SelectionLimit = 'selections' | 'images';
+
+/**
+ * Whether one more selection of `kind` fits with the pending ones.
+ *
+ * @returns The limit it would pass, or `null` when it fits.
+ */
+export function selectionLimit(selections: readonly ChatSelection[], kind: ChatSelection['kind']): SelectionLimit | null {
+	if (selections.length >= MAX_SELECTIONS) return 'selections';
+	if (kind === 'image' && selections.filter(selection => selection.kind === 'image').length >= MAX_IMAGE_SELECTIONS) return 'images';
+	return null;
+}
+
 /** What the server needs of a selection sent with a message; it reads the document's name (and a figure's description) itself. */
 export type SelectionInput =
 	| { readonly documentId: string; readonly kind: 'text'; readonly page: number; readonly text: string }

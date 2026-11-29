@@ -4,6 +4,11 @@ import type { ChatSelection } from '@paperly/client';
 import { useTranslation } from '@paperly/i18n/react';
 import { FileTextIcon, ImageIcon, XIcon } from 'lucide-react';
 
+/** A key of a selection in a list: the same text of a page, or the same image, is added once. */
+export function selectionKey(selection: ChatSelection): string {
+	return selection.kind === 'image' ? selection.key : `${selection.documentId}:${selection.page}:${selection.text}`;
+}
+
 interface SelectionChipProps {
 	/** Removes the selection; without it the chip has no remove button. */
 	readonly onRemove?: () => void;

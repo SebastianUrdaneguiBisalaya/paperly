@@ -10,6 +10,7 @@ import { ChevronLeftIcon, ChevronRightIcon, FileWarningIcon, ScanIcon, SparklesI
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { type ReactNode, type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { loadPdfjs } from '../../../_lib/pdf';
+import { toastSelectionLimit } from './chat/selection-limit';
 import { AreaSelector, FigureTargets, ImageSelectionBusy, useImageSelection } from './page-image-selection';
 
 interface DocumentViewerProps {
@@ -207,7 +208,9 @@ function PdfPage({ documentId, documentName, highlight, onAreaDone, pageNumber, 
 
 	const ask = () => {
 		if (!selection) return;
-		selectForChat({ documentId, documentName, kind: 'text', lines: selection.lines, page: pageNumber, text: selection.text });
+		const limit = selectForChat({ documentId, documentName, kind: 'text', lines: selection.lines, page: pageNumber, text: selection.text });
+		// Past the limit the text stays selected, so it can be asked about once a selection is removed.
+		if (limit) return toastSelectionLimit(limit, t);
 		selection.dismiss();
 	};
 

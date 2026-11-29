@@ -424,6 +424,8 @@ export const es: Translation = {
 				figure: 'Figura',
 				lines_one: '{{count}} línea seleccionada',
 				lines_other: '{{count}} líneas seleccionadas',
+				limitImages: 'Una pregunta puede incluir hasta {{max}} imágenes. Quita una para agregar otra.',
+				limitSelections: 'Una pregunta puede incluir hasta {{max}} selecciones. Quita una para agregar otra.',
 				page: 'pág. {{page}}',
 				remove: 'Quitar la selección',
 			},

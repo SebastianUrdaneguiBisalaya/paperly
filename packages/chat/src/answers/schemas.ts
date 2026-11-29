@@ -13,6 +13,12 @@ export const MAX_MESSAGE_CHARS = 4000;
 /** Longest selected text accepted with a question. */
 export const MAX_SELECTION_CHARS = 8000;
 
+/** Most selections sent with one question. */
+export const MAX_SELECTIONS = 5;
+
+/** Most images (figures or areas) among the selections of one question; each one is read by the model. */
+export const MAX_IMAGE_SELECTIONS = 3;
+
 /** Largest image (a figure or an area of a page) accepted as a selection, in bytes. */
 export const MAX_SELECTION_IMAGE_BYTES = 8 * 1024 * 1024;
 
@@ -45,14 +51,21 @@ export const selectionInputSchema = z.discriminatedUnion('kind', [textSelectionI
 /** A selection sent with a question. */
 export type SelectionInput = z.output<typeof selectionInputSchema>;
 
+/** The selections of a question, in the order they were added: at most {@link MAX_SELECTIONS}, of which {@link MAX_IMAGE_SELECTIONS} images. */
+export const selectionsInputSchema = z
+	.array(selectionInputSchema)
+	.max(MAX_SELECTIONS)
+	.refine(selections => selections.filter(selection => selection.kind === 'image').length <= MAX_IMAGE_SELECTIONS, { message: `At most ${MAX_IMAGE_SELECTIONS} images.` });
+
 /**
  * Body of sending a message: the question, the documents it is about (the
- * open tabs) and optionally a selection. The chat model is chosen by the server.
+ * open tabs) and what the user selected in the viewer, if anything. The chat
+ * model is chosen by the server.
  */
 export const sendMessageBodySchema = z.object({
 	content: z.string().trim().min(1).max(MAX_MESSAGE_CHARS),
 	documentIds: documentScopeSchema,
-	selection: selectionInputSchema.optional(),
+	selections: selectionsInputSchema.default([]),
 });
 
 /** Body of sending a message. */

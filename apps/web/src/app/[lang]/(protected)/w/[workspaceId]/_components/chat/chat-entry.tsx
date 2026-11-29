@@ -7,7 +7,7 @@ import { type ComponentProps, useMemo } from 'react';
 import { Streamdown } from 'streamdown';
 import { CitationLink, CitationSources } from './citation';
 import { ReportTrace } from './report-trace';
-import { SelectionChip } from './selection-chip';
+import { SelectionChip, selectionKey } from './selection-chip';
 import { Thinking } from './thinking';
 
 interface ChatEntryViewProps {
@@ -40,7 +40,13 @@ export function ChatEntryView({ entry, streaming }: ChatEntryViewProps) {
 			<Message align='end'>
 				{/* Full width, so the bubble's `max-w-[80%]` resolves against the chat and not against its own text. */}
 				<div className='flex w-full min-w-0 flex-col items-end gap-1.5'>
-					{entry.selection ? <SelectionChip selection={entry.selection} /> : null}
+					{entry.selections.length > 0 ? (
+						<div className='flex max-w-full flex-wrap justify-end gap-1.5'>
+							{entry.selections.map(selection => (
+								<SelectionChip key={selectionKey(selection)} selection={selection} />
+							))}
+						</div>
+					) : null}
 					<Bubble variant='secondary'>
 						<BubbleContent className='whitespace-pre-wrap'>{text}</BubbleContent>
 					</Bubble>

@@ -1,31 +1,61 @@
 'use client';
 
 /**
- * What the user selected in the document viewer to ask the chat about: text,
- * a figure or an area of a page. The viewer sets it; the chat composer reads
- * it and sends it with the next message.
+ * What the user selected in the document viewer to ask the chat about: texts,
+ * figures and areas of pages. The viewer adds them; the chat composer reads
+ * them and sends them all with the next message.
  *
  * @module
  */
 
 import { create } from 'zustand';
-import type { ChatSelection } from './selection-schema';
+import { type ChatSelection, type SelectionLimit, selectionLimit } from './selection-schema';
 
-const useSelectionStore = create<{ readonly selection: ChatSelection | null }>(() => ({ selection: null }));
+const useSelectionStore = create<{ readonly selections: readonly ChatSelection[] }>(() => ({ selections: [] }));
 
-/** The selection waiting to be sent with the next message; `null` when there is none. */
-export function useChatSelection(): ChatSelection | null {
-	return useSelectionStore(state => state.selection);
+/** The selections waiting to be sent with the next message, in the order they were added. */
+export function useChatSelections(): readonly ChatSelection[] {
+	return useSelectionStore(state => state.selections);
 }
 
-/** Sets the selection to send with the next message, replacing any previous one. */
-export function selectForChat(selection: ChatSelection): void {
-	useSelectionStore.setState({ selection });
+/**
+ * Whether one more selection of `kind` can be added, e.g. before uploading
+ * an image for it.
+ *
+ * @returns The limit it would pass, or `null` when it fits.
+ */
+export function chatSelectionLimit(kind: ChatSelection['kind']): SelectionLimit | null {
+	return selectionLimit(useSelectionStore.getState().selections, kind);
 }
 
-/** Drops the selection, e.g. once it is sent or removed. */
-export function clearChatSelection(): void {
-	useSelectionStore.setState({ selection: null });
+/** Whether two selections are the same text of a page, or the same uploaded image. */
+function isSameSelection(a: ChatSelection, b: ChatSelection): boolean {
+	if (a.kind === 'text' && b.kind === 'text') return a.documentId === b.documentId && a.page === b.page && a.text === b.text;
+	return a.kind === 'image' && b.kind === 'image' && a.key === b.key;
+}
+
+/**
+ * Adds a selection to send with the next message, after the pending ones. A
+ * selection already pending is not added twice.
+ *
+ * @returns The limit that kept it out, or `null` when it was added (or already pending).
+ */
+export function selectForChat(selection: ChatSelection): SelectionLimit | null {
+	const { selections } = useSelectionStore.getState();
+	if (selections.some(pending => isSameSelection(pending, selection))) return null;
+	const limit = selectionLimit(selections, selection.kind);
+	if (limit === null) useSelectionStore.setState({ selections: [...selections, selection] });
+	return limit;
+}
+
+/** Removes one pending selection. */
+export function removeChatSelection(selection: ChatSelection): void {
+	useSelectionStore.setState(state => ({ selections: state.selections.filter(pending => pending !== selection) }));
+}
+
+/** Drops every pending selection, e.g. once they are sent. */
+export function clearChatSelections(): void {
+	useSelectionStore.setState({ selections: [] });
 }
 
 /**

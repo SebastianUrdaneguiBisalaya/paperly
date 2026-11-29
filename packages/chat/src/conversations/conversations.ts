@@ -14,7 +14,7 @@ import { and, asc, count, desc, eq, ilike, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { questionDocuments } from '../answers/documents';
 import type { MessagePart } from '../answers/parts';
-import { deleteSelectionImages, resolveSelection } from '../answers/selection';
+import { deleteSelectionImages, resolveSelections } from '../answers/selection';
 import { attempt, type ChatResult, failure, success } from '../errors';
 import { type ConversationMessagesQuery, type CreateConversationBody, type ListConversationsQuery, type RenameConversationBody, titleFromMessage } from './schemas';
 
@@ -55,8 +55,8 @@ export interface ChatMessage {
 	/** The answer's parts in order (text and tool calls with their results); a user message or an answer without tools is one text part. */
 	readonly parts: readonly MessagePart[];
 	readonly role: MessageRole;
-	/** What a question was about, selected in the viewer; `null` otherwise. */
-	readonly selection: MessageSelection | null;
+	/** What a question was about, selected in the viewer, in order; empty otherwise. */
+	readonly selections: readonly MessageSelection[];
 }
 
 /**
@@ -79,14 +79,14 @@ const conversationIdSchema = z.uuid();
  * `answerPendingMessage`, since it streams for longer than a transaction should last.
  *
  * @param access - From `requireWorkspaceAccess(..., 'chat:write')`.
- * @param body - The first message, with its documents and selection.
+ * @param body - The first message, with its documents and selections.
  * @returns The conversation, `not_found` when a document is not in the workspace, or `conflict` when none of them is processed yet.
  */
 export async function createConversation(access: WorkspaceAccess, body: CreateConversationBody): Promise<ChatResult<ConversationSummary>> {
 	const documents = await questionDocuments(access, body.documentIds);
 	if (!documents.ok) return documents;
-	const selection = body.selection ? await resolveSelection(access, body.selection) : null;
-	if (selection && !selection.ok) return selection;
+	const selections = await resolveSelections(access, body.selections);
+	if (!selections.ok) return selections;
 	return await attempt('Could not create the conversation.', () =>
 		db.transaction(async tx => {
 			const [conversation] = await tx
@@ -94,9 +94,7 @@ export async function createConversation(access: WorkspaceAccess, body: CreateCo
 				.values({ createdBy: access.userId, title: titleFromMessage(body.content), workspaceId: access.workspaceId })
 				.returning(summaryColumns);
 			if (!conversation) throw new Error('The conversation insert returned no row.');
-			await tx
-				.insert(messages)
-				.values({ content: body.content, conversationId: conversation.id, documentIds: [...documents.data.documentIds], role: 'user', selection: selection?.data ?? null });
+			await tx.insert(messages).values({ content: body.content, conversationId: conversation.id, documentIds: [...documents.data.documentIds], role: 'user', selections: [...selections.data] });
 			return conversation;
 		})
 	);
@@ -149,7 +147,7 @@ export async function getConversation(access: WorkspaceAccess, conversationId: s
 					id: messages.id,
 					parts: messages.parts,
 					role: messages.role,
-					selection: messages.selection,
+					selections: messages.selections,
 				})
 				.from(messages)
 				.where(and(filters, query.cursor ? afterCursor(messages.createdAt, messages.id, query.cursor) : undefined))
@@ -207,12 +205,12 @@ export async function deleteConversation(access: WorkspaceAccess, conversationId
 	const conversation = await findConversation(access, conversationId);
 	if (!conversation.ok) return conversation;
 	// The images selected in its messages go with it.
-	const selections = await attempt('Could not load the selections.', () => db.select({ selection: messages.selection }).from(messages).where(eq(messages.conversationId, conversationId)));
+	const selections = await attempt('Could not load the selections.', () => db.select({ selections: messages.selections }).from(messages).where(eq(messages.conversationId, conversationId)));
 	const deleted = await attempt('Could not delete the conversation.', () =>
 		db.delete(conversations).where(and(eq(conversations.id, conversationId), eq(conversations.workspaceId, access.workspaceId)))
 	);
 	if (!deleted.ok) return deleted;
-	if (selections.ok) await deleteSelectionImages(selections.data.map(row => row.selection));
+	if (selections.ok) await deleteSelectionImages(selections.data.flatMap(row => row.selections));
 	else console.error('[chat] Could not load the selected images to delete.', selections.error);
 	return success({ id: conversationId });
 }

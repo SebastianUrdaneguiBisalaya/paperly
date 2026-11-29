@@ -22,19 +22,22 @@ export { type ChatSource, citedSources, toSources } from './answers/citations';
 export { type MessagePart, messagePartSchema, messagePartsSchema, partsText, type StepContent, type StoredMessage, stepsToParts, toModelMessages } from './answers/parts';
 export { type FailedReportAction, LISTED_REPORTS, REPORT_TOOLS_RULES, reportTools, type StartedReportAction } from './answers/report-tools';
 export {
+	MAX_IMAGE_SELECTIONS,
 	MAX_MESSAGE_CHARS,
 	MAX_SELECTION_CHARS,
 	MAX_SELECTION_IMAGE_BYTES,
+	MAX_SELECTIONS,
 	SELECTION_IMAGE_CONTENT_TYPE,
 	type SelectionInput,
 	type SendMessageBody,
 	type SignSelectionImageBody,
 	selectionInputSchema,
+	selectionsInputSchema,
 	sendMessageBodySchema,
 	signSelectionImageBodySchema,
 } from './answers/schemas';
 export { signSelectionImage } from './answers/selection';
-export { countLines, withSelection } from './answers/selection-text';
+export { countLines, withSelections } from './answers/selection-text';
 export {
 	type ChatMessage,
 	type ConversationHistory,

@@ -55,7 +55,7 @@ export const chatMessageSchema = z
 		id: z.string(),
 		parts: z.array(storedPartSchema).readonly(),
 		role: z.enum(['user', 'assistant']),
-		selection: chatSelectionSchema.nullable(),
+		selections: z.array(chatSelectionSchema).readonly(),
 	})
 	.readonly();
 
@@ -130,10 +130,10 @@ export function conversationQuery(workspaceId: string, conversationId: string) {
 export function useCreateConversation(workspaceId: string) {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: async ({ content, documentIds, selection }: { readonly content: string; readonly documentIds: readonly string[]; readonly selection: ChatSelection | null }) =>
+		mutationFn: async ({ content, documentIds, selections }: { readonly content: string; readonly documentIds: readonly string[]; readonly selections: readonly ChatSelection[] }) =>
 			unwrap(
 				await requestApi(conversationsPath(workspaceId), conversationSchema, {
-					body: JSON.stringify(selection ? { content, documentIds, selection: selectionInput(selection) } : { content, documentIds }),
+					body: JSON.stringify({ content, documentIds, selections: selections.map(selectionInput) }),
 					headers: { 'Content-Type': 'application/json' },
 					method: 'POST',
 				})
