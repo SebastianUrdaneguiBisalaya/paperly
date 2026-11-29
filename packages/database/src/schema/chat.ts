@@ -51,8 +51,8 @@ export const conversations = pgTable(
 	table => [index('conversations_workspace_id_idx').on(table.workspaceId, table.updatedAt, table.id)]
 );
 
-/** Text the user selected in the document viewer and asked about, stored with their message. */
-export interface MessageSelection {
+/** Text the user selected in the document viewer and asked about. */
+export interface MessageTextSelection {
 	readonly documentId: string;
 	/** The document's name when the message was sent. */
 	readonly documentName: string;
@@ -62,6 +62,23 @@ export interface MessageSelection {
 	readonly page: number;
 	readonly text: string;
 }
+
+/** A figure or an area of a page the user selected in the viewer, uploaded as an image, and asked about. */
+export interface MessageImageSelection {
+	/** The figure's description from its block; `null` for an area. */
+	readonly description: string | null;
+	readonly documentId: string;
+	readonly documentName: string;
+	/** The S3 key of the uploaded image, inside the document's selections. */
+	readonly key: string;
+	readonly kind: 'image';
+	readonly page: number;
+	/** A figure the viewer found, or an area the user drew. */
+	readonly source: 'figure' | 'area';
+}
+
+/** What a question is about, selected in the viewer, stored with the user's message. */
+export type MessageSelection = MessageTextSelection | MessageImageSelection;
 
 export const messages = pgTable(
 	'messages',
