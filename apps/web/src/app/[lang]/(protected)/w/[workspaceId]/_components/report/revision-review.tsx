@@ -15,13 +15,15 @@ import { Streamdown } from 'streamdown';
 interface RevisionReviewProps {
 	/** The current version, which the revision was made on. */
 	readonly base: ReportDocument;
+	/** Called once the revision is saved as the new current version. */
+	readonly onAccepted?: () => void;
 	readonly reportId: string;
 	readonly revision: ReadyRevision;
 	readonly workspaceId: string;
 }
 
 /** An AI change awaiting a decision, as a diff of the current version, with Accept / Reject. */
-export function RevisionReview({ base, reportId, revision, workspaceId }: RevisionReviewProps) {
+export function RevisionReview({ base, onAccepted, reportId, revision, workspaceId }: RevisionReviewProps) {
 	const { t } = useTranslation();
 	const accept = useAcceptRevision(workspaceId, reportId);
 	const reject = useRejectRevision(workspaceId, reportId);
@@ -38,7 +40,7 @@ export function RevisionReview({ base, reportId, revision, workspaceId }: Revisi
 					<div className='mt-2 flex gap-2'>
 						<Button
 							disabled={busy || diff === null}
-							onClick={() => accept.mutate(revision.id, { onError: () => toast.add({ title: t('app.reports.revision.acceptFailed'), type: 'error' }) })}
+							onClick={() => accept.mutate(revision.id, { onError: () => toast.add({ title: t('app.reports.revision.acceptFailed'), type: 'error' }), onSuccess: () => onAccepted?.() })}
 							size='sm'
 						>
 							{accept.isPending ? <Spinner /> : <CheckIcon />}

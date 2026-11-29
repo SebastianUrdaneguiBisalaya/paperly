@@ -1,9 +1,21 @@
 'use client';
 
-import { type ReportVersion, reportQuery, revisionAdapter, type SaveStatus, useAcceptRevision, useRejectRevision, useVersionCommits, versionQuery } from '@paperly/client';
+import {
+	type PendingRevision,
+	pendingRevisionQuery,
+	type ReportVersion,
+	reportQuery,
+	revisionAdapter,
+	type SaveStatus,
+	useAcceptRevision,
+	useRejectRevision,
+	useVersionCommits,
+	versionQuery,
+} from '@paperly/client';
 import { useLocale, useTranslation } from '@paperly/i18n/react';
 import { Alert, AlertDescription } from '@paperly/ui/components/alert';
 import { Button } from '@paperly/ui/components/button';
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia } from '@paperly/ui/components/empty';
 import { Skeleton } from '@paperly/ui/components/skeleton';
 import { Spinner } from '@paperly/ui/components/spinner';
 import { toast } from '@paperly/ui/components/toast';
@@ -17,6 +29,7 @@ import { useIsBrowser } from '../../../../_lib/use-is-browser';
 import { EditorAiPopover, EditorAskAiButton, RevisionActionsContext } from './editor-ai';
 import { EDITOR_BLOCKS, EDITOR_INLINES } from './editor-blocks';
 import { ExportPdfButton } from './export-pdf-button';
+import { RevisionReview } from './revision-review';
 import { VersionsSheet } from './versions-sheet';
 
 const EDITOR_COMPONENTS = { aiPopover: EditorAiPopover, askAiButton: EditorAskAiButton };
@@ -27,9 +40,10 @@ interface ReportEditorProps {
 }
 
 /**
- * The full-page report editor. It loads the current version once; a reload
- * (after a conflict or a restore) loads the latest one again and remounts the
- * editor.
+ * The full-page report editor. While the report is written it says so and
+ * opens once it is ready. It loads the current version once; a reload (after
+ * a conflict, a restore or an accepted AI change) loads the latest one again
+ * and remounts the editor.
  */
 export function ReportEditor({ reportId, workspaceId }: ReportEditorProps) {
 	const { t } = useTranslation();
@@ -59,7 +73,11 @@ export function ReportEditor({ reportId, workspaceId }: ReportEditorProps) {
 			) : report.isError || version.isError ? (
 				<Notice text={report.error?.code === 'not_found' ? t('app.reports.panel.notFound') : t('app.reports.editor.loadFailed')} workspaceId={workspaceId} />
 			) : report.data && !report.data.currentVersionId ? (
-				<Notice text={report.data.status === 'failed' ? t('app.reports.panel.failed') : t('app.reports.editor.notReady')} workspaceId={workspaceId} />
+				report.data.status === 'failed' ? (
+					<Notice text={t('app.reports.panel.failed')} workspaceId={workspaceId} />
+				) : (
+					<Generating />
+				)
 			) : version.data && loaded ? (
 				<LoadedEditor
 					key={`${loaded.versionId}:${loaded.generation}`}
@@ -94,6 +112,11 @@ function LoadedEditor({ onReload, reportId, title, version, workspaceId }: Loade
 	const [versionsOpen, setVersionsOpen] = useState(false);
 	const editorRef = useRef<BlockNotesInstance | null>(null);
 	const revisionId = useRef<string | null>(null);
+	// The revision this editor asked for, which the editor itself reviews; any other pending one (e.g. from the chat) is reviewed as a diff.
+	const [ownRevisionId, setOwnRevisionId] = useState<string | null>(null);
+	const pending = useQuery(pendingRevisionQuery(workspaceId, reportId));
+	const external = pending.data && pending.data.id !== ownRevisionId && pending.data.baseVersionId === version.id ? pending.data : null;
+	useRevisionFailureToast(pending.isSuccess ? external : undefined);
 	const conflictShown = useRef(false);
 	const { adopt, baseVersion, commit, settled, status } = commits;
 
@@ -116,6 +139,7 @@ function LoadedEditor({ onReload, reportId, title, version, workspaceId }: Loade
 				onError: error => (error.code === 'conflict' ? showConflict() : undefined),
 				onStarted: id => {
 					revisionId.current = id;
+					setOwnRevisionId(id);
 				},
 				prepare: async () => {
 					await save();
@@ -156,7 +180,7 @@ function LoadedEditor({ onReload, reportId, title, version, workspaceId }: Loade
 				editor.ai.reject();
 				const id = revisionId.current;
 				revisionId.current = null;
-				// A revision still being written cannot be rejected yet; it then waits in the report panel.
+				// A revision still being written cannot be rejected yet; it then waits as a pending change to review.
 				if (id) reject.mutate(id);
 			},
 		}),
@@ -166,7 +190,7 @@ function LoadedEditor({ onReload, reportId, title, version, workspaceId }: Loade
 	return (
 		<RevisionActionsContext.Provider value={actions}>
 			<header className='flex items-center gap-2 border-b px-3 py-2'>
-				<Button nativeButton={false} render={<Link href={`/w/${workspaceId}?report=${reportId}`} />} size='icon-sm' title={t('app.reports.editor.back')} variant='ghost'>
+				<Button nativeButton={false} render={<Link href={`/w/${workspaceId}`} />} size='icon-sm' title={t('app.reports.editor.back')} variant='ghost'>
 					<ArrowLeftIcon />
 					<span className='sr-only'>{t('app.reports.editor.back')}</span>
 				</Button>
@@ -179,8 +203,20 @@ function LoadedEditor({ onReload, reportId, title, version, workspaceId }: Loade
 				<ExportPdfButton reportId={reportId} versionId={version.id} workspaceId={workspaceId} />
 			</header>
 			<div className='min-h-0 flex-1 overflow-y-auto'>
+				{external?.status === 'generating' ? (
+					<Alert className='mx-auto mt-4 w-[calc(100%-2rem)] max-w-3xl'>
+						<Spinner />
+						<AlertDescription>{t('app.reports.panel.revising')}</AlertDescription>
+					</Alert>
+				) : null}
+				{external?.status === 'ready' ? (
+					<div className='mx-auto w-full max-w-3xl px-4 py-8'>
+						<RevisionReview base={version.content} onAccepted={() => void onReload()} reportId={reportId} revision={external} workspaceId={workspaceId} />
+					</div>
+				) : null}
+				{/* Hidden, not unmounted, while an AI change is reviewed, so the editor keeps its state. */}
 				<BlockNotesEditor
-					className='mx-auto w-full max-w-3xl px-4 py-8 [--bn-accent-color:var(--primary)] [--bn-background:transparent] dark:[--bn-color-scheme:dark]'
+					className={`mx-auto w-full max-w-3xl px-4 py-8 [--bn-accent-color:var(--primary)] [--bn-background:transparent] dark:[--bn-color-scheme:dark] ${external?.status === 'ready' ? 'hidden' : ''}`}
 					components={EDITOR_COMPONENTS}
 					editor={editor}
 				/>
@@ -195,6 +231,38 @@ function LoadedEditor({ onReload, reportId, title, version, workspaceId }: Loade
 				workspaceId={workspaceId}
 			/>
 		</RevisionActionsContext.Provider>
+	);
+}
+
+/**
+ * Tells the user when an AI change asked elsewhere (e.g. from the chat) fails
+ * while the editor is open. A failure already there when it opens is old news
+ * and is not shown again.
+ */
+function useRevisionFailureToast(revision: PendingRevision | null | undefined) {
+	const { t } = useTranslation();
+	const seen = useRef<string | null | undefined>(undefined);
+
+	useEffect(() => {
+		if (revision === undefined) return;
+		const failedId = revision?.status === 'failed' ? revision.id : null;
+		if (seen.current !== undefined && failedId !== null && failedId !== seen.current) toast.add({ title: t('app.reports.revision.failed'), type: 'error' });
+		if (seen.current === undefined || failedId !== null) seen.current = failedId;
+	}, [revision, t]);
+}
+
+/** The report is still being written; the page opens the editor once it is ready. */
+function Generating() {
+	const { t } = useTranslation();
+	return (
+		<Empty className='h-full'>
+			<EmptyHeader>
+				<EmptyMedia variant='icon'>
+					<Spinner />
+				</EmptyMedia>
+				<EmptyDescription>{t('app.reports.panel.generating')}</EmptyDescription>
+			</EmptyHeader>
+		</Empty>
 	);
 }
 
