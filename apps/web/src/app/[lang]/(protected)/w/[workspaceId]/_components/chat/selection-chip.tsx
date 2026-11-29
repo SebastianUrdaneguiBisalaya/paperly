@@ -2,7 +2,7 @@
 
 import type { ChatSelection } from '@paperly/client';
 import { useTranslation } from '@paperly/i18n/react';
-import { FileTextIcon, XIcon } from 'lucide-react';
+import { FileTextIcon, ImageIcon, XIcon } from 'lucide-react';
 
 interface SelectionChipProps {
 	/** Removes the selection; without it the chip has no remove button. */
@@ -10,14 +10,22 @@ interface SelectionChipProps {
 	readonly selection: ChatSelection;
 }
 
-/** What a question is about, e.g. "Report.pdf · p. 4 · 3 lines selected"; hovering it shows the selected text. */
+/**
+ * What a question is about, e.g. "Report.pdf · p. 4 · 3 lines selected" or
+ * "Report.pdf · p. 4 · Figure"; hovering it shows the selected text, or a
+ * figure's description.
+ */
 export function SelectionChip({ onRemove, selection }: SelectionChipProps) {
 	const { t } = useTranslation();
 	return (
-		<span className='inline-flex max-w-full items-center gap-1.5 rounded-md border bg-muted px-2 py-1 text-muted-foreground text-xs' title={selection.text}>
-			<FileTextIcon className='size-3.5 shrink-0' />
+		<span
+			className='inline-flex max-w-full items-center gap-1.5 rounded-md border bg-muted px-2 py-1 text-muted-foreground text-xs'
+			title={selection.kind === 'text' ? selection.text : (selection.description ?? undefined)}
+		>
+			{selection.kind === 'text' ? <FileTextIcon className='size-3.5 shrink-0' /> : <ImageIcon className='size-3.5 shrink-0' />}
 			<span className='min-w-0 truncate'>
-				{selection.documentName} · {t('app.chat.selection.page', { page: selection.page })} · {t('app.chat.selection.lines', { count: selection.lines })}
+				{selection.documentName} · {t('app.chat.selection.page', { page: selection.page })} ·{' '}
+				{selection.kind === 'text' ? t('app.chat.selection.lines', { count: selection.lines }) : t(`app.chat.selection.${selection.source}`)}
 			</span>
 			{onRemove ? (
 				<button aria-label={t('app.chat.selection.remove')} className='shrink-0 rounded-sm hover:text-foreground' onClick={onRemove} type='button'>

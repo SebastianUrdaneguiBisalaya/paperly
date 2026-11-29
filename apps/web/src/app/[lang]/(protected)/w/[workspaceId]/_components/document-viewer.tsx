@@ -1,15 +1,16 @@
 'use client';
 
-import { type CitationHighlight, type DocumentSummary, documentUrlQuery, highlightQuery, selectedLines, selectForChat, toViewportRect } from '@paperly/client';
+import { type CitationHighlight, type DocumentSummary, documentUrlQuery, figuresQuery, highlightQuery, selectedLines, selectForChat, toViewportRect } from '@paperly/client';
 import { useTranslation } from '@paperly/i18n/react';
 import { Button } from '@paperly/ui/components/button';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@paperly/ui/components/empty';
 import { Spinner } from '@paperly/ui/components/spinner';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeftIcon, ChevronRightIcon, FileWarningIcon, SparklesIcon } from 'lucide-react';
+import { ChevronLeftIcon, ChevronRightIcon, FileWarningIcon, ScanIcon, SparklesIcon } from 'lucide-react';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { type ReactNode, type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { loadPdfjs } from '../../../_lib/pdf';
+import { AreaSelector, FigureTargets, ImageSelectionBusy, useImageSelection } from './page-image-selection';
 
 interface DocumentViewerProps {
 	/** The cited blocks to highlight; empty for none. */
@@ -26,8 +27,9 @@ interface DocumentViewerProps {
 /**
  * The original file rendered with pdf.js, one page at a time, with the cited
  * blocks highlighted. Blocks of scanned pages have no position, so their text
- * is shown below the page instead. The text of digital pages can be selected
- * and asked about in the chat; scanned pages have no text to select.
+ * is shown below the page instead. The text and the figures of digital pages
+ * can be selected and asked about in the chat (scanned pages have no text or
+ * figures to select), and so can any area of a page in "Select area" mode.
  */
 export function DocumentViewer({ blocks, document, documentId, onPageChange, page, workspaceId }: DocumentViewerProps) {
 	const { t } = useTranslation();
@@ -61,6 +63,7 @@ function PdfViewer({ blocks, documentId, documentName, onPageChange, page, works
 	const highlight = useQuery({ ...highlightQuery(workspaceId, documentId, blocks), enabled: blocks.length > 0 });
 	const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
 	const [failed, setFailed] = useState(false);
+	const [selectingArea, setSelectingArea] = useState(false);
 	const source = url.data?.url;
 
 	useEffect(() => {
@@ -82,7 +85,7 @@ function PdfViewer({ blocks, documentId, documentName, onPageChange, page, works
 	const current = Math.min(Math.max(page ?? highlight.data?.page ?? 1, 1), pdf.numPages);
 	return (
 		<div className='flex h-full min-h-0 flex-col'>
-			<div className='flex items-center justify-center gap-2 border-b py-1.5 text-muted-foreground text-sm'>
+			<div className='relative flex items-center justify-center gap-2 border-b py-1.5 text-muted-foreground text-sm'>
 				<Button aria-label={t('app.viewer.previous')} disabled={current <= 1} onClick={() => onPageChange(current - 1)} size='icon-sm' variant='ghost'>
 					<ChevronLeftIcon />
 				</Button>
@@ -90,9 +93,29 @@ function PdfViewer({ blocks, documentId, documentName, onPageChange, page, works
 				<Button aria-label={t('app.viewer.next')} disabled={current >= pdf.numPages} onClick={() => onPageChange(current + 1)} size='icon-sm' variant='ghost'>
 					<ChevronRightIcon />
 				</Button>
+				<Button
+					aria-pressed={selectingArea}
+					className='absolute right-2'
+					onClick={() => setSelectingArea(value => !value)}
+					size='sm'
+					title={t('app.viewer.selectAreaHint')}
+					variant={selectingArea ? 'secondary' : 'ghost'}
+				>
+					<ScanIcon />
+					{t('app.viewer.selectArea')}
+				</Button>
 			</div>
 			<div className='min-h-0 flex-1 overflow-auto bg-muted/40 p-4'>
-				<PdfPage documentId={documentId} documentName={documentName} highlight={highlight.data} pageNumber={current} pdf={pdf} />
+				<PdfPage
+					documentId={documentId}
+					documentName={documentName}
+					highlight={highlight.data}
+					onAreaDone={() => setSelectingArea(false)}
+					pageNumber={current}
+					pdf={pdf}
+					selectingArea={selectingArea}
+					workspaceId={workspaceId}
+				/>
 				{highlight.data?.text ? <CitedText text={highlight.data.text} /> : null}
 			</div>
 		</div>
@@ -103,16 +126,21 @@ interface PdfPageProps {
 	readonly documentId: string;
 	readonly documentName: string;
 	readonly highlight: CitationHighlight | undefined;
+	/** Ends "Select area" mode, once an area is selected or Esc is pressed. */
+	readonly onAreaDone: () => void;
 	readonly pageNumber: number;
 	readonly pdf: PDFDocumentProxy;
+	/** Whether "Select area" mode is on. */
+	readonly selectingArea: boolean;
+	readonly workspaceId: string;
 }
 
 /**
  * One page on a canvas as wide as the panel, sharp on high-density screens,
- * with its text layer (selectable text, empty on scanned pages) and the
- * highlight boxes of that page on top.
+ * with its text layer (selectable text, empty on scanned pages), its figures
+ * (clickable) and the highlight boxes of that page on top.
  */
-function PdfPage({ documentId, documentName, highlight, pageNumber, pdf }: PdfPageProps) {
+function PdfPage({ documentId, documentName, highlight, onAreaDone, pageNumber, pdf, selectingArea, workspaceId }: PdfPageProps) {
 	const { t } = useTranslation();
 	const containerRef = useRef<HTMLDivElement>(null);
 	const pageRef = useRef<HTMLDivElement>(null);
@@ -121,6 +149,8 @@ function PdfPage({ documentId, documentName, highlight, pageNumber, pdf }: PdfPa
 	const [width, setWidth] = useState(0);
 	const [transform, setTransform] = useState<readonly number[] | null>(null);
 	const selection = usePageSelection(textLayerRef, pageRef);
+	const figures = useQuery(figuresQuery(workspaceId, documentId, pageNumber));
+	const image = useImageSelection({ canvasRef, documentId, documentName, page: pageNumber, workspaceId });
 
 	useEffect(() => {
 		const element = containerRef.current;
@@ -178,6 +208,17 @@ function PdfPage({ documentId, documentName, highlight, pageNumber, pdf }: PdfPa
 			<div className='relative w-fit bg-white shadow-sm' ref={pageRef}>
 				<canvas ref={canvasRef} />
 				<div className='textLayer' ref={textLayerRef} />
+				{transform && figures.data ? <FigureTargets figures={figures.data} onSelect={(rect, blockId) => void image.select(rect, 'figure', blockId)} transform={transform} /> : null}
+				{selectingArea ? (
+					<AreaSelector
+						onCancel={onAreaDone}
+						onSelect={rect => {
+							onAreaDone();
+							void image.select(rect, 'area');
+						}}
+					/>
+				) : null}
+				{image.busy ? <ImageSelectionBusy /> : null}
 				{transform
 					? boxes.map(box => {
 							const rect = toViewportRect(box.bbox, transform);
