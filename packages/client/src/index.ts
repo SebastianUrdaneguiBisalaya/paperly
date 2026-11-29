@@ -123,7 +123,7 @@ export {
 	versionSummarySchema,
 } from './reports/reports';
 export { type RevisionDiff, type RevisionDiffRow, revisionDiff } from './reports/revision-diff';
-export { type FollowedRun, followReportRun } from './reports/run-store';
+export { type FollowedRun, followReportRun, useFollowedReportIds } from './reports/run-store';
 export { useReportRunProgress } from './reports/runs';
 export { type Commit, commitVersion, useRestoreVersion, versionsQuery } from './reports/versions';
 export { canCreateWorkspace, useCreateWorkspace, useDeleteWorkspace, useRenameWorkspace, type WorkspaceSummary, workspaceKeys, workspaceSchema, workspacesQuery } from './workspaces/workspaces';
