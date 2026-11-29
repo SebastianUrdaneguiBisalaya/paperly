@@ -3,9 +3,11 @@ import { notFound, redirect } from 'next/navigation';
 import { type ReactNode, Suspense } from 'react';
 import { getSession } from '@/lib/session';
 import { RememberWorkspace } from './_components/remember-workspace';
+import { ReportRunToasts } from './_components/report-run-toasts';
 
 /**
- * Every page of a workspace: a workspace the user cannot access is a 404. The
+ * Every page of a workspace: a workspace the user cannot access is a 404.
+ * Report runs started here toast when they end, on any page of the workspace. The
  * workspace view (documents, chat, report panel) is the `(view)` layout; the
  * report editor is a page of its own. The access check reads the request, so
  * with Cache Components it renders inside `<Suspense>` and navigations stay instant.
@@ -37,6 +39,7 @@ async function WorkspaceGate({ children, params }: WorkspaceGateProps) {
 	return (
 		<>
 			<RememberWorkspace workspaceId={workspaceId} />
+			<ReportRunToasts workspaceId={workspaceId} />
 			{children}
 		</>
 	);

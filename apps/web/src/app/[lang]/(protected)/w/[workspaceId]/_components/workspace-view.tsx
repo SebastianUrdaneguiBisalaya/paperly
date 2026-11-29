@@ -3,39 +3,32 @@
 import { documentsQuery, meQuery } from '@paperly/client';
 import { Drawer, DrawerContent, DrawerTitle } from '@paperly/ui/components/drawer';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@paperly/ui/components/resizable';
-import { Sheet, SheetContent, SheetTitle } from '@paperly/ui/components/sheet';
 import { SidebarTrigger } from '@paperly/ui/components/sidebar';
 import { useIsMobile } from '@paperly/ui/hooks/use-mobile';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useDefaultLayout } from 'react-resizable-panels';
 import { type DocumentTabs as DocumentTabsState, useDocumentTabs } from '../../../_lib/use-document-tabs';
 import { useIsBrowser } from '../../../_lib/use-is-browser';
-import { useReportParam } from '../../../_lib/use-report-param';
 import { ChatPanel } from './chat/chat-panel';
 import { DocumentTabs } from './document-tabs';
 import { DocumentViewer } from './document-viewer';
 import { DocumentsPanel } from './documents-panel';
-import { ReportPanel } from './report/report-panel';
 import { UploadToasts } from './upload-toasts';
 
 const PANEL_IDS = ['documents', 'chat'];
-const REPORT_PANEL_IDS = ['documents', 'chat', 'report'];
 
 /**
- * The workspace view. On desktop, resizable panels: documents (drop zone, tabs
- * and the viewer), the chat and, when a report is open (`?report=`), the
- * report; the sizes are remembered per user in this browser, with and without
- * the report. On mobile the chat fills the view, open documents show in a
- * drawer and the report in a sheet. Uploads show as toasts, and a processed
- * document opens in its tab.
+ * The workspace view. On desktop, two resizable panels: documents (drop zone,
+ * tabs and the viewer) and the chat; their sizes are remembered per user in
+ * this browser. On mobile the chat fills the view and open documents show in a
+ * drawer. Reports open in their editor page. Uploads show as toasts, and a
+ * processed document opens in its tab.
  */
 export function WorkspaceView({ workspaceId }: { readonly workspaceId: string }) {
 	const isMobile = useIsMobile();
 	const tabs = useDocumentTabs();
-	const [reportId, setReportId] = useReportParam();
 	const { data: me } = useQuery(meQuery());
 	const isBrowser = useIsBrowser();
-	const closeReport = () => void setReportId(null);
 	const uploadToasts = <UploadToasts onReady={tabs.open} workspaceId={workspaceId} />;
 
 	if (isMobile) {
@@ -53,12 +46,6 @@ export function WorkspaceView({ workspaceId }: { readonly workspaceId: string })
 						<OpenDocuments tabs={tabs} workspaceId={workspaceId} />
 					</DrawerContent>
 				</Drawer>
-				<Sheet onOpenChange={open => (open ? null : closeReport())} open={reportId !== null}>
-					<SheetContent className='w-full p-0 data-[side=right]:w-full' showCloseButton={false} side='right'>
-						<SheetTitle className='sr-only'>{reportId}</SheetTitle>
-						{reportId ? <ReportPanel onClose={closeReport} reportId={reportId} workspaceId={workspaceId} /> : null}
-					</SheetContent>
-				</Sheet>
 				{uploadToasts}
 			</>
 		);
@@ -66,8 +53,7 @@ export function WorkspaceView({ workspaceId }: { readonly workspaceId: string })
 	return (
 		<>
 			{/* The saved sizes are read from `localStorage` when the group mounts, so it waits for the browser and the user. */}
-			{/* The group is remounted when the report opens or closes, so each layout keeps its own sizes. */}
-			{isBrowser && me ? <DesktopView key={reportId ? 'report' : 'base'} onCloseReport={closeReport} reportId={reportId} tabs={tabs} userId={me.user.id} workspaceId={workspaceId} /> : null}
+			{isBrowser && me ? <DesktopView tabs={tabs} userId={me.user.id} workspaceId={workspaceId} /> : null}
 			{uploadToasts}
 		</>
 	);
@@ -79,30 +65,20 @@ interface ViewProps {
 }
 
 interface DesktopViewProps extends ViewProps {
-	readonly onCloseReport: () => void;
-	readonly reportId: string | null;
 	readonly userId: string;
 }
 
-function DesktopView({ onCloseReport, reportId, tabs, userId, workspaceId }: DesktopViewProps) {
-	const layout = useDefaultLayout(reportId ? { id: `paperly:workspace-view:${userId}:report`, panelIds: REPORT_PANEL_IDS } : { id: `paperly:workspace-view:${userId}`, panelIds: PANEL_IDS });
+function DesktopView({ tabs, userId, workspaceId }: DesktopViewProps) {
+	const layout = useDefaultLayout({ id: `paperly:workspace-view:${userId}`, panelIds: PANEL_IDS });
 	return (
 		<ResizablePanelGroup defaultLayout={layout.defaultLayout} onLayoutChanged={layout.onLayoutChanged} orientation='horizontal'>
-			<ResizablePanel defaultSize={reportId ? '35' : '55'} id='documents' minSize='20'>
+			<ResizablePanel defaultSize='55' id='documents' minSize='20'>
 				<DocumentsPanel workspaceId={workspaceId}>{tabs.active ? <OpenDocuments tabs={tabs} workspaceId={workspaceId} /> : null}</DocumentsPanel>
 			</ResizablePanel>
 			<ResizableHandle withHandle />
 			<ResizablePanel id='chat' minSize='25'>
 				<ChatPanel workspaceId={workspaceId} />
 			</ResizablePanel>
-			{reportId ? (
-				<>
-					<ResizableHandle withHandle />
-					<ResizablePanel id='report' minSize='25'>
-						<ReportPanel onClose={onCloseReport} reportId={reportId} workspaceId={workspaceId} />
-					</ResizablePanel>
-				</>
-			) : null}
 		</ResizablePanelGroup>
 	);
 }

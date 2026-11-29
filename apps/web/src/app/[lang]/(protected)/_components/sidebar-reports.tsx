@@ -100,7 +100,7 @@ function WorkspaceReports({ conversationId, workspaceId }: WorkspaceReportsProps
 					<li aria-hidden ref={loadMoreRef} />
 				</SidebarMenu>
 			</SidebarGroupContent>
-			<NewReportDialog conversationId={conversationId} onCreated={setActiveId} onOpenChange={setCreating} open={creating} workspaceId={workspaceId} />
+			<NewReportDialog conversationId={conversationId} onOpenChange={setCreating} open={creating} workspaceId={workspaceId} />
 			<RenameReportDialog onOpenChange={next => (next ? null : setRenaming(null))} report={renaming} workspaceId={workspaceId} />
 			<DeleteReportDialog onDeleted={id => (id === activeId ? setActiveId(null) : null)} onOpenChange={next => (next ? null : setDeleting(null))} report={deleting} workspaceId={workspaceId} />
 		</SidebarGroup>
@@ -160,14 +160,13 @@ function titleSchema(t: Translator, prefix: 'newDialog.topic' | 'renameDialog.na
 
 export interface NewReportDialogProps {
 	readonly conversationId: string | null;
-	readonly onCreated: (reportId: string) => void;
 	readonly onOpenChange: (open: boolean) => void;
 	readonly open: boolean;
 	readonly workspaceId: string;
 }
 
-/** Creates a report about a title, optionally from the open conversation, and opens it in the panel. */
-export function NewReportDialog({ conversationId, onCreated, onOpenChange, open, workspaceId }: NewReportDialogProps) {
+/** Creates a report about a title, optionally from the open conversation; a toast tells when it is written. */
+export function NewReportDialog({ conversationId, onOpenChange, open, workspaceId }: NewReportDialogProps) {
 	const { t } = useTranslation();
 	const create = useCreateReport(workspaceId);
 	const {
@@ -188,10 +187,7 @@ export function NewReportDialog({ conversationId, onCreated, onOpenChange, open,
 			{ title, ...(fromConversation && conversationId ? { conversationId } : {}) },
 			{
 				onError: error => setError('root', { message: error.code === 'quota_exceeded' ? t('app.reports.newDialog.quotaExceeded') : t('app.reports.newDialog.failed') }),
-				onSuccess: ({ report }) => {
-					onOpenChange(false);
-					onCreated(report.id);
-				},
+				onSuccess: () => onOpenChange(false),
 			}
 		);
 	});
