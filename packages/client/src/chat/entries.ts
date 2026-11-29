@@ -9,7 +9,7 @@
 import { getToolName, isToolUIPart, type UIMessage } from 'ai';
 import { z } from 'zod';
 import type { ChatMessage } from './conversations';
-import { type ChatSelection, chatSelectionSchema } from './selection';
+import { type ChatSelection, chatSelectionSchema } from './selection-schema';
 
 /** A source an answer cites as `[number]`. */
 export interface ChatCitation {

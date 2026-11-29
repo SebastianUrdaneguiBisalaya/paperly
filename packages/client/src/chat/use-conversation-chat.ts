@@ -19,7 +19,7 @@ import { accountKeys } from '../account/me';
 import type { ClientErrorCode } from '../api/errors';
 import { type ConversationPage, conversationKeys, conversationPath } from './conversations';
 import { type ChatEntry, fromStoredMessage, fromUIMessage } from './entries';
-import { type ChatSelection, chatSelectionSchema, type SelectionInput, selectionInput } from './selection';
+import { type ChatSelection, chatSelectionSchema, type SelectionInput, selectionInput } from './selection-schema';
 
 /** A stored question that has no answer yet. */
 export interface PendingQuestion {

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { selectedLines, selectionInput } from './selection';
+import { selectedLines } from './selection';
+import { selectionInput } from './selection-schema';
 
 describe('selectedLines', () => {
 	test('counts the non-empty lines and trims them', () => {
