@@ -42,7 +42,7 @@ export function WorkspaceView({ workspaceId }: { readonly workspaceId: string })
 			<>
 				<div className='flex h-full min-h-0 flex-col'>
 					<TriggerRow tabs={tabs} workspaceId={workspaceId} />
-					<div className='min-h-0 flex-1'>
+					<div className='min-h-0 flex-1' data-tour='chat'>
 						<ChatPanel workspaceId={workspaceId} />
 					</div>
 				</div>
@@ -78,7 +78,7 @@ function DesktopView({ tabs, userId, workspaceId }: DesktopViewProps) {
 	const layout = useDefaultLayout({ id: `paperly:workspace-view:${userId}`, panelIds: PANEL_IDS });
 	return (
 		<ResizablePanelGroup defaultLayout={layout.defaultLayout} onLayoutChanged={layout.onLayoutChanged} orientation='horizontal'>
-			<ResizablePanel defaultSize='55' id='documents' minSize='20'>
+			<ResizablePanel data-tour='documents' defaultSize='55' id='documents' minSize='20'>
 				<DocumentsPanel workspaceId={workspaceId}>
 					{tabs.active ? (
 						<OpenDocuments tabs={tabs} workspaceId={workspaceId} />
@@ -91,7 +91,7 @@ function DesktopView({ tabs, userId, workspaceId }: DesktopViewProps) {
 				</DocumentsPanel>
 			</ResizablePanel>
 			<ResizableHandle withHandle />
-			<ResizablePanel id='chat' minSize='25'>
+			<ResizablePanel data-tour='chat' id='chat' minSize='25'>
 				<ChatPanel workspaceId={workspaceId} />
 			</ResizablePanel>
 		</ResizablePanelGroup>

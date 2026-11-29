@@ -1,5 +1,5 @@
 /**
- * User profiles: the onboarding answers. One row per user, inserted when the
+ * User profiles: the onboarding answers and the product tour. One row per user, inserted when the
  * onboarding is completed, so a user without a row has not completed it.
  *
  * The enum values match the onboarding options of `@paperly/profiles`.
@@ -45,6 +45,8 @@ export const userProfiles = pgTable('user_profiles', {
 	/** `null` when the user skipped the question. */
 	referralSource: profileReferralSource('referral_source'),
 	onboardingCompletedAt: timestamp('onboarding_completed_at', { withTimezone: true }).defaultNow().notNull(),
+	/** When the user finished or skipped the product tour; `null` until then, so it shows once. */
+	tourCompletedAt: timestamp('tour_completed_at', { withTimezone: true }),
 	createdAt: createdAt(),
 	updatedAt: updatedAt(),
 });

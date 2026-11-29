@@ -100,6 +100,7 @@ export {
 } from './documents/uploads';
 export { toViewportRect, type ViewportRect } from './documents/viewport-rect';
 export { ANSWER_LANGUAGES, type Preferences, type PreferencesUpdate, preferencesQuery, preferencesSchema, profileKeys, useUpdatePreferences } from './profile/preferences';
+export { type Tour, tourSchema, useCompleteTour } from './profile/tour';
 export { getQueryClient, makeQueryClient } from './query-client/query-client';
 export { type RevisionAdapterOptions, revisionAdapter, type SaveStatus, useVersionCommits, type VersionCommits } from './reports/editor';
 export {

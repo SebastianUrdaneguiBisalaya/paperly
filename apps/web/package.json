@@ -34,6 +34,7 @@
     "@usesounds/react": "catalog:",
     "better-auth": "catalog:",
     "country-flag-icons": "catalog:",
+    "driver.js": "catalog:",
     "gsap": "catalog:",
     "lucide-react": "^1.78.0",
     "next": "catalog:",

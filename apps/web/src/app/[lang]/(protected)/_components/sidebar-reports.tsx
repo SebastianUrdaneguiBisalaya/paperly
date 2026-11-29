@@ -129,7 +129,7 @@ function WorkspaceReports({ conversationId, workspaceId }: WorkspaceReportsProps
 
 	return (
 		// Chats and reports split the free height of the sidebar in half; each scrolls inside.
-		<SidebarGroup className='min-h-0 flex-1 basis-0'>
+		<SidebarGroup className='min-h-0 flex-1 basis-0' data-tour='reports'>
 			<SidebarGroupLabel>{t('app.sidebar.reports')}</SidebarGroupLabel>
 			<SidebarGroupAction onClick={() => setCreating(true)} title={t('app.reports.newReport')}>
 				<PlusIcon />
