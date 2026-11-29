@@ -8,6 +8,7 @@ import { infiniteQueryOptions, useMutation, useQueryClient } from '@tanstack/rea
 import { z } from 'zod';
 import { type Page, pageParams, pageSchema } from '../api/page';
 import { requestApi, unwrap } from '../api/request';
+import { type ChatSelection, chatSelectionSchema, selectionInput } from './selection';
 
 /** A conversation as the API sends it. */
 const conversationFields = {
@@ -52,6 +53,7 @@ export const chatMessageSchema = z
 		id: z.string(),
 		parts: z.array(storedPartSchema).readonly(),
 		role: z.enum(['user', 'assistant']),
+		selection: chatSelectionSchema.nullable(),
 	})
 	.readonly();
 
@@ -126,10 +128,10 @@ export function conversationQuery(workspaceId: string, conversationId: string) {
 export function useCreateConversation(workspaceId: string) {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: async (content: string) =>
+		mutationFn: async ({ content, selection }: { readonly content: string; readonly selection: ChatSelection | null }) =>
 			unwrap(
 				await requestApi(conversationsPath(workspaceId), conversationSchema, {
-					body: JSON.stringify({ content }),
+					body: JSON.stringify(selection ? { content, selection: selectionInput(selection) } : { content }),
 					headers: { 'Content-Type': 'application/json' },
 					method: 'POST',
 				})

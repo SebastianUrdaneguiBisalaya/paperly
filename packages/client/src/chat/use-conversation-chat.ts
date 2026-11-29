@@ -19,10 +19,13 @@ import { accountKeys } from '../account/me';
 import type { ClientErrorCode } from '../api/errors';
 import { type ConversationPage, conversationKeys, conversationPath } from './conversations';
 import { type ChatEntry, fromStoredMessage, fromUIMessage } from './entries';
+import { type ChatSelection, chatSelectionSchema, selectionInput } from './selection';
 
 /** A stored question that has no answer yet. */
 export interface PendingQuestion {
 	readonly id: string;
+	/** What it is about, so its chip shows while it is answered. */
+	readonly selection: ChatSelection | null;
 	readonly text: string;
 }
 
@@ -34,7 +37,7 @@ export interface PendingQuestion {
  */
 export function pendingQuestion(data: InfiniteData<ConversationPage> | undefined): PendingQuestion | null {
 	const newest = data?.pages[0]?.messages.items.at(-1);
-	return newest?.role === 'user' ? { id: newest.id, text: newest.content } : null;
+	return newest?.role === 'user' ? { id: newest.id, selection: newest.selection, text: newest.content } : null;
 }
 
 /** The text of an entry, to compare a live message with its stored copy. */
@@ -81,9 +84,14 @@ export function chatErrorCode(error: Error | undefined): ClientErrorCode | null 
 	}
 }
 
-function lastUserText(messages: readonly UIMessage[]): string {
+const selectionMetadataSchema = z.object({ selection: chatSelectionSchema });
+
+/** The body of sending the last user message: its text, and the selection in its metadata. */
+function lastUserBody(messages: readonly UIMessage[]): { readonly content: string; readonly selection?: ReturnType<typeof selectionInput> } {
 	const last = messages.findLast(message => message.role === 'user');
-	return last?.parts.flatMap(part => (part.type === 'text' ? [part.text] : [])).join('') ?? '';
+	const content = last?.parts.flatMap(part => (part.type === 'text' ? [part.text] : [])).join('') ?? '';
+	const metadata = selectionMetadataSchema.safeParse(last?.metadata);
+	return metadata.success ? { content, selection: selectionInput(metadata.data.selection) } : { content };
 }
 
 /** The live chat of a conversation. */
@@ -92,7 +100,8 @@ export interface ConversationChat {
 	readonly errorCode: ClientErrorCode | null;
 	/** The live messages of this session, oldest first; merge them with {@link mergeEntries}. */
 	readonly live: readonly ChatEntry[];
-	readonly send: (text: string) => void;
+	/** Sends a question, with the selection it is about, if any. */
+	readonly send: (text: string, selection: ChatSelection | null) => void;
 	readonly status: 'submitted' | 'streaming' | 'ready' | 'error';
 	readonly stop: () => void;
 }
@@ -113,7 +122,7 @@ export function useConversationChat(workspaceId: string, conversationId: string,
 				api: `${conversationPath(workspaceId, conversationId)}/messages`,
 				// Answering a stored question (a regenerate of it) does not send it again.
 				prepareSendMessagesRequest: ({ messages, trigger }) =>
-					trigger === 'regenerate-message' ? { api: `${conversationPath(workspaceId, conversationId)}/answer`, body: {} } : { body: { content: lastUserText(messages) } },
+					trigger === 'regenerate-message' ? { api: `${conversationPath(workspaceId, conversationId)}/answer`, body: {} } : { body: lastUserBody(messages) },
 			}),
 		[conversationId, workspaceId]
 	);
@@ -133,21 +142,22 @@ export function useConversationChat(workspaceId: string, conversationId: string,
 	const idle = chat.status === 'ready' && chat.messages.length === 0;
 	const pendingId = pending?.id ?? null;
 	const pendingText = pending?.text ?? '';
+	const pendingSelection = pending?.selection ?? null;
 
 	useEffect(() => {
 		// Asked once per question, so a second run of the effect (Strict Mode) does not ask twice.
 		if (pendingId === null || !idle || answered.current === pendingId) return;
 		answered.current = pendingId;
 		// The stored question becomes the chat's message, then regenerating it asks `.../answer` for its answer.
-		setMessages([{ id: pendingId, parts: [{ text: pendingText, type: 'text' }], role: 'user' }]);
+		setMessages([{ id: pendingId, metadata: pendingSelection ? { selection: pendingSelection } : undefined, parts: [{ text: pendingText, type: 'text' }], role: 'user' }]);
 		void regenerate();
-	}, [idle, pendingId, pendingText, regenerate, setMessages]);
+	}, [idle, pendingId, pendingSelection, pendingText, regenerate, setMessages]);
 
 	const live = useMemo(() => chat.messages.map(fromUIMessage), [chat.messages]);
 	return {
 		errorCode: chat.status === 'error' ? chatErrorCode(chat.error) : null,
 		live,
-		send: text => void sendMessage({ text }),
+		send: (text, selection) => void sendMessage(selection ? { metadata: { selection }, text } : { text }),
 		status: chat.status,
 		stop: () => void chat.stop(),
 	};
