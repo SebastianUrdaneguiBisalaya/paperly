@@ -25,6 +25,10 @@ describe('planCommit', () => {
 		expect(planCommit(current, 4, [{ op: 'set_title', title: 'Renamed' }]).error?.code).toBe('conflict');
 	});
 
+	test('returns invalid_operations when the operations change nothing', () => {
+		expect(planCommit(current, 3, [{ op: 'set_title', title: 'Notes' }]).error?.code).toBe('invalid_operations');
+	});
+
 	test('returns invalid_operations when an operation cannot be applied', () => {
 		const planned = planCommit(current, 3, [{ id: 'missing', op: 'delete' }]);
 		expect(planned.error?.code).toBe('invalid_operations');

@@ -23,6 +23,7 @@ export { CHART_KINDS, type ChartProps, chartBlock, chartPropsSchema, chartSeries
 export { type CitationProps, citationInline, citationPropsSchema } from './blocks/citation';
 export { MAX_TABLE_COLUMNS, MAX_TABLE_ROWS, type TableProps, tableBlock, tableMarkdown, tablePropsSchema } from './blocks/table';
 export { pickReportBlocks, reportMarkdown, reportOutline } from './context/context';
+export { diffPayload, reportChanged } from './document/changes';
 export { applyReportOperations, diffReports, type ReportDocument, validateReport } from './document/document';
 export { MAX_OPERATIONS, operationSchema, operationsSchema, reportDocumentSchema } from './document/operations-schema';
 export { ReportBlocksError, type ReportBlocksErrorCode, type ReportBlocksErrorOptions, type ReportBlocksFailure, type ReportBlocksResult, type ReportBlocksSuccess } from './errors';

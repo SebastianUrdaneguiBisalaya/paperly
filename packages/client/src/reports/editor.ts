@@ -8,7 +8,7 @@
  * @module
  */
 
-import type { AiAdapter, JsonValue, Operation } from '@paperly/report-blocks';
+import { type AiAdapter, type JsonValue, type Operation, type ReportDocument, reportChanged } from '@paperly/report-blocks';
 import { useQueryClient } from '@tanstack/react-query';
 import { ApiClient } from '@trigger.dev/core/v3';
 import { useCallback, useMemo, useRef, useState } from 'react';
@@ -33,8 +33,12 @@ export interface VersionCommits {
 	readonly baseVersion: () => number;
 	/** Whether there are changes to save (unsaved, or a save that failed). */
 	readonly dirty: boolean;
-	/** Keeps a batch of the editor's operations (its `onChange`) until they are saved. */
-	readonly record: (operations: readonly Operation[]) => void;
+	/**
+	 * Keeps a batch of the editor's operations (its `onChange`) until they are
+	 * saved. When `document` matches the last saved version again (edits that
+	 * undo each other), nothing is left to save.
+	 */
+	readonly record: (operations: readonly Operation[], document: ReportDocument) => void;
 	/**
 	 * Saves the kept operations as one new version, after any save in
 	 * progress. Resolves `true` once nothing is left to save.
@@ -50,8 +54,9 @@ export interface VersionCommits {
  * saving until the editor is reloaded.
  *
  * @param initialVersion - The version the editor was loaded with.
+ * @param initialDocument - Its content, the last saved document until the next save.
  */
-export function useVersionCommits(workspaceId: string, reportId: string, initialVersion: number): VersionCommits {
+export function useVersionCommits(workspaceId: string, reportId: string, initialVersion: number, initialDocument: ReportDocument): VersionCommits {
 	const queryClient = useQueryClient();
 	const [status, setStatus] = useState<SaveStatus>('saved');
 	const base = useRef(initialVersion);
@@ -59,26 +64,45 @@ export function useVersionCommits(workspaceId: string, reportId: string, initial
 	const unsaved = useRef<readonly Operation[]>([]);
 	const adopting = useRef(false);
 	const conflicted = useRef(false);
+	/** The document of the last saved version, and the editor's latest one. */
+	const saved = useRef(initialDocument);
+	const latest = useRef(initialDocument);
+	const inFlight = useRef(false);
 
-	const record = useCallback((operations: readonly Operation[]) => {
-		if (adopting.current || operations.length === 0 || conflicted.current) return;
+	const record = useCallback((operations: readonly Operation[], document: ReportDocument) => {
+		latest.current = document;
+		if (adopting.current) {
+			// An adopted version is already saved.
+			saved.current = document;
+			return;
+		}
+		if (operations.length === 0 || conflicted.current) return;
 		unsaved.current = [...unsaved.current, ...operations];
+		// While a save is sent, the saved version is about to change, so the edits are kept as they are.
+		const changed = inFlight.current || reportChanged(saved.current, document);
+		// Back to the saved version: the kept operations add up to nothing.
+		if (!changed) unsaved.current = [];
 		// A save in progress sets the status when it ends, seeing these operations.
-		setStatus(current => (current === 'saving' ? current : 'unsaved'));
+		setStatus(current => (current === 'saving' ? current : changed ? 'unsaved' : 'saved'));
 	}, []);
 
 	const save = useCallback(async () => {
 		queue.current = queue.current.then(async () => {
 			const batch = unsaved.current;
+			const document = latest.current;
 			if (batch.length === 0 || conflicted.current) return;
 			setStatus('saving');
+			inFlight.current = true;
 			const result = await commitVersion(workspaceId, reportId, { baseVersion: base.current, operations: batch });
+			inFlight.current = false;
 			if (!result.ok) {
 				conflicted.current = result.error.code === 'conflict';
 				setStatus(conflicted.current ? 'conflict' : 'failed');
 				return;
 			}
 			base.current = result.data.version;
+			// Saved up to this batch, whose result is the document when it was sent.
+			if (unsaved.current.length === batch.length) saved.current = document;
 			unsaved.current = unsaved.current.slice(batch.length);
 			setStatus(unsaved.current.length === 0 ? 'saved' : 'unsaved');
 			void refetchReport(queryClient, workspaceId, reportId);
