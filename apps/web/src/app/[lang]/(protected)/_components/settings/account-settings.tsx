@@ -1,29 +1,40 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AVATAR_CONTENT_TYPES, accountKeys, type Me, meQuery, useUploadAvatar } from '@paperly/client';
+import { AVATAR_CONTENT_TYPES, accountKeys, type Me, meQuery, useDeleteAccount, useSendDeletionCode, useUploadAvatar } from '@paperly/client';
 import { useTranslation } from '@paperly/i18n/react';
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogHeader,
+	AlertDialogTitle,
+} from '@paperly/ui/components/alert-dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@paperly/ui/components/avatar';
 import { Button } from '@paperly/ui/components/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@paperly/ui/components/card';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@paperly/ui/components/field';
 import { Input } from '@paperly/ui/components/input';
+import { InputOTP, InputOTPGroup, InputOTPSlot } from '@paperly/ui/components/input-otp';
 import { Progress } from '@paperly/ui/components/progress';
 import { Skeleton } from '@paperly/ui/components/skeleton';
 import { Spinner } from '@paperly/ui/components/spinner';
 import { toast } from '@paperly/ui/components/toast';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { useForm } from 'react-hook-form';
 import { authClient } from '@/lib/auth-client';
 import { authErrorMessage } from '../../../auth/_lib/errors';
-import { accountNameSchema, changePasswordSchema } from '../../../auth/_lib/schemas';
+import { accountNameSchema, changePasswordSchema, OTP_LENGTH } from '../../../auth/_lib/schemas';
 
 /** `react-dropzone`'s `accept`: the avatar image types. */
 const ACCEPT = Object.fromEntries(AVATAR_CONTENT_TYPES.map(type => [type, []]));
 
-/** The account section: profile (avatar, name, email) and, with a password, changing it. */
+/** The account section: profile (avatar, name, email), changing the password when there is one, and deleting the account. */
 export function AccountSettings() {
 	const { t } = useTranslation();
 	const me = useQuery(meQuery());
@@ -35,6 +46,7 @@ export function AccountSettings() {
 		<div className='flex flex-col gap-6'>
 			<ProfileCard user={me.data.user} />
 			{me.data.user.signIn.password ? <PasswordCard /> : null}
+			<DeleteAccountCard email={me.data.user.email} />
 		</div>
 	);
 }
@@ -206,6 +218,135 @@ function PasswordCard() {
 				</form>
 			</CardContent>
 		</Card>
+	);
+}
+
+const OTP_SLOTS = Array.from({ length: OTP_LENGTH }, (_, index) => index);
+
+/** Opens the dialog that deletes the account. */
+function DeleteAccountCard({ email }: { readonly email: string }) {
+	const { t } = useTranslation();
+	const [open, setOpen] = useState(false);
+	return (
+		<Card>
+			<CardHeader>
+				<CardTitle>{t('app.settings.deleteAccount.title')}</CardTitle>
+				<CardDescription>{t('app.settings.deleteAccount.description')}</CardDescription>
+			</CardHeader>
+			<CardContent>
+				<Button onClick={() => setOpen(true)} type='button' variant='destructive'>
+					{t('app.settings.deleteAccount.open')}
+				</Button>
+				<DeleteAccountDialog email={email} onOpenChange={setOpen} open={open} />
+			</CardContent>
+		</Card>
+	);
+}
+
+interface DeleteAccountDialogProps {
+	readonly email: string;
+	readonly onOpenChange: (open: boolean) => void;
+	readonly open: boolean;
+}
+
+/**
+ * Emails a code, then deletes the account with it. On success the user is
+ * signed out and the page reloads on sign-in, dropping every cached query.
+ */
+function DeleteAccountDialog({ email, onOpenChange, open }: DeleteAccountDialogProps) {
+	const { t } = useTranslation();
+	const sendCode = useSendDeletionCode();
+	const deleteAccount = useDeleteAccount();
+	const [sent, setSent] = useState(false);
+	const [code, setCode] = useState('');
+	const [invalid, setInvalid] = useState(false);
+
+	useEffect(() => {
+		if (!open) return;
+		setSent(false);
+		setCode('');
+		setInvalid(false);
+	}, [open]);
+
+	const send = () => {
+		sendCode.mutate(undefined, {
+			onError: () => toast.add({ title: t('app.settings.deleteAccount.sendFailed'), type: 'error' }),
+			onSuccess: () => {
+				setSent(true);
+				setCode('');
+				setInvalid(false);
+			},
+		});
+	};
+
+	const confirm = () => {
+		if (code.length !== OTP_LENGTH) return;
+		deleteAccount.mutate(code, {
+			onError: error => {
+				if (error.code === 'validation_error') return setInvalid(true);
+				toast.add({ title: t('app.settings.deleteAccount.deleteFailed'), type: 'error' });
+			},
+			onSuccess: async () => {
+				// The sessions are already gone; this only clears the session cookie.
+				await authClient.signOut();
+				window.location.assign('/auth/sign-in');
+			},
+		});
+	};
+
+	const pending = sendCode.isPending || deleteAccount.isPending || deleteAccount.isSuccess;
+
+	return (
+		<AlertDialog onOpenChange={onOpenChange} open={open}>
+			<AlertDialogContent>
+				<AlertDialogHeader>
+					<AlertDialogTitle>{t('app.settings.deleteAccount.dialogTitle')}</AlertDialogTitle>
+					<AlertDialogDescription>{t('app.settings.deleteAccount.dialogDescription')}</AlertDialogDescription>
+				</AlertDialogHeader>
+				{sent ? (
+					<Field className='items-center' data-invalid={invalid ? true : undefined}>
+						<FieldDescription className='text-center'>{t('app.settings.deleteAccount.codeDescription', { count: OTP_LENGTH, email })}</FieldDescription>
+						<InputOTP
+							aria-label={t('auth.otp.label')}
+							autoComplete='one-time-code'
+							autoFocus
+							inputMode='numeric'
+							maxLength={OTP_LENGTH}
+							onChange={value => {
+								setCode(value);
+								setInvalid(false);
+							}}
+							pattern='^\d+$'
+							value={code}
+						>
+							<InputOTPGroup className='w-full justify-center'>
+								{OTP_SLOTS.map(index => (
+									<InputOTPSlot aria-invalid={invalid ? true : undefined} index={index} key={index} />
+								))}
+							</InputOTPGroup>
+						</InputOTP>
+						<FieldError className='text-center'>{invalid ? t('app.settings.deleteAccount.codeInvalid') : null}</FieldError>
+						<Button disabled={pending} onClick={send} size='sm' type='button' variant='link'>
+							{t('app.settings.deleteAccount.resend')}
+						</Button>
+					</Field>
+				) : null}
+				<AlertDialogFooter>
+					<AlertDialogCancel disabled={deleteAccount.isPending || deleteAccount.isSuccess}>{t('app.settings.deleteAccount.cancel')}</AlertDialogCancel>
+					{sent ? (
+						<AlertDialogAction disabled={code.length !== OTP_LENGTH || pending} onClick={confirm} variant='destructive'>
+							{deleteAccount.isPending || deleteAccount.isSuccess ? <Spinner /> : null}
+							{t('app.settings.deleteAccount.confirm')}
+						</AlertDialogAction>
+					) : (
+						<AlertDialogAction disabled={pending} onClick={send} variant='destructive'>
+							{sendCode.isPending ? <Spinner /> : null}
+							{t('app.settings.deleteAccount.sendCode')}
+						</AlertDialogAction>
+					)}
+				</AlertDialogFooter>
+			</AlertDialogContent>
+		</AlertDialog>
 	);
 }
 

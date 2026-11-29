@@ -13,8 +13,11 @@
  * - `avatar_locked`: the user signs in with Google, which owns the avatar.
  * - `upload_missing`: the avatar was not uploaded, or is not a valid avatar of the user.
  * - `storage_error`: S3 failed (configuration, credentials or network).
+ * - `invalid_code`: the account deletion code is wrong, expired or out of attempts.
+ * - `email_error`: the account deletion code could not be emailed.
+ * - `workspace_error`: the owned workspaces could not be deleted.
  */
-export type ProfileErrorCode = 'already_completed' | 'avatar_locked' | 'database_error' | 'not_found' | 'storage_error' | 'upload_missing';
+export type ProfileErrorCode = 'already_completed' | 'avatar_locked' | 'database_error' | 'email_error' | 'invalid_code' | 'not_found' | 'storage_error' | 'upload_missing' | 'workspace_error';
 
 /** The single error type returned by the profiles package. */
 export class ProfileError extends Error {

@@ -93,7 +93,31 @@ export async function renameWorkspace(access: WorkspaceAccess, name: string): Pr
  * @param access - From `requireWorkspaceAccess(..., 'workspace:delete')`.
  */
 export async function deleteWorkspace(access: WorkspaceAccess): Promise<WorkspaceResult<{ readonly id: string }>> {
-	const { workspaceId } = access;
+	return await removeWorkspace(access.workspaceId);
+}
+
+/**
+ * Deletes every workspace the user owns, in any status, like
+ * {@link deleteWorkspace}; stops at the first failure. Used when the account
+ * is deleted: the rows would cascade, but the S3 objects need `cleanup`.
+ *
+ * @param userId - The session user's id; never from the client.
+ * @returns The ids of the deleted workspaces.
+ */
+export async function deleteOwnedWorkspaces(userId: string): Promise<WorkspaceResult<readonly string[]>> {
+	const owned = await attempt('database_error', 'Could not list the owned workspaces.', () => db.select({ id: workspaces.id }).from(workspaces).where(eq(workspaces.ownerId, userId)));
+	if (!owned.ok) return owned;
+	const deleted: string[] = [];
+	for (const { id } of owned.data) {
+		const removed = await removeWorkspace(id);
+		if (!removed.ok) return removed;
+		deleted.push(id);
+	}
+	return success(deleted);
+}
+
+/** Marks the workspace `deleting`, triggers `cleanup` for its S3 objects, then deletes its rows. */
+async function removeWorkspace(workspaceId: string): Promise<WorkspaceResult<{ readonly id: string }>> {
 	const marked = await attempt('database_error', 'Could not mark the workspace for deletion.', () => db.update(workspaces).set({ status: 'deleting' }).where(eq(workspaces.id, workspaceId)));
 	if (!marked.ok) return marked;
 

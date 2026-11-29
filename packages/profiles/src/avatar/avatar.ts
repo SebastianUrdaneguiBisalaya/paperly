@@ -9,9 +9,10 @@
 import { getSignInMethods } from '@paperly/auth';
 import { db } from '@paperly/database';
 import { user } from '@paperly/database/schema';
-import { avatarUploadPrefix, type PresignedUpload, Storage, type StorageError } from '@paperly/storage';
+import { avatarUploadPrefix, type PresignedUpload, type Storage } from '@paperly/storage';
 import { eq } from 'drizzle-orm';
-import { attempt, failure, type ProfileFailure, type ProfileResult, success } from '../errors';
+import { attempt, failure, type ProfileResult, success } from '../errors';
+import { fromStorage, getStorage } from '../storage';
 import { isAvatarKey } from './keys';
 import { AVATAR_CONTENT_TYPES, MAX_AVATAR_BYTES, type SignAvatarBody } from './schemas';
 
@@ -19,20 +20,6 @@ import { AVATAR_CONTENT_TYPES, MAX_AVATAR_BYTES, type SignAvatarBody } from './s
 export interface Avatar {
 	/** The public URL saved as the user's image. */
 	readonly image: string;
-}
-
-let storage: Storage | undefined;
-
-function getStorage(): ProfileResult<Storage> {
-	if (storage) return success(storage);
-	const created = Storage.fromEnv();
-	if (!created.ok) return fromStorage(created.error);
-	storage = created.data;
-	return success(storage);
-}
-
-function fromStorage(error: StorageError): ProfileFailure {
-	return failure('storage_error', error.message, error);
 }
 
 /** `avatar_locked` unless the user has a password and no Google account. */

@@ -31,7 +31,9 @@ export function fromZodError(error: z.ZodError, message = 'Invalid request.'): A
 
 const AUTH_CODES: Readonly<Record<AuthErrorCode, ApiErrorCode>> = {
 	database_error: 'internal_error',
+	email_error: 'internal_error',
 	forbidden: 'forbidden',
+	invalid_code: 'validation_error',
 	not_found: 'not_found',
 	unauthorized: 'unauthorized',
 };
@@ -176,9 +178,12 @@ const PROFILE_CODES: Readonly<Record<ProfileErrorCode, ApiErrorCode>> = {
 	already_completed: 'conflict',
 	avatar_locked: 'forbidden',
 	database_error: 'internal_error',
+	email_error: 'internal_error',
+	invalid_code: 'validation_error',
 	not_found: 'not_found',
 	storage_error: 'internal_error',
 	upload_missing: 'validation_error',
+	workspace_error: 'internal_error',
 };
 
 /**

@@ -10,9 +10,11 @@
  * - `unauthorized`: there is no valid session (401).
  * - `not_found`: the resource does not exist or the user is not a member (404).
  * - `forbidden`: the user is a member but their role lacks the permission (403).
+ * - `invalid_code`: the account deletion code is wrong, expired or out of attempts (422).
+ * - `email_error`: the email could not be sent.
  * - `database_error`: the database query failed.
  */
-export type AuthErrorCode = 'unauthorized' | 'not_found' | 'forbidden' | 'database_error';
+export type AuthErrorCode = 'unauthorized' | 'not_found' | 'forbidden' | 'invalid_code' | 'email_error' | 'database_error';
 
 /** The single error type returned by the auth package. */
 export class AuthError extends Error {

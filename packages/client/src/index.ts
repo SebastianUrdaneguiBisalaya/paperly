@@ -18,6 +18,7 @@
  */
 
 export { AVATAR_CONTENT_TYPES, MAX_AVATAR_BYTES, useUploadAvatar } from './account/avatar';
+export { useDeleteAccount, useSendDeletionCode } from './account/deletion';
 export { accountKeys, type Me, meQuery, meSchema } from './account/me';
 export { ClientError, type ClientErrorCode } from './api/errors';
 export { type Page, pageParams, pageSchema } from './api/page';

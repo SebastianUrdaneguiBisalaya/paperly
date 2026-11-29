@@ -18,4 +18,4 @@
 
 export { WorkspaceError, type WorkspaceErrorCode, type WorkspaceFailure, type WorkspaceResult, type WorkspaceSuccess } from './errors';
 export { workspaceBodySchema, workspaceParamsSchema } from './workspaces/schemas';
-export { createWorkspace, deleteWorkspace, listWorkspaces, renameWorkspace, type Workspace } from './workspaces/workspaces';
+export { createWorkspace, deleteOwnedWorkspaces, deleteWorkspace, listWorkspaces, renameWorkspace, type Workspace } from './workspaces/workspaces';
