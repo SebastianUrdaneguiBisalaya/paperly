@@ -38,7 +38,8 @@ export function ChatEntryView({ entry, streaming }: ChatEntryViewProps) {
 		const text = entry.parts.flatMap(part => (part.type === 'text' ? [part.text] : [])).join('');
 		return (
 			<Message align='end'>
-				<div className='flex min-w-0 flex-col items-end gap-1.5'>
+				{/* Full width, so the bubble's `max-w-[80%]` resolves against the chat and not against its own text. */}
+				<div className='flex w-full min-w-0 flex-col items-end gap-1.5'>
 					{entry.selection ? <SelectionChip selection={entry.selection} /> : null}
 					<Bubble variant='secondary'>
 						<BubbleContent className='whitespace-pre-wrap'>{text}</BubbleContent>
