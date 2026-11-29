@@ -5,7 +5,7 @@
  * @module
  */
 
-import { applyReportOperations, type Operation, type ReportDocument } from '@paperly/report-blocks';
+import { applyReportOperations, type Operation, type ReportDocument, reportChanged } from '@paperly/report-blocks';
 import { failure, fromReportBlocks, type ReportsResult, success } from '../errors';
 
 /** The current version of a report, as the commit needs it. */
@@ -30,7 +30,8 @@ export interface PlannedVersion {
  * @param baseVersion - The version number the client edited.
  * @param operations - The client's operations, in order.
  * @returns The new version, `conflict` when `baseVersion` is not the current
- * version (the client must reload), or `invalid_operations`.
+ * version (the client must reload), or `invalid_operations` (including
+ * operations that leave the report as it was, which would be an empty version).
  *
  * @example
  * ```ts
@@ -41,5 +42,6 @@ export function planCommit(current: CurrentVersion, baseVersion: number, operati
 	if (baseVersion !== current.version) return failure('conflict', `The report changed: version ${current.version} is current, not ${baseVersion}. Reload it and try again.`);
 	const content = applyReportOperations(current.content, operations);
 	if (!content.ok) return fromReportBlocks(content.error);
+	if (!reportChanged(current.content, content.data)) return failure('invalid_operations', 'The operations do not change the report.');
 	return success({ content: content.data, operations, parentVersionId: current.id, version: current.version + 1 });
 }
