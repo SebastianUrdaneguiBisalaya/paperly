@@ -119,6 +119,9 @@ function LoadedEditor({ onReload, reportId, title, version, workspaceId }: Loade
 	// The revision this editor asked for, which the editor itself reviews; any other pending one (e.g. from the chat) is reviewed as a diff.
 	const [ownRevisionId, setOwnRevisionId] = useState<string | null>(null);
 	const pending = useQuery(pendingRevisionQuery(workspaceId, reportId));
+	// Saving refetches the report, so its current version is the last saved one; the editor was loaded with an older one.
+	const current = useQuery(reportQuery(workspaceId, reportId));
+	const exportVersionId = current.data?.currentVersionId ?? version.id;
 	const external = pending.data && pending.data.id !== ownRevisionId && pending.data.baseVersionId === version.id ? pending.data : null;
 	useRevisionFailureToast(pending.isSuccess ? external : undefined);
 	const conflictShown = useRef(false);
@@ -254,7 +257,7 @@ function LoadedEditor({ onReload, reportId, title, version, workspaceId }: Loade
 						<HistoryIcon />
 						{t('app.reports.versions.open')}
 					</Button>
-					<ExportPdfButton reportId={reportId} versionId={version.id} workspaceId={workspaceId} />
+					<ExportPdfButton reportId={reportId} versionId={exportVersionId} workspaceId={workspaceId} />
 				</header>
 				<div className='min-h-0 flex-1 overflow-y-auto'>
 					{external?.status === 'generating' ? (

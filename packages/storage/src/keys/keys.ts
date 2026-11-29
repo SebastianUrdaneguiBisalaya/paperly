@@ -105,16 +105,22 @@ export function reportVersionKey(input: ReportVersionKeyInput): StorageResult<st
  * The `prefix` of a browser upload of an image selected in the viewer (a
  * figure or an area of a page), relative to the visibility root
  * (`Storage.createUpload` adds `private/` and a generated file name):
- * `workspaces/{workspaceId}/documents/{documentId}/selections`. The resulting
- * key is inside {@link selectionImagePrefix}, so it goes with its document.
+ * `selections/{workspaceId}/{documentId}`. The resulting key is inside
+ * {@link selectionImagePrefix}. Selected images live under their own root,
+ * {@link SELECTIONS_ROOT}, so one S3 lifecycle rule expires them.
  */
 export function selectionImageUploadPrefix(input: DocumentKeyInput): StorageResult<string> {
-	return build(documentSchema, input, ({ documentId, workspaceId }) => `workspaces/${workspaceId}/documents/${documentId}/selections`);
+	return build(documentSchema, input, ({ documentId, workspaceId }) => `selections/${workspaceId}/${documentId}`);
 }
 
-/** Every image selected in a document, ending with `/`: `private/workspaces/{workspaceId}/documents/{documentId}/selections/`, e.g. to check a key. */
+/** Every image selected in a document, ending with `/`: `private/selections/{workspaceId}/{documentId}/`, e.g. to check a key or delete them with the document. */
 export function selectionImagePrefix(input: DocumentKeyInput): StorageResult<string> {
-	return build(documentSchema, input, ({ documentId, workspaceId }) => `${documentRoot(workspaceId, documentId)}/selections/`);
+	return build(documentSchema, input, ({ documentId, workspaceId }) => `${SELECTIONS_ROOT}${workspaceId}/${documentId}/`);
+}
+
+/** Every image selected in a workspace, ending with `/`: `private/selections/{workspaceId}/`, e.g. to delete them with the workspace. */
+export function workspaceSelectionsPrefix(input: WorkspaceKeyInput): StorageResult<string> {
+	return build(workspaceSchema, input, ({ workspaceId }) => `${SELECTIONS_ROOT}${workspaceId}/`);
 }
 
 /**
@@ -130,6 +136,9 @@ export function avatarUploadPrefix(input: UserKeyInput): StorageResult<string> {
 export function avatarPrefix(input: UserKeyInput): StorageResult<string> {
 	return build(userSchema, input, ({ userId }) => `public/users/${userId}/avatar/`);
 }
+
+/** The root of every selected image: the prefix of their S3 lifecycle rule. */
+export const SELECTIONS_ROOT = 'private/selections/';
 
 function workspaceRoot(workspaceId: string): string {
 	return `private/workspaces/${workspaceId}`;
