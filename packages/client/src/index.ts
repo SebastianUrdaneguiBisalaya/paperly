@@ -51,7 +51,7 @@ export {
 	type ReportActionKind,
 } from './chat/entries';
 export { type ReportRunStatus, useReportRun } from './chat/report-run';
-export { type ConversationChat, chatErrorCode, historyEntries, mergeEntries, queueFirstMessage, useConversationChat } from './chat/use-conversation-chat';
+export { type ConversationChat, chatErrorCode, historyEntries, mergeEntries, type PendingQuestion, pendingQuestion, useConversationChat } from './chat/use-conversation-chat';
 export {
 	boundingBoxSchema,
 	type CitationHighlight,

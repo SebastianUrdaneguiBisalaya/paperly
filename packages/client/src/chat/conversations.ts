@@ -118,14 +118,18 @@ export function conversationQuery(workspaceId: string, conversationId: string) {
 	});
 }
 
-/** Creates a conversation (`POST .../conversations`) and refetches the conversations lists. */
+/**
+ * Creates a conversation with its first message (`POST .../conversations`),
+ * stored together and titled after it, and refetches the conversations lists.
+ * The conversation's chat then asks for the answer (see `pendingQuestion`).
+ */
 export function useCreateConversation(workspaceId: string) {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: async (title: string | null) =>
+		mutationFn: async (content: string) =>
 			unwrap(
 				await requestApi(conversationsPath(workspaceId), conversationSchema, {
-					body: JSON.stringify(title ? { title } : {}),
+					body: JSON.stringify({ content }),
 					headers: { 'Content-Type': 'application/json' },
 					method: 'POST',
 				})
