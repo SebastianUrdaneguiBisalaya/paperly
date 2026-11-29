@@ -73,12 +73,26 @@ describe('createConversationBodySchema with a selection', () => {
 	const selection = { documentId: '0b6f1c1e-6a3e-4a8e-9f3b-2f1a7c9d4e5b', kind: 'text', page: 4, text: '  Revenue grew 12%  ' };
 
 	test('accepts a selection and trims its text', () => {
-		expect(createConversationBodySchema.parse({ content: 'Why?', selection }).selection?.text).toBe('Revenue grew 12%');
+		expect(createConversationBodySchema.parse({ content: 'Why?', selection }).selection).toMatchObject({ text: 'Revenue grew 12%' });
 	});
 
 	test('rejects a selection with a malformed document, page or empty text', () => {
 		expect(createConversationBodySchema.safeParse({ content: 'Why?', selection: { ...selection, documentId: 'nope' } }).success).toBe(false);
 		expect(createConversationBodySchema.safeParse({ content: 'Why?', selection: { ...selection, page: 0 } }).success).toBe(false);
 		expect(createConversationBodySchema.safeParse({ content: 'Why?', selection: { ...selection, text: '  ' } }).success).toBe(false);
+	});
+});
+
+describe('createConversationBodySchema with an image', () => {
+	const image = { documentId: '0b6f1c1e-6a3e-4a8e-9f3b-2f1a7c9d4e5b', key: 'private/workspaces/w/documents/d/selections/a.png', kind: 'image', page: 2, source: 'area' };
+
+	test('accepts a figure or an area', () => {
+		expect(createConversationBodySchema.safeParse({ content: 'What is this?', selection: image }).success).toBe(true);
+		expect(createConversationBodySchema.safeParse({ content: 'What is this?', selection: { ...image, blockId: 'p2-b3', source: 'figure' } }).success).toBe(true);
+	});
+
+	test('rejects an image without its key or with an unknown source', () => {
+		expect(createConversationBodySchema.safeParse({ content: 'What is this?', selection: { ...image, key: '' } }).success).toBe(false);
+		expect(createConversationBodySchema.safeParse({ content: 'What is this?', selection: { ...image, source: 'page' } }).success).toBe(false);
 	});
 });

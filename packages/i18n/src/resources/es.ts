@@ -213,6 +213,8 @@ export const es: Translation = {
 				sources: 'Fuentes',
 			},
 			selection: {
+				area: 'Área',
+				figure: 'Figura',
 				lines_one: '{{count}} línea seleccionada',
 				lines_other: '{{count}} líneas seleccionadas',
 				page: 'pág. {{page}}',
@@ -383,7 +385,11 @@ export const es: Translation = {
 			},
 		},
 		viewer: {
+			askAboutFigure: 'Preguntar a la IA sobre esta figura',
 			askAi: 'Preguntar a la IA',
+			selectArea: 'Seleccionar área',
+			selectAreaHint: 'Arrastra sobre la página para seleccionar un área. Esc cancela.',
+			selectFailed: 'No pudimos preparar la selección. Inténtalo de nuevo.',
 			citedText: 'Texto citado (página escaneada)',
 			close: 'Cerrar {{name}}',
 			loading: 'Abriendo el documento…',

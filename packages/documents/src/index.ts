@@ -18,6 +18,8 @@
  */
 
 export { DocumentError, type DocumentErrorCode, type DocumentErrorOptions, type DocumentFailure, type DocumentResult, type DocumentSuccess } from './errors';
+export { listPageFigures, type PageFigure } from './figures/figures';
+export { figuresQuerySchema } from './figures/schemas';
 export { getCitationHighlight } from './highlights/highlight';
 export { highlightQuerySchema, MAX_HIGHLIGHT_BLOCKS } from './highlights/schemas';
 export { type CitationHighlight, type HighlightBox, toHighlight } from './highlights/to-highlight';

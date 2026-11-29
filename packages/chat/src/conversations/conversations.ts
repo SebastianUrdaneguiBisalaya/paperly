@@ -13,7 +13,7 @@ import { chunks, conversations, documents, type MessageSelection, messageCitatio
 import { and, asc, count, desc, eq, ilike, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { MessagePart } from '../answers/parts';
-import { resolveSelection } from '../answers/selection';
+import { deleteSelectionImages, resolveSelection } from '../answers/selection';
 import { attempt, type ChatResult, failure, success } from '../errors';
 import { type ConversationMessagesQuery, type CreateConversationBody, type ListConversationsQuery, type RenameConversationBody, titleFromMessage } from './schemas';
 
@@ -190,7 +190,7 @@ export async function renameConversation(access: WorkspaceAccess, conversationId
 }
 
 /**
- * Deletes a conversation with its messages and citations.
+ * Deletes a conversation with its messages, citations and selected images.
  *
  * @param access - From `requireWorkspaceAccess(..., 'chat:write')`.
  * @param conversationId - The conversation.
@@ -198,10 +198,15 @@ export async function renameConversation(access: WorkspaceAccess, conversationId
 export async function deleteConversation(access: WorkspaceAccess, conversationId: string): Promise<ChatResult<{ readonly id: string }>> {
 	const conversation = await findConversation(access, conversationId);
 	if (!conversation.ok) return conversation;
+	// The images selected in its messages go with it.
+	const selections = await attempt('Could not load the selections.', () => db.select({ selection: messages.selection }).from(messages).where(eq(messages.conversationId, conversationId)));
 	const deleted = await attempt('Could not delete the conversation.', () =>
 		db.delete(conversations).where(and(eq(conversations.id, conversationId), eq(conversations.workspaceId, access.workspaceId)))
 	);
-	return deleted.ok ? success({ id: conversationId }) : deleted;
+	if (!deleted.ok) return deleted;
+	if (selections.ok) await deleteSelectionImages(selections.data.map(row => row.selection));
+	else console.error('[chat] Could not load the selected images to delete.', selections.error);
+	return success({ id: conversationId });
 }
 
 /**

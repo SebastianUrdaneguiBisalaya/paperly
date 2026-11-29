@@ -27,3 +27,21 @@ describe('countLines', () => {
 		expect(countLines('one\n\n two \n')).toBe(2);
 	});
 });
+
+describe('withSelection with an image', () => {
+	const figure: MessageSelection = { description: 'A bar chart of revenue by quarter.', documentId: 'd1', documentName: 'Q3.pdf', key: 'k', kind: 'image', page: 2, source: 'figure' };
+
+	test('says a figure is attached, with its description', () => {
+		expect(withSelection('What does it show?', figure)).toBe(
+			'The user selected a figure of "Q3.pdf", page 2, attached as an image.\nThe figure\'s description: A bar chart of revenue by quarter.\n\nWhat does it show?'
+		);
+	});
+
+	test('says an area is attached, without a description', () => {
+		expect(withSelection('What is this?', { ...figure, description: null, source: 'area' })).toBe('The user selected an area of "Q3.pdf", page 2, attached as an image.\n\nWhat is this?');
+	});
+
+	test('adds a figure description to the retrieval query', () => {
+		expect(selectionQuery('Why?', figure)).toBe('Why?\nA bar chart of revenue by quarter.');
+	});
+});

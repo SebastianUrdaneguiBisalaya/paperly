@@ -61,6 +61,7 @@ export const documentKeys = {
 	url: (workspaceId: string, documentId: string) => [...documentKeys.all, 'url', workspaceId, documentId] as const,
 	highlight: (workspaceId: string, documentId: string, blockIds: readonly string[]) => [...documentKeys.all, 'highlight', workspaceId, documentId, blockIds.join(',')] as const,
 	progressToken: (workspaceId: string, documentId: string) => [...documentKeys.all, 'progress-token', workspaceId, documentId] as const,
+	figures: (workspaceId: string, documentId: string, page: number) => [...documentKeys.all, 'figures', workspaceId, documentId, page] as const,
 };
 
 function documentsPath(workspaceId: string): string {
@@ -129,6 +130,21 @@ export function highlightQuery(workspaceId: string, documentId: string, blockIds
 	return queryOptions({
 		queryFn: async ({ signal }) => unwrap(await requestApi(`${documentPath(workspaceId, documentId)}/highlight${pageParams(null, { blockIds: blockIds.join(',') })}`, highlightSchema, { signal })),
 		queryKey: documentKeys.highlight(workspaceId, documentId, blockIds),
+		staleTime: Number.POSITIVE_INFINITY,
+	});
+}
+
+/** The figures of a page with their position. */
+export const pageFiguresSchema = z.array(z.object({ bbox: boundingBoxSchema, blockId: z.string() }).readonly()).readonly();
+
+/** A figure of a page. */
+export type PageFigure = z.infer<typeof pageFiguresSchema>[number];
+
+/** The figures of a page (`GET .../documents/[documentId]/figures?page=`); a document's blocks never change. */
+export function figuresQuery(workspaceId: string, documentId: string, page: number) {
+	return queryOptions({
+		queryFn: async ({ signal }) => unwrap(await requestApi(`${documentPath(workspaceId, documentId)}/figures${pageParams(null, { page: String(page) })}`, pageFiguresSchema, { signal })),
+		queryKey: documentKeys.figures(workspaceId, documentId, page),
 		staleTime: Number.POSITIVE_INFINITY,
 	});
 }

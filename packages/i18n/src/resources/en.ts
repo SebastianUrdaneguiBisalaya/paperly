@@ -212,6 +212,8 @@ export const en = {
 				sources: 'Sources',
 			},
 			selection: {
+				area: 'Area',
+				figure: 'Figure',
 				lines_one: '{{count}} line selected',
 				lines_other: '{{count}} lines selected',
 				page: 'p. {{page}}',
@@ -382,7 +384,11 @@ export const en = {
 			},
 		},
 		viewer: {
+			askAboutFigure: 'Ask AI about this figure',
 			askAi: 'Ask AI',
+			selectArea: 'Select area',
+			selectAreaHint: 'Drag over the page to select an area. Esc cancels.',
+			selectFailed: 'We couldn’t prepare the selection. Try again.',
 			citedText: 'Cited text (scanned page)',
 			close: 'Close {{name}}',
 			loading: 'Opening the document…',
