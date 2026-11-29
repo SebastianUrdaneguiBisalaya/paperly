@@ -221,7 +221,9 @@ export const es: Translation = {
 				remove: 'Quitar la selección',
 			},
 			composer: {
+				noDocuments: 'Abre un documento para preguntar sobre él.',
 				placeholder: 'Pregunta sobre tus documentos…',
+				processing: 'Tus documentos todavía se están procesando.',
 				send: 'Enviar',
 				sendMessage: 'Enviar mensaje',
 				stop: 'Detener',
@@ -340,6 +342,8 @@ export const es: Translation = {
 				cancel: 'Cancelar',
 				failed: 'No pudimos crear el reporte. Inténtalo de nuevo.',
 				fromConversation: 'Escribirlo a partir de esta conversación',
+				noDocuments: 'Abre los documentos con los que escribir el reporte.',
+				processing: 'Tus documentos todavía se están procesando.',
 				quotaExceeded: 'Te quedaste sin créditos en este periodo.',
 				submit: 'Crear',
 				title: 'Nuevo reporte',

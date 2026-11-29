@@ -32,6 +32,7 @@ describe('fromStoredMessage', () => {
 		const message: ChatMessage = {
 			citations: [{ blockIds: ['b9'], chunkId: 'c1', documentId: 'd1', documentName: 'Thesis.pdf', page: 4, position: 1 }],
 			content: 'Done [1].',
+			documentIds: null,
 			createdAt: new Date(0),
 			id: 'm1',
 			parts: [
@@ -53,6 +54,7 @@ describe('fromStoredMessage', () => {
 		const message: ChatMessage = {
 			citations: [],
 			content: '',
+			documentIds: null,
 			createdAt: new Date(0),
 			id: 'm2',
 			parts: [{ error: null, input: {}, output: { error: 'No credits left.', ok: false }, toolCallId: 't2', toolName: 'reviseReport', type: 'tool' }],

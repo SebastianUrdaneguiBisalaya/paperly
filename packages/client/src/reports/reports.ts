@@ -183,6 +183,8 @@ export function pendingRevisionQuery(workspaceId: string, reportId: string) {
 export interface NewReport {
 	/** A conversation whose messages and citations the report is written from. */
 	readonly conversationId?: string;
+	/** The documents it is written from: the open tabs. */
+	readonly documentIds: readonly string[];
 	readonly title: string;
 }
 

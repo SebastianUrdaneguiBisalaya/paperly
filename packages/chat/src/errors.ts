@@ -5,13 +5,14 @@
  */
 
 import type { BillingError } from '@paperly/billing';
+import type { DocumentError } from '@paperly/documents';
 import type { StorageError } from '@paperly/storage';
 
 /**
  * Machine-readable error categories:
  *
- * - `not_found`: the conversation does not exist in the workspace.
- * - `conflict`: an answer is already being generated, or there is no question waiting for one.
+ * - `not_found`: the conversation, or a selected document, does not exist in the workspace.
+ * - `conflict`: an answer is already being generated, there is no question waiting for one, or none of the selected documents is processed yet.
  * - `quota_exceeded`: the user has no credits left this period.
  * - `billing_error`: the plan could not be read (e.g. the account has no subscription).
  * - `ai_error`: the model or the retrieval could not be prepared.
@@ -66,6 +67,11 @@ export function failure(code: ChatErrorCode, message: string, cause?: Error): Ch
 /** Turns a {@link StorageError} into a `storage_error`. */
 export function fromStorage(error: StorageError): ChatFailure {
 	return failure('storage_error', error.message, error);
+}
+
+/** Keeps a `not_found` document; any other documents failure is a `database_error`. */
+export function fromDocuments(error: DocumentError): ChatFailure {
+	return failure(error.code === 'not_found' ? 'not_found' : 'database_error', error.message, error);
 }
 
 export function fromBilling(error: BillingError): ChatFailure {

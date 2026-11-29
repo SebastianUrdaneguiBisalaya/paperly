@@ -12,6 +12,7 @@ import { afterCursor, countOf, cursorTimestamp, escapeLike, type Page, toPage } 
 import { chunks, conversations, documents, type MessageSelection, messageCitations, type messageRole, messages } from '@paperly/database/schema';
 import { and, asc, count, desc, eq, ilike, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
+import { questionDocuments } from '../answers/documents';
 import type { MessagePart } from '../answers/parts';
 import { deleteSelectionImages, resolveSelection } from '../answers/selection';
 import { attempt, type ChatResult, failure, success } from '../errors';
@@ -48,6 +49,8 @@ export interface ChatMessage {
 	readonly citations: readonly MessageCitation[];
 	readonly content: string;
 	readonly createdAt: Date;
+	/** The documents a question was asked about, in tab order; `null` for answers and questions sent before documents were selected. */
+	readonly documentIds: readonly string[] | null;
 	readonly id: string;
 	/** The answer's parts in order (text and tool calls with their results); a user message or an answer without tools is one text part. */
 	readonly parts: readonly MessagePart[];
@@ -76,10 +79,12 @@ const conversationIdSchema = z.uuid();
  * `answerPendingMessage`, since it streams for longer than a transaction should last.
  *
  * @param access - From `requireWorkspaceAccess(..., 'chat:write')`.
- * @param body - The first message, with its selection.
- * @returns The conversation, or `not_found` when the selected document is not in the workspace.
+ * @param body - The first message, with its documents and selection.
+ * @returns The conversation, `not_found` when a document is not in the workspace, or `conflict` when none of them is processed yet.
  */
 export async function createConversation(access: WorkspaceAccess, body: CreateConversationBody): Promise<ChatResult<ConversationSummary>> {
+	const documents = await questionDocuments(access, body.documentIds);
+	if (!documents.ok) return documents;
 	const selection = body.selection ? await resolveSelection(access, body.selection) : null;
 	if (selection && !selection.ok) return selection;
 	return await attempt('Could not create the conversation.', () =>
@@ -89,7 +94,9 @@ export async function createConversation(access: WorkspaceAccess, body: CreateCo
 				.values({ createdBy: access.userId, title: titleFromMessage(body.content), workspaceId: access.workspaceId })
 				.returning(summaryColumns);
 			if (!conversation) throw new Error('The conversation insert returned no row.');
-			await tx.insert(messages).values({ content: body.content, conversationId: conversation.id, role: 'user', selection: selection?.data ?? null });
+			await tx
+				.insert(messages)
+				.values({ content: body.content, conversationId: conversation.id, documentIds: [...documents.data.documentIds], role: 'user', selection: selection?.data ?? null });
 			return conversation;
 		})
 	);
@@ -138,6 +145,7 @@ export async function getConversation(access: WorkspaceAccess, conversationId: s
 					content: messages.content,
 					createdAt: messages.createdAt,
 					cursorAt: cursorTimestamp(messages.createdAt),
+					documentIds: messages.documentIds,
 					id: messages.id,
 					parts: messages.parts,
 					role: messages.role,

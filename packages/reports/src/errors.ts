@@ -5,6 +5,7 @@
  */
 
 import type { BillingError } from '@paperly/billing';
+import type { DocumentError } from '@paperly/documents';
 import type { ReportBlocksError } from '@paperly/report-blocks';
 import type { StorageError } from '@paperly/storage';
 
@@ -81,6 +82,11 @@ export function fromBilling(error: BillingError): ReportsFailure {
 /** Operations the report rejects become `invalid_operations`, keeping the core message and issues. */
 export function fromReportBlocks(error: ReportBlocksError): ReportsFailure {
 	return failure('invalid_operations', error.message, { cause: error, issues: error.issues.length > 0 ? error.issues : [error.message] });
+}
+
+/** Keeps a `not_found` document; any other documents failure is a `database_error`. */
+export function fromDocuments(error: DocumentError): ReportsFailure {
+	return failure(error.code === 'not_found' ? 'not_found' : 'database_error', error.message, { cause: error });
 }
 
 /** Any S3 failure is a `storage_error`. */

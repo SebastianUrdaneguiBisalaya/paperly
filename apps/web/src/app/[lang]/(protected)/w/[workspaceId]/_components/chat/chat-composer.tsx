@@ -12,6 +12,8 @@ import { SelectionChip } from './selection-chip';
 const MAX_MESSAGE_CHARS = 4000;
 
 interface ChatComposerProps {
+	/** Why nothing can be sent (no open document, or none processed yet), shown below the input; `null` when it can. */
+	readonly blocked: string | null;
 	/** Whether an answer is on its way; sending waits, and the button stops it. */
 	readonly busy: boolean;
 	/** Removes the selection before it is sent. */
@@ -27,7 +29,7 @@ interface ChatComposerProps {
  * button sits below. A selection from the viewer shows above the input, which
  * takes the focus so the question can be typed right away.
  */
-export function ChatComposer({ busy, onClearSelection, onSend, onStop, selection }: ChatComposerProps) {
+export function ChatComposer({ blocked, busy, onClearSelection, onSend, onStop, selection }: ChatComposerProps) {
 	const { t } = useTranslation();
 	const [text, setText] = useState('');
 	const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -38,7 +40,7 @@ export function ChatComposer({ busy, onClearSelection, onSend, onStop, selection
 
 	const send = () => {
 		const content = text.trim();
-		if (!content || busy) return;
+		if (!content || busy || blocked) return;
 		onSend(content);
 		setText('');
 	};
@@ -73,12 +75,13 @@ export function ChatComposer({ busy, onClearSelection, onSend, onStop, selection
 							<SquareIcon />
 						</InputGroupButton>
 					) : (
-						<InputGroupButton aria-label={t('app.chat.composer.send')} disabled={!text.trim()} size='icon-sm' type='submit' variant='default'>
+						<InputGroupButton aria-label={t('app.chat.composer.send')} disabled={!text.trim() || blocked !== null} size='icon-sm' type='submit' variant='default'>
 							<ArrowUpIcon />
 						</InputGroupButton>
 					)}
 				</InputGroupAddon>
 			</InputGroup>
+			{blocked ? <p className='mt-2 text-muted-foreground text-xs'>{blocked}</p> : null}
 		</form>
 	);
 }

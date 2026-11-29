@@ -2,7 +2,7 @@
  * `revise-report`: the AI changes an existing report from an instruction by
  * returning block operations (`@paperly/report`), with a context sized to the
  * instruction: the outline, the selected blocks, the version log and sources
- * retrieved with the instruction. Operations are published to
+ * retrieved with the instruction from the revision's documents. Operations are published to
  * `revisionStream` as they are written, then stored: the revision, from the editor
  * or the chat, waits for accept or reject.
  *
@@ -42,7 +42,12 @@ export const reviseReport = schemaTask({
 		if (revision.status !== 'generating') return { operations: null, status: revision.status };
 		const owner = { id: revision.id, userId: revision.userId, workspaceId: revision.workspaceId };
 
-		const found = await searchWorkspace({ query: revision.instruction, topK: REVISION_SOURCES, workspaceId: revision.workspaceId });
+		// Reports made before documents were selected, in a workspace that had none, have nothing to search.
+		if (revision.documentIds.length === 0) {
+			await failRevision(revisionId, 'The report has no documents to revise it from.');
+			throw new AbortTaskRunError(`Revision ${revisionId} has no documents.`);
+		}
+		const found = await searchWorkspace({ documentIds: revision.documentIds, query: revision.instruction, topK: REVISION_SOURCES, workspaceId: revision.workspaceId });
 		if (!found.ok) throw found.error;
 		const recorded = await recordUsage({ cost: found.data.cost, feature: 'embedding', provider: found.data.provider, userId: revision.userId, workspaceId: revision.workspaceId });
 		if (!recorded.ok) logger.error('Could not record the query embedding usage', { error: recorded.error.message, revisionId });

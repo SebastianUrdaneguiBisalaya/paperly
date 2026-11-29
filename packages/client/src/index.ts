@@ -64,7 +64,7 @@ export {
 	useChatSelection,
 } from './chat/selection';
 export { uploadSelectionImage } from './chat/selection-images';
-export { type ConversationChat, chatErrorCode, historyEntries, mergeEntries, type PendingQuestion, pendingQuestion, useConversationChat } from './chat/use-conversation-chat';
+export { type ConversationChat, chatErrorCode, historyEntries, lastQuestionDocuments, mergeEntries, type PendingQuestion, pendingQuestion, useConversationChat } from './chat/use-conversation-chat';
 export {
 	boundingBoxSchema,
 	type CitationHighlight,

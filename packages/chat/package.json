@@ -18,6 +18,7 @@
     "@paperly/auth": "workspace:*",
     "@paperly/billing": "workspace:*",
     "@paperly/database": "workspace:*",
+    "@paperly/documents": "workspace:*",
     "@paperly/rag": "workspace:*",
     "@paperly/reports": "workspace:*",
     "@paperly/storage": "workspace:*",

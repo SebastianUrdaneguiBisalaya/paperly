@@ -1,13 +1,14 @@
 'use client';
 
-import { type DocumentSummary, documentKeys, documentsQuery } from '@paperly/client';
+import { type DocumentSummary, documentsQuery } from '@paperly/client';
 import { useTranslation } from '@paperly/i18n/react';
 import { Button } from '@paperly/ui/components/button';
 import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList, ComboboxTrigger } from '@paperly/ui/components/combobox';
 import { Tabs, TabsList, TabsTrigger } from '@paperly/ui/components/tabs';
-import { type InfiniteData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { FileTextIcon, XIcon } from 'lucide-react';
 import { useDeferredValue, useEffect, useRef, useState } from 'react';
+import { useDocumentLookup } from '../../../_lib/use-document-lookup';
 import type { DocumentTabs as DocumentTabsState } from '../../../_lib/use-document-tabs';
 
 /** Width of a tab with its close button (`w-44`), to know how many fit. */
@@ -28,7 +29,8 @@ interface DocumentTabsProps {
  */
 export function DocumentTabs({ tabs, workspaceId }: DocumentTabsProps) {
 	const { t } = useTranslation();
-	const nameOf = useDocumentNames(workspaceId);
+	// The open tabs may be beyond the loaded pages: any loaded list (the sidebar or a search) names them.
+	const lookup = useDocumentLookup(workspaceId);
 	const [width, setWidth] = useState(0);
 	const listRef = useRef<HTMLDivElement>(null);
 
@@ -48,7 +50,7 @@ export function DocumentTabs({ tabs, workspaceId }: DocumentTabsProps) {
 			<Tabs className='min-w-0 flex-1' onValueChange={value => (typeof value === 'string' ? tabs.open(value) : null)} value={tabs.active}>
 				<TabsList className='h-10 w-full justify-start overflow-hidden' variant='line'>
 					{visible.map(documentId => {
-						const name = nameOf(documentId) ?? t('app.viewer.untitled');
+						const name = lookup(documentId)?.name ?? t('app.viewer.untitled');
 						return (
 							<div className='flex w-44 shrink-0 items-center' key={documentId}>
 								<TabsTrigger className='min-w-0 justify-start' title={name} value={documentId}>
@@ -109,21 +111,4 @@ function MoreDocuments({ onOpen, workspaceId }: { readonly onOpen: (documentId: 
 			</ComboboxContent>
 		</Combobox>
 	);
-}
-
-/**
- * The name of a document from any documents list already loaded (the sidebar
- * or a search), since the open tabs may be beyond the loaded pages.
- */
-function useDocumentNames(workspaceId: string): (documentId: string) => string | undefined {
-	const queryClient = useQueryClient();
-	// Subscribes to the list, so the names appear once it loads.
-	useInfiniteQuery(documentsQuery(workspaceId));
-	return documentId => {
-		for (const [, data] of queryClient.getQueriesData<InfiniteData<{ readonly items: readonly DocumentSummary[] }>>({ queryKey: documentKeys.lists(workspaceId) })) {
-			const found = data?.pages.flatMap(page => page.items).find(document => document.id === documentId);
-			if (found) return found.name;
-		}
-		return undefined;
-	};
 }

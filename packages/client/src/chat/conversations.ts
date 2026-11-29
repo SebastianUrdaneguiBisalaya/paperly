@@ -50,6 +50,8 @@ export const chatMessageSchema = z
 		citations: z.array(messageCitationSchema).readonly(),
 		content: z.string(),
 		createdAt: z.coerce.date(),
+		/** The documents a question was asked about, in tab order; `null` for answers and older questions. */
+		documentIds: z.array(z.string()).readonly().nullable(),
 		id: z.string(),
 		parts: z.array(storedPartSchema).readonly(),
 		role: z.enum(['user', 'assistant']),
@@ -121,17 +123,17 @@ export function conversationQuery(workspaceId: string, conversationId: string) {
 }
 
 /**
- * Creates a conversation with its first message (`POST .../conversations`),
- * stored together and titled after it, and refetches the conversations lists.
+ * Creates a conversation with its first message and the documents it is
+ * about (`POST .../conversations`), stored together and titled after it, and refetches the conversations lists.
  * The conversation's chat then asks for the answer (see `pendingQuestion`).
  */
 export function useCreateConversation(workspaceId: string) {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: async ({ content, selection }: { readonly content: string; readonly selection: ChatSelection | null }) =>
+		mutationFn: async ({ content, documentIds, selection }: { readonly content: string; readonly documentIds: readonly string[]; readonly selection: ChatSelection | null }) =>
 			unwrap(
 				await requestApi(conversationsPath(workspaceId), conversationSchema, {
-					body: JSON.stringify(selection ? { content, selection: selectionInput(selection) } : { content }),
+					body: JSON.stringify(selection ? { content, documentIds, selection: selectionInput(selection) } : { content, documentIds }),
 					headers: { 'Content-Type': 'application/json' },
 					method: 'POST',
 				})

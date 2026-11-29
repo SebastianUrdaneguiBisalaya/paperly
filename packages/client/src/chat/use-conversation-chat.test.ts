@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import type { InfiniteData } from '@tanstack/react-query';
 import type { ChatMessage, ConversationPage } from './conversations';
 import type { ChatEntry } from './entries';
-import { chatErrorCode, mergeEntries, pendingQuestion } from './use-conversation-chat';
+import { chatErrorCode, lastQuestionDocuments, mergeEntries, pendingQuestion } from './use-conversation-chat';
 
 function entry(id: string, role: ChatEntry['role'], text: string): ChatEntry {
 	return { citations: new Map(), id, parts: [{ text, type: 'text' }], role, selection: null };
@@ -36,8 +36,8 @@ describe('chatErrorCode', () => {
 	});
 });
 
-function stored(id: string, role: ChatMessage['role'], content: string): ChatMessage {
-	return { citations: [], content, createdAt: new Date('2026-11-28T12:00:00Z'), id, parts: [{ text: content, type: 'text' }], role, selection: null };
+function stored(id: string, role: ChatMessage['role'], content: string, documentIds: readonly string[] | null = null): ChatMessage {
+	return { citations: [], content, createdAt: new Date('2026-11-28T12:00:00Z'), documentIds, id, parts: [{ text: content, type: 'text' }], role, selection: null };
 }
 
 function history(...pages: readonly (readonly ChatMessage[])[]): InfiniteData<ConversationPage> {
@@ -67,6 +67,23 @@ describe('pendingQuestion', () => {
 	test('reads the first page, which holds the newest messages', () => {
 		const data = history([stored('m3', 'user', 'And Q4?')], [stored('m1', 'user', 'What changed?'), stored('m2', 'assistant', 'Costs fell.')]);
 		expect(pendingQuestion(data)).toEqual({ id: 'm3', selection: null, text: 'And Q4?' });
+	});
+});
+
+describe('lastQuestionDocuments', () => {
+	test('is the documents of the newest question, skipping answers', () => {
+		const data = history([stored('m3', 'user', 'And Q4?', ['d2', 'd1']), stored('m4', 'assistant', 'Flat.')], [stored('m1', 'user', 'What changed?', ['d1'])]);
+		expect(lastQuestionDocuments(data)).toEqual(['d2', 'd1']);
+	});
+
+	test('looks in older pages when the newest one has only answers', () => {
+		const data = history([stored('m2', 'assistant', 'Costs fell.')], [stored('m1', 'user', 'What changed?', ['d1'])]);
+		expect(lastQuestionDocuments(data)).toEqual(['d1']);
+	});
+
+	test('is null when the newest question has no documents, or there is no history', () => {
+		expect(lastQuestionDocuments(history([stored('m1', 'user', 'What changed?')]))).toBeNull();
+		expect(lastQuestionDocuments(undefined)).toBeNull();
 	});
 });
 

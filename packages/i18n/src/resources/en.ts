@@ -220,7 +220,9 @@ export const en = {
 				remove: 'Remove the selection',
 			},
 			composer: {
+				noDocuments: 'Open a document to ask about it.',
 				placeholder: 'Ask about your documents…',
+				processing: 'Your documents are still being processed.',
 				send: 'Send',
 				sendMessage: 'Send message',
 				stop: 'Stop',
@@ -339,6 +341,8 @@ export const en = {
 				cancel: 'Cancel',
 				failed: 'We couldn’t create the report. Try again.',
 				fromConversation: 'Write it from this conversation',
+				noDocuments: 'Open the documents to write the report from.',
+				processing: 'Your documents are still being processed.',
 				quotaExceeded: 'You’re out of credits for this period.',
 				submit: 'Create',
 				title: 'New report',

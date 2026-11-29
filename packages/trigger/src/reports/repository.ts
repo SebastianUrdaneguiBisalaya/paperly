@@ -17,6 +17,8 @@ export interface ReportRecord {
 	readonly conversationId: string | null;
 	/** The version shown and edited; `null` until version 1 is generated. */
 	readonly currentVersionId: string | null;
+	/** The documents the report is written from. */
+	readonly documentIds: readonly string[];
 	readonly id: string;
 	readonly title: string;
 	/** The user who requested the report, charged for its AI usage. */
@@ -36,6 +38,7 @@ export async function loadReport(reportId: string): Promise<ReportRecord | null>
 		.select({
 			conversationId: reports.conversationId,
 			currentVersionId: reports.currentVersionId,
+			documentIds: reports.documentIds,
 			id: reports.id,
 			title: reports.title,
 			userId: reports.createdBy,
@@ -113,6 +116,8 @@ const VERSION_LOG_SIZE = 5;
 export interface RevisionRecord {
 	/** The content of the version the instruction applies to. */
 	readonly baseContent: ReportDocument;
+	/** The documents its sources are retrieved from. */
+	readonly documentIds: readonly string[];
 	readonly id: string;
 	readonly instruction: string;
 	readonly reportId: string;
@@ -128,6 +133,7 @@ export async function loadRevision(revisionId: string): Promise<RevisionRecord |
 	const [row] = await db
 		.select({
 			baseContent: reportVersions.content,
+			documentIds: reportRevisions.documentIds,
 			id: reportRevisions.id,
 			instruction: reportRevisions.instruction,
 			reportId: reportRevisions.reportId,

@@ -15,7 +15,7 @@ import { type reportRevisionSource, reportRevisions, reports, reportVersions } f
 import type { Operation } from '@paperly/report-blocks';
 import type { ReviseReportTask } from '@paperly/trigger/contracts';
 import { idempotencyKeys, tasks, auth as triggerAuth } from '@trigger.dev/sdk';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { attempt, failure, fromBilling, type ReportsResult, success } from '../errors';
 import { planCommit } from '../versions/plan-commit';
@@ -35,8 +35,12 @@ export interface StartedRevision {
 	readonly token: string;
 }
 
-/** What a revision is asked with. `baseVersion` is the version the user sees, or `null` for the current one (the chat). */
-export type RevisionInput = Omit<RequestRevisionBody, 'baseVersion'> & { readonly baseVersion: number | null };
+/**
+ * What a revision is asked with. `baseVersion` is the version the user sees,
+ * or `null` for the current one (the chat). `documentIds` are the documents
+ * its sources come from: the question's, checked by the chat; omitted, the report's.
+ */
+export type RevisionInput = Omit<RequestRevisionBody, 'baseVersion'> & { readonly baseVersion: number | null; readonly documentIds?: readonly string[] };
 
 /** The latest revision on the current version: being written, awaiting accept or reject, or failed. */
 export type PendingRevision = {
@@ -77,7 +81,16 @@ export async function requestRevision(access: WorkspaceAccess, reportId: string,
 		if (body.baseVersion !== null && body.baseVersion !== current.version) return failure('conflict', `The report changed: version ${current.version} is current. Reload it and try again.`);
 		const [revision] = await tx
 			.insert(reportRevisions)
-			.values({ baseVersionId: current.id, createdBy: access.userId, instruction: body.instruction, reportId, selection: body.selection, source })
+			.values({
+				baseVersionId: current.id,
+				createdBy: access.userId,
+				// Without documents of its own, the revision searches the report's.
+				documentIds: body.documentIds ? [...body.documentIds] : sql`(SELECT ${reports.documentIds} FROM ${reports} WHERE ${reports.id} = ${reportId})`,
+				instruction: body.instruction,
+				reportId,
+				selection: body.selection,
+				source,
+			})
 			.returning({ id: reportRevisions.id });
 		return revision ? success(revision.id) : failure('database_error', 'The revision insert returned no row.');
 	});

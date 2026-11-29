@@ -27,6 +27,9 @@ export { type DocumentSummary, deleteDocument, getDocumentUrl, listDocuments } f
 export { type ListDocumentsQuery, listDocumentsQuerySchema, MAX_DOCUMENT_QUERY_LENGTH } from './library/schemas';
 export { createDocumentProgressToken, type DocumentProgressToken, documentRunTag } from './progress/progress';
 export { type RetriedDocument, retryDocument } from './retry/retry';
+export { type DocumentScopeInput, documentScopeSchema, MAX_SCOPE_DOCUMENTS } from './scope/schemas';
+export { resolveDocumentScope } from './scope/scope';
+export type { DocumentScope } from './scope/to-scope';
 export type { DocumentStatus } from './shared/find-document';
 export { documentParamsSchema } from './shared/schemas';
 export { DOCUMENT_CONTENT_TYPES, type SignUploadBody, signUploadBodySchema } from './uploads/schemas';

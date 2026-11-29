@@ -28,6 +28,8 @@ export const reports = pgTable(
 		title: text('title').notNull(),
 		/** The conversation the report was asked from, whose messages and citations feed its generation; `null` otherwise. */
 		conversationId: uuid('conversation_id').references(() => conversations.id, { onDelete: 'set null' }),
+		/** The documents the report is written from; documents deleted later are skipped. */
+		documentIds: uuid('document_ids').array().notNull(),
 		status: reportStatus('status').default('generating').notNull(),
 		/** The version shown and edited; `null` until version 1 is generated. */
 		currentVersionId: uuid('current_version_id').references((): AnyPgColumn => reportVersions.id, { onDelete: 'set null' }),
@@ -99,6 +101,8 @@ export const reportRevisions = pgTable(
 		instruction: text('instruction').notNull(),
 		/** The blocks selected in the editor when asking; empty for none. */
 		selection: text('selection').array().notNull(),
+		/** The documents the sources are retrieved from: the report's (editor) or the question's (chat). */
+		documentIds: uuid('document_ids').array().notNull(),
 		source: reportRevisionSource('source').notNull(),
 		status: reportRevisionStatus('status').default('generating').notNull(),
 		/** The validated operations; `null` until the model finishes. */
