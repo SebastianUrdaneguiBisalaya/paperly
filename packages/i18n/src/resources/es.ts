@@ -792,6 +792,33 @@ export const es: Translation = {
 			emptyDescription: 'Crea un workspace para empezar a agregar tus documentos.',
 			emptyTitle: 'Aún no tienes workspaces',
 		},
+		tour: {
+			back: 'Atrás',
+			chat: {
+				description: 'Pregunta lo que quieras sobre tus documentos. Cada respuesta cita sus fuentes: abre una cita para ver el pasaje resaltado en el documento.',
+				title: 'Chat con citas',
+			},
+			documents: {
+				description: 'Suelta tus PDF aquí para agregarlos al workspace. Paperly lee cada página, también las escaneadas.',
+				title: 'Agrega tus documentos',
+			},
+			done: 'Empezar',
+			next: 'Siguiente',
+			progress: '{{current}} de {{total}}',
+			reports: {
+				description: 'Convierte lo que aprendes en un reporte: escríbelo con IA desde un chat, edítalo y expórtalo a PDF.',
+				title: 'Escribe reportes',
+			},
+			sidebar: {
+				description: 'Cambia de workspace, busca y encuentra aquí tus documentos, chats y reportes.',
+				title: 'Tu workspace',
+			},
+			skip: 'Saltar el tour',
+			welcome: {
+				description: 'Un vistazo rápido a cómo funciona Paperly. Toma menos de un minuto.',
+				title: 'Te damos la bienvenida a Paperly',
+			},
+		},
 	},
 	onboarding: {
 		metaTitle: 'Bienvenido',

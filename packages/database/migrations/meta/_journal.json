@@ -155,6 +155,13 @@
       "when": 1795969795180,
       "tag": "0021_drop_document_thumbnail",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1795970843743,
+      "tag": "0022_product_tour",
+      "breakpoints": true
     }
   ]
 }

@@ -791,6 +791,33 @@ export const en = {
 			emptyDescription: 'Create a workspace to start adding your documents.',
 			emptyTitle: 'You have no workspaces yet',
 		},
+		tour: {
+			back: 'Back',
+			chat: {
+				description: 'Ask anything about your documents. Every answer cites its sources: open a citation to see the passage highlighted in the document.',
+				title: 'Chat with citations',
+			},
+			documents: {
+				description: 'Drop your PDFs here to add them to the workspace. Paperly reads every page, scanned ones too.',
+				title: 'Add your documents',
+			},
+			done: 'Get started',
+			next: 'Next',
+			progress: '{{current}} of {{total}}',
+			reports: {
+				description: 'Turn what you learn into a report: write it with AI from a chat, edit it and export it to PDF.',
+				title: 'Write reports',
+			},
+			sidebar: {
+				description: 'Switch workspaces, search and find your documents, chats and reports here.',
+				title: 'Your workspace',
+			},
+			skip: 'Skip tour',
+			welcome: {
+				description: 'A quick look at how Paperly works. It takes less than a minute.',
+				title: 'Welcome to Paperly',
+			},
+		},
 	},
 	onboarding: {
 		metaTitle: 'Welcome',

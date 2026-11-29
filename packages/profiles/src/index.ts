@@ -1,7 +1,7 @@
 /**
- * `@paperly/profiles`: the user's profile, filled by the onboarding. The
- * options and the answers schema are also exported, client-safe, from
- * `@paperly/profiles/onboarding`.
+ * `@paperly/profiles`: the user's profile, filled by the onboarding, and
+ * whether the user has seen the product tour. The options and the answers
+ * schema are also exported, client-safe, from `@paperly/profiles/onboarding`.
  *
  * @example
  * ```ts
@@ -39,3 +39,4 @@ export {
 } from './onboarding/schemas';
 export { getPreferences, type Preferences, updatePreferences } from './preferences/preferences';
 export { type PreferencesUpdate, preferencesSchema } from './preferences/schemas';
+export { completeTour, getTour, type Tour } from './tour/tour';

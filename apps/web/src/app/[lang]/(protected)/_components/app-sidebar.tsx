@@ -17,7 +17,7 @@ import { SidebarWorkspaces } from './sidebar-workspaces';
  */
 export function AppSidebar() {
 	return (
-		<Sidebar collapsible='icon'>
+		<Sidebar collapsible='icon' data-tour='sidebar'>
 			<SidebarHeader>
 				<Brand />
 				<Suspense fallback={<WorkspaceSkeleton />}>
