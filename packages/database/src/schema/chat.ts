@@ -94,6 +94,8 @@ export const messages = pgTable(
 		parts: jsonb('parts').$type<readonly StoredMessagePart[]>(),
 		/** What the user selected in the viewer and asked about; `null` for other messages. */
 		selection: jsonb('selection').$type<MessageSelection>(),
+		/** The documents a question was asked about (the open tabs), in tab order; `null` for answers and older questions. */
+		documentIds: uuid('document_ids').array(),
 		createdAt: createdAt(),
 	},
 	table => [index('messages_conversation_id_idx').on(table.conversationId, table.createdAt, table.id)]

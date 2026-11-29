@@ -134,6 +134,13 @@
       "when": 1795933426786,
       "tag": "0018_message_selection",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1795936743355,
+      "tag": "0019_document_scope",
+      "breakpoints": true
     }
   ]
 }
