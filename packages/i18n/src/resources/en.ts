@@ -17,87 +17,179 @@ export const en = {
 		terms: 'Terms and conditions',
 		lastUpdated: 'Last updated: {{date}}',
 		termsPage: {
-			acceptance: {
-				title: 'Acceptance',
-				body: 'By creating an account or using Paperly you accept these terms. If you do not accept them, do not use the service.',
+			identification: {
+				title: 'Identification and acceptance',
+				body: 'These Terms and Conditions (the “Terms”) govern access to and use of Paperly, a web platform for talking with documents through artificial intelligence (the “Service”), provided by Paperly (“Paperly” or “we”). By creating an account, signing in or using the Service, you declare that you have read, understood and accepted these Terms and the Privacy Policy, which forms an integral part of them.\n\nIf you do not agree with any of their provisions, you must not use the Service. If you use Paperly on behalf of an organization, you declare that you have sufficient authority to bind it to these Terms.',
+			},
+			definitions: {
+				title: 'Definitions',
+				body: 'For the purposes of these Terms:\n\n- User: the person who creates an account and uses the Service.\n- Workspace: the environment where the User gathers their documents, conversations and reports in a single context.\n- Content: the files the User uploads and the information they enter, including their questions and the text of their reports.\n- Outputs: the answers, citations, figure descriptions, extracted text and reports that the Service generates from the Content.\n- Credits: the unit that measures the processing and artificial intelligence usage of each plan.',
 			},
 			service: {
-				title: 'The service',
-				body: 'Paperly lets you upload PDF documents to a workspace and talk with them. Answers cite and highlight the parts of your documents they come from, conversations are kept as history, and you can write reports and export them to PDF. Paperly does not edit your PDFs.',
+				title: 'Description of the Service',
+				body: 'Paperly lets you upload PDF documents to a workspace, extract their content and ask questions about them. Every answer cites and highlights the passages of the document it comes from. The Service keeps the history of your conversations, maintains the accumulated context of each workspace, and lets you write text reports and export them to PDF.\n\nPaperly does not edit or modify the original files you upload. Digital pages are read without artificial intelligence; scanned or unreadable pages and figures are processed with artificial intelligence models.',
 			},
-			account: {
-				title: 'Your account',
-				body: 'You sign up with your email or your Google account. Keep your credentials safe: you are responsible for what is done with your account. Give accurate information and tell us if you think someone accessed your account without permission.',
+			eligibility: {
+				title: 'Eligibility and registration',
+				body: 'To use the Service you must be over 18 years of age or, if you are between 14 and 18, have the authorization of your parents or guardians, who take responsibility for your use. The Service is not directed at children under 14.\n\nYou can sign up with your email and a password, or with your Google account. You agree to provide true, accurate and up-to-date information and to keep it that way while you use the Service. Each account is personal and non-transferable.',
 			},
-			content: {
-				title: 'Your content',
-				body: 'The documents you upload, your conversations and your reports remain yours. You give us permission to store and process them only to provide the service to you: extracting their text, describing their figures, indexing them for search and generating answers and reports.\n\nOnly upload documents you have the right to use, and do not upload content that is illegal or infringes the rights of others.',
+			accountSecurity: {
+				title: 'Account security',
+				body: 'You are responsible for keeping your credentials confidential and for all activity carried out from your account. You must notify us immediately at {{emails}} if you suspect unauthorized access. Paperly will never ask for your password by email or by any other means.',
+			},
+			confidentiality: {
+				title: 'Privacy and confidentiality of your files',
+				body: 'The files you upload and all the content of your workspaces are private. Only the members of each workspace can access them; today, every workspace has a single member: you. Paperly does not publish, share, sell or transfer your Content to third parties, nor use it for advertising or to train artificial intelligence models.\n\nPaperly staff do not access the content of your documents unless (a) you expressly ask us to in order to provide support, (b) it is necessary to investigate a security incident or a use contrary to these Terms, or (c) a law or an order of a competent authority requires it. In those cases, access is limited to what is strictly necessary.\n\nTo provide the Service, your Content is processed by the providers described in the Privacy Policy, who act on behalf of Paperly under confidentiality and security obligations.',
+			},
+			ownership: {
+				title: 'Ownership of Content and permission to use it',
+				body: 'You keep all rights to your Content; Paperly acquires no ownership over it. You grant us a limited, non-exclusive, free and revocable permission to store, copy, process, index and transform your Content for the sole purpose of providing the Service to you, for example to extract its text, describe its figures, build its search representations, answer your questions and export your reports. This permission ends when you delete the Content or your account, subject to the technical deletion periods described in the Privacy Policy.\n\nYou declare that you own the Content or have the authorizations needed to upload and process it, and that its use in Paperly does not infringe the intellectual property, privacy or other rights of third parties, in accordance with Legislative Decree No. 822, the Peruvian Copyright Law, and other applicable rules. The Outputs generated from your Content belong to you to the extent permitted by law.',
+			},
+			intellectualProperty: {
+				title: 'Intellectual property of Paperly',
+				body: 'The software, brand, logo, design, interface and other elements of the Service are owned by Paperly or its licensors and are protected by intellectual property law. These Terms grant you no rights over them other than the right to use the Service as set out here.',
 			},
 			ai: {
-				title: 'AI-generated answers',
-				body: 'Answers, figure descriptions, text read from scanned pages and reports are generated by artificial intelligence models and may contain errors or omissions. Check the cited sources before relying on them. Paperly does not provide legal, medical, financial or any other professional advice.',
-			},
-			plans: {
-				title: 'Plans and limits',
-				body: 'Each plan limits the number of workspaces, documents, pages per document, file size and monthly credits. Credits are spent when documents are processed and when answers and reports are generated. The limits of your plan are shown in the app. Paid plans are charged through our payment provider; we do not store your card details.',
+				title: 'Outputs generated with artificial intelligence',
+				body: 'Outputs are generated automatically by artificial intelligence models and may be inaccurate, incomplete or not faithfully reflect the document. Citations let you verify each answer against its source; it is your responsibility to check them before using an Output.\n\nOutputs do not constitute legal, medical, financial, tax or any other professional advice, and do not replace the judgment of a qualified professional. Paperly does not guarantee that Outputs are fit for any particular purpose.',
 			},
 			acceptableUse: {
 				title: 'Acceptable use',
-				body: 'Do not use Paperly to break the law, to try to access accounts or workspaces that are not yours, to overload or attack the service, to get around the limits of your plan, or to extract the service in an automated way.',
+				body: 'You agree not to:\n\n- use the Service for unlawful purposes or purposes contrary to public order and morality;\n- upload Content that infringes the rights of third parties, is illegal, or contains child sexual abuse material, malware or harmful code;\n- attempt to access accounts, workspaces or data that do not belong to you, or circumvent the security measures of the Service;\n- overload, interfere with or attack the infrastructure of the Service;\n- circumvent the limits of your plan, create multiple accounts for that purpose, or resell the Service without authorization;\n- extract data from the Service in an automated way or reverse engineer its software, except as permitted by law;\n- use Outputs to make decisions with legal effects on third parties without human review.',
+			},
+			plans: {
+				title: 'Plans, credits and limits',
+				body: 'The Service is offered through a free plan and paid plans. Each plan sets limits on workspaces, documents, pages per document, file size and monthly credits. Credits are spent when documents are processed and when answers and reports are generated, and they renew every monthly period. The current conditions of each plan are shown in the app before you subscribe.\n\nWhen you reach a limit, Paperly may prevent new uploads or questions until the period renews or you change plans. Paperly may modify plans and their limits; changes to your detriment will be communicated with reasonable notice and will not affect a period already paid.',
+			},
+			payments: {
+				title: 'Payments through Ko-fi',
+				body: 'Paid plans are purchased and paid for through Ko-fi, a third-party platform that processes payments through its own providers, such as PayPal or Stripe. By paying, you also accept the terms and privacy policy of Ko-fi. Paperly does not receive or store your card or payment method details; it only receives from Ko-fi the information needed to activate your plan, such as your name, your email, the plan purchased and the amount paid.\n\nThe price of each plan is shown before payment. You can cancel the renewal of your plan from Ko-fi at any time; the plan stays active until the end of the paid period. If you believe a charge is incorrect, write to us at {{emails}} and we will review it; any applicable refunds are handled through Ko-fi.',
+			},
+			availability: {
+				title: 'Availability and changes to the Service',
+				body: 'Paperly strives to keep the Service continuously available, but it may be interrupted by maintenance, updates, provider failures or force majeure. We may add, modify or remove features to improve the Service. If we remove an essential feature of a paid plan, we will inform you in advance.',
+			},
+			suspension: {
+				title: 'Suspension and termination',
+				body: 'You can stop using the Service at any time and request the deletion of your account by writing to {{emails}}. Paperly may suspend or close your account, with prior notice where possible, if you breach these Terms, if your use puts the security of the Service or of other users at risk, or if a competent authority requires it. In serious cases, suspension may be immediate.',
 			},
 			deletion: {
-				title: 'Deletion and termination',
-				body: 'Deleting a document deletes its file and the data extracted from it. Deleting a workspace deletes all of its documents, conversations and reports. We may suspend or close accounts that break these terms.',
+				title: 'Deletion of Content',
+				body: 'You can delete your documents and workspaces from the app at any time. Deleting a document deletes its file and all the data extracted from it; deleting a workspace deletes all of its files, documents, conversations and reports. Deletion is permanent and cannot be undone, so we recommend keeping your own copies of important documents.',
+			},
+			warranties: {
+				title: 'Disclaimer of warranties',
+				body: 'To the extent permitted by law, the Service is provided “as is” and “as available”. Paperly does not guarantee that the Service will be free of errors or interruptions, or that Outputs will be accurate, complete or fit for a particular purpose. Nothing here limits the guarantees granted to you by the Peruvian Consumer Protection and Defense Code, approved by Law No. 29571.',
 			},
 			liability: {
-				title: 'Availability and liability',
-				body: 'Paperly is provided as is. We work to keep it available and secure, but we do not guarantee that it will be free of interruptions or errors. To the extent allowed by law, we are not liable for indirect damages or for decisions made based on generated answers. Keep your own copies of important documents.',
+				title: 'Limitation of liability',
+				body: 'To the extent permitted by law, Paperly is not liable for indirect damages, lost profits, or loss of data or opportunities arising from the use of or inability to use the Service, nor for decisions made based on Outputs. The total liability of Paperly to you is limited to the amount you paid for the Service during the twelve months before the event giving rise to it.\n\nThis limitation does not apply in cases of willful misconduct or gross negligence, in accordance with article 1328 of the Peruvian Civil Code, or where the law prohibits it.',
+			},
+			indemnity: {
+				title: 'Indemnity',
+				body: 'You agree to hold Paperly harmless from third-party claims arising from the Content you upload or from your use of the Service in breach of these Terms or of the law.',
+			},
+			consumer: {
+				title: 'Consumer protection and complaints',
+				body: 'If you are a consumer, you have the rights granted by the Consumer Protection and Defense Code. You can send inquiries, complaints or claims to {{emails}}; we will respond within fifteen (15) business days. This does not limit your right to go to the National Institute for the Defense of Competition and the Protection of Intellectual Property (Indecopi).',
 			},
 			changes: {
-				title: 'Changes to these terms',
-				body: 'We may update these terms. The date at the top shows the latest version, and continuing to use Paperly after a change means you accept it.',
+				title: 'Changes to these Terms',
+				body: 'Paperly may modify these Terms. The date of the latest update appears at the top. If the changes are substantial, we will notify you by email or in the app at least fifteen (15) calendar days in advance. If you keep using the Service after they take effect, you will be deemed to accept them; if you do not agree, you can stop using it and request the deletion of your account.',
+			},
+			general: {
+				title: 'General provisions',
+				body: 'If any provision of these Terms is declared void or unenforceable, the others remain valid. Failure by Paperly to exercise a right does not imply its waiver. You may not assign your position under these Terms without the prior authorization of Paperly. These Terms are published in Spanish and English; in case of discrepancy, the Spanish version prevails.',
+			},
+			law: {
+				title: 'Governing law and jurisdiction',
+				body: 'These Terms are governed by the laws of the Republic of Peru. Any dispute arising from them will be submitted to the judges and courts of the Judicial District of Lima, without prejudice to the right of consumers to go to Indecopi or to the competent authorities.',
+			},
+			contact: {
+				title: 'Contact',
+				body: 'For any question about these Terms, write to us at {{emails}}.',
 			},
 		},
 		privacyPage: {
-			scope: {
-				title: 'Scope',
-				body: 'This policy explains what data Paperly collects, why, who processes it on our behalf and how you can delete it.',
+			controller: {
+				title: 'Data controller',
+				body: 'Paperly is the owner of the personal data bank of its users and the controller of the data described in this Privacy Policy (the “Policy”). You can contact us about any matter related to your personal data at {{emails}}.\n\nThis Policy explains which personal data we process, for what purposes, who processes it on our behalf, where it is stored, how long it is kept and how you can exercise your rights.',
+			},
+			legalFramework: {
+				title: 'Legal framework',
+				body: 'We process your personal data in accordance with Law No. 29733, the Peruvian Personal Data Protection Law, its Regulations, approved by Supreme Decree No. 016-2024-JUS, and other applicable Peruvian rules. We apply the principles of legality, consent, purpose, proportionality, quality, security, availability of recourse and adequate level of protection.',
 			},
 			collected: {
-				title: 'Data we collect',
-				body: 'Account: your name, email, password (stored only as a hash) or the Google account you sign in with, and your profile picture if Google provides it. We also keep your sessions, with their IP address and browser.\n\nOnboarding and preferences: what you will use Paperly for, your field, the language of answers and of the interface, the kinds of documents you expect to upload, your country and how you heard about us.\n\nContent: the PDFs you upload, the text blocks extracted from them, the descriptions of their figures, the embeddings used to search them, your conversations with their citations, and your reports with their versions.\n\nUsage: the AI calls made for you, with the model used and the credits spent, to apply the limits of your plan.',
+				title: 'Data we process',
+				body: 'We process only the data needed to provide the Service:\n\n- Account data: name, email and password, which is stored only as an irreversible hash. If you sign in with Google, we receive your name, your email, your account identifier and your profile picture.\n- Session and security data: IP address, browser and device of each session, its start and expiry dates, and one-time verification codes.\n- Onboarding and preference data: what you will use Paperly for, your field of work or study, the language of answers and of the interface, the kinds of documents you plan to upload, your country and how you heard about us.\n- Content: the PDF files you upload and the data derived from them (text blocks with their position on the page, figure descriptions, thumbnails, chunks and embeddings for search), your conversations with their citations, the images you select in the viewer and your reports with their versions.\n- Usage and billing data: the artificial intelligence operations performed for you, with the model used and the credits spent; your plan and its period; and the information Ko-fi sends us when you purchase a paid plan (name, email, plan and amount).',
 			},
-			use: {
-				title: 'How we use it',
-				body: 'We use your data only to provide Paperly: to sign you in, process and search your documents, answer your questions with citations, keep your history, generate and export your reports, apply the limits of your plan and send you account emails such as verification codes. We do not sell your data or use your content for advertising.',
+			sensitive: {
+				title: 'Sensitive data in your documents',
+				body: 'Paperly does not ask you for sensitive data. However, the documents you upload may contain it, for example health data, financial information or personal data of third parties. By uploading them, you declare that you have the legal basis or the necessary consent of their owners. Paperly processes that content only to provide the Service to you, with the same confidentiality as the rest of your Content, and does not analyze it for any other purpose.',
+			},
+			purposes: {
+				title: 'Purposes of processing',
+				body: 'We process your data for the following purposes, which are necessary to provide the Service:\n\n- creating and managing your account and authenticating you;\n- processing your documents, indexing them and answering your questions with citations to their sources;\n- keeping your conversation history and your reports, and exporting them to PDF;\n- applying the limits and credits of your plan and managing your payments;\n- sending you operational emails, such as verification codes and notices about your account;\n- adapting the Service to your language and preferences;\n- protecting the security of the Service, preventing fraud and abuse, and complying with legal obligations.\n\nOnboarding answers are also used in aggregate to understand who uses Paperly and to improve the product. We do not use your data for advertising, we do not build commercial profiles and we do not sell your data.',
+			},
+			legalBasis: {
+				title: 'Legal basis and consent',
+				body: 'The processing of your data is based on your consent, which you give when you sign up and accept this Policy, and on the need to perform the contractual relationship you have with Paperly when you use the Service, in accordance with article 14 of Law No. 29733. Some processing is carried out to comply with legal obligations.\n\nYou can withdraw your consent at any time. Withdrawal does not affect processing carried out before it, but it may prevent us from continuing to provide the Service to you.',
+			},
+			confidentiality: {
+				title: 'Confidentiality of your files',
+				body: "Your files and all the content of your workspaces are private and confidential. They are stored separately per workspace and only the members of that workspace can access them; today, every workspace has a single member: you. Any request for resources of someone else's workspace is rejected as if the resource did not exist.\n\nWe do not publish, share, sell or transfer your Content. Paperly staff do not access it unless you ask for support, it is necessary to handle a security incident or misuse, or a law or an order of a competent authority requires it, and always limited to what is strictly necessary.",
 			},
 			ai: {
-				title: 'Artificial intelligence',
-				body: 'To read scanned pages, describe figures, answer questions and write reports, the relevant parts of your documents and conversations are sent to AI model providers (OpenAI and Groq). Page images are shared with them through temporary links that expire. We do not use your content to train models.',
+				title: 'Processing with artificial intelligence',
+				body: 'The digital pages of your documents are read directly, without artificial intelligence. To read scanned or unreadable pages, describe figures, generate embeddings, answer your questions and write reports, we send only the necessary parts of your documents and conversations to artificial intelligence model providers (OpenAI and Groq). Page images are shared through short-lived signed links.\n\nPaperly does not use your Content to train models. These providers act as processors and, under their terms for API customers, do not use the data they receive to train their models; they may keep it for a limited period for security and abuse prevention.',
 			},
 			processors: {
-				title: 'Service providers',
-				body: 'Amazon Web Services (S3) stores your files. Neon stores the database, including the embeddings. Trigger.dev runs the processing of your documents and reports. OpenAI and Groq run the AI models. Resend sends our emails. Google handles sign-in when you choose it. Our payment provider handles paid plans. Each of them processes data only to provide its service to Paperly.',
+				title: 'Data processors',
+				body: 'To provide the Service we share data with the following providers, who process it on behalf of Paperly, only for the stated purposes and under confidentiality and security obligations:\n\n- Amazon Web Services (S3): storage of your files and of the images derived from them.\n- Neon: database, including extracted blocks and embeddings.\n- Trigger.dev: running the processing tasks for documents and reports.\n- OpenAI and Groq: artificial intelligence models.\n- Resend: sending emails.\n- Google: sign-in, when you choose that option.\n- Ko-fi: charging for paid plans.\n\nWe may also disclose data to authorities when required by law or by a court order.',
+			},
+			transfers: {
+				title: 'International data transfers',
+				body: 'The providers above deliver their services from servers located outside Peru, such as in the United States of America, so your data is subject to cross-border transfer. We choose providers that offer adequate levels of protection and contractual guarantees of confidentiality and security, in accordance with Law No. 29733 and its Regulations. By accepting this Policy, you consent to this cross-border transfer, which is necessary to provide the Service to you.',
 			},
 			retention: {
-				title: 'Retention and deletion',
-				body: 'We keep your data while your account exists. Deleting a document deletes its file from storage and the data extracted from it. Deleting a workspace deletes all of its files, documents, conversations and reports. Images rendered to process a page are temporary and are deleted.',
+				title: 'Retention period',
+				body: 'We keep your data while your account is active and as long as it is needed for the purposes described:\n\n- When you delete a document, its file, its images and the data extracted from it are deleted.\n- When you delete a workspace, all of its files, documents, conversations and reports are deleted.\n- Images rendered to process a page are temporary and are deleted after use.\n- When your account is deleted, your personal data is deleted, except what we must keep to comply with legal obligations or handle claims, for the period the law requires.\n\nDatabase backups may keep deleted information for a limited period until they are overwritten.',
 			},
 			security: {
-				title: 'Security',
-				body: 'Data travels encrypted. Files are uploaded and downloaded through temporary, signed links, and only the members of a workspace can access its content.',
+				title: 'Security measures',
+				body: 'We apply technical, organizational and legal measures to protect your data against loss, alteration or unauthorized access, including:\n\n- encryption of communications through HTTPS;\n- passwords stored only as hashes;\n- files uploaded and downloaded through short-lived signed links, without passing through our servers;\n- access control per workspace on every request;\n- restricted access to the infrastructure and the data.\n\nNo system is completely infallible, but we review these measures continuously.',
 			},
-			cookies: {
-				title: 'Cookies',
-				body: 'We use only the cookies Paperly needs to work: your session, your interface language and the last workspace you opened. We do not use advertising or tracking cookies.',
+			incidents: {
+				title: 'Security incidents',
+				body: 'If a security incident affects your personal data, we will notify the National Authority for Personal Data Protection and the affected data subjects within the time and in the manner set by the Regulations, and we will report the measures taken to mitigate it.',
 			},
 			rights: {
 				title: 'Your rights',
-				body: 'You can see and delete your documents and workspaces from the app at any time. You can also ask us to access, correct or delete your personal data, including your account.',
+				body: 'As the owner of your personal data, you can exercise the following rights at any time and free of charge:\n\n- Information: know the purpose, recipients and conditions of the processing of your data.\n- Access: obtain the information about your data that we hold.\n- Rectification and update: correct inaccurate, incomplete or outdated data.\n- Cancellation or erasure: request the deletion of your data, including your account, when it is no longer needed or you withdraw your consent.\n- Objection: object to the processing of your data on legitimate and well-founded grounds.\n- Objective processing: not be subject to decisions with legal effects based solely on automated processing.\n- Portability: receive your data in a structured, commonly used format.\n- Withdrawal: withdraw the consent you gave.\n\nYou can also see and delete your documents and workspaces directly from the app.',
+			},
+			exercise: {
+				title: 'How to exercise your rights',
+				body: 'Send your request to {{emails}} from the email linked to your account, stating your name, the right you want to exercise and, where applicable, the data it refers to. We may ask you for additional information to verify your identity. We will respond within the time limits set by the Regulations of Law No. 29733.\n\nIf you believe we have not handled your request or that your rights have been violated, you can file a complaint with the National Authority for Personal Data Protection of the Peruvian Ministry of Justice and Human Rights.',
+			},
+			automated: {
+				title: 'Automated decisions',
+				body: 'Paperly uses artificial intelligence to generate answers and reports from your Content, but it does not make automated decisions that produce legal effects on you or significantly affect you. Nor does it build profiles about you from the content of your documents.',
+			},
+			minors: {
+				title: 'Minors',
+				body: 'The Service is not directed at children under 14 and we do not knowingly collect their data. Processing the data of children under 14 requires the consent of their parents or guardians. If we learn that an account belongs to a child under 14 without that consent, we will delete it.',
+			},
+			cookies: {
+				title: 'Cookies and local storage',
+				body: 'We use only the cookies and local storage strictly necessary for the Service to work:\n\n- Session: keeps you securely signed in.\n- Language: remembers the language of the interface.\n- Last workspace: opens the workspace you used last.\n- Preferences: the local storage of your browser keeps interface preferences, such as the theme.\n\nWe do not use advertising, third-party analytics or cross-site tracking cookies. If you block the necessary cookies, you will not be able to sign in.',
 			},
 			changes: {
-				title: 'Changes to this policy',
-				body: 'We may update this policy. The date at the top shows the latest version.',
+				title: 'Changes to this Policy',
+				body: 'We may update this Policy to reflect changes in the Service or in the law. The date of the latest update appears at the top. If the changes are substantial, especially if they involve new purposes or new recipients, we will notify you by email or in the app and, where the law requires it, ask for your consent again.',
+			},
+			contact: {
+				title: 'Contact',
+				body: 'For any question about this Policy or about the processing of your personal data, write to us at {{emails}}.',
 			},
 		},
 	},

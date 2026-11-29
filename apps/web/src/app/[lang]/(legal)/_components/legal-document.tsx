@@ -1,6 +1,12 @@
 import { getLocale, getT } from '@/lib/i18n';
 
-/** One section of a legal page; paragraphs of `body` are separated by a blank line. */
+/** Prefix of every line of a paragraph rendered as a list. */
+const LIST_ITEM = '- ';
+
+/**
+ * One section of a legal page. Paragraphs of `body` are separated by a blank line; a paragraph whose lines all start
+ * with `- ` is a list.
+ */
 export interface LegalSection {
 	readonly body: string;
 	readonly title: string;
@@ -25,11 +31,23 @@ export async function LegalDocument({ title, updatedAt, sections }: LegalDocumen
 				{sections.map(section => (
 					<section className='flex flex-col gap-3' key={section.title}>
 						<h2 className='font-heading font-semibold text-lg tracking-tight'>{section.title}</h2>
-						{section.body.split('\n\n').map(paragraph => (
-							<p className='text-muted-foreground text-sm leading-relaxed' key={paragraph}>
-								{paragraph}
-							</p>
-						))}
+						{section.body.split('\n\n').map(paragraph => {
+							const lines = paragraph.split('\n');
+							if (!lines.every(line => line.startsWith(LIST_ITEM))) {
+								return (
+									<p className='text-muted-foreground text-sm leading-relaxed' key={paragraph}>
+										{paragraph}
+									</p>
+								);
+							}
+							return (
+								<ul className='flex list-disc flex-col gap-1.5 pl-5 text-muted-foreground text-sm leading-relaxed' key={paragraph}>
+									{lines.map(line => (
+										<li key={line}>{line.slice(LIST_ITEM.length)}</li>
+									))}
+								</ul>
+							);
+						})}
 					</section>
 				))}
 			</div>
