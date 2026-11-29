@@ -19,7 +19,7 @@ import { Button } from '@paperly/ui/components/button';
 import { Checkbox } from '@paperly/ui/components/checkbox';
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@paperly/ui/components/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@paperly/ui/components/dropdown-menu';
-import { Field, FieldError, FieldGroup, FieldLabel } from '@paperly/ui/components/field';
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@paperly/ui/components/field';
 import { Input } from '@paperly/ui/components/input';
 import {
 	SidebarGroup,
@@ -42,6 +42,8 @@ import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { tabsBlock, useDocumentLookup } from '../_lib/use-document-lookup';
+import { useDocumentTabs } from '../_lib/use-document-tabs';
 import { useIsBrowser } from '../_lib/use-is-browser';
 import { useLoadMore } from '../_lib/use-load-more';
 import { useOpenReport } from '../_lib/use-open-report';
@@ -165,10 +167,12 @@ export interface NewReportDialogProps {
 	readonly workspaceId: string;
 }
 
-/** Creates a report about a title, optionally from the open conversation; a toast tells when it is written. */
+/** Creates a report about a title from the open tabs, optionally from the open conversation too; a toast tells when it is written. */
 export function NewReportDialog({ conversationId, onOpenChange, open, workspaceId }: NewReportDialogProps) {
 	const { t } = useTranslation();
 	const create = useCreateReport(workspaceId);
+	const { tabs } = useDocumentTabs();
+	const block = tabsBlock(tabs, useDocumentLookup(workspaceId));
 	const {
 		control,
 		formState: { errors },
@@ -184,7 +188,7 @@ export function NewReportDialog({ conversationId, onOpenChange, open, workspaceI
 
 	const onSubmit = handleSubmit(({ fromConversation, title }) => {
 		create.mutate(
-			{ title, ...(fromConversation && conversationId ? { conversationId } : {}) },
+			{ documentIds: tabs, title, ...(fromConversation && conversationId ? { conversationId } : {}) },
 			{
 				onError: error => setError('root', { message: error.code === 'quota_exceeded' ? t('app.reports.newDialog.quotaExceeded') : t('app.reports.newDialog.failed') }),
 				onSuccess: () => onOpenChange(false),
@@ -222,11 +226,12 @@ export function NewReportDialog({ conversationId, onOpenChange, open, workspaceI
 								<FieldLabel htmlFor='report-from-conversation'>{t('app.reports.newDialog.fromConversation')}</FieldLabel>
 							</Field>
 						) : null}
+						{block ? <FieldDescription>{block === 'no_documents' ? t('app.reports.newDialog.noDocuments') : t('app.reports.newDialog.processing')}</FieldDescription> : null}
 						<FieldError>{errors.root?.message}</FieldError>
 					</FieldGroup>
 					<DialogFooter>
 						<DialogClose render={<Button type='button' variant='outline' />}>{t('app.reports.newDialog.cancel')}</DialogClose>
-						<Button disabled={create.isPending} type='submit'>
+						<Button disabled={create.isPending || block !== null} type='submit'>
 							{create.isPending ? <Spinner /> : null}
 							{t('app.reports.newDialog.submit')}
 						</Button>

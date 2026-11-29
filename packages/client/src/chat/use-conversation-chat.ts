@@ -40,6 +40,20 @@ export function pendingQuestion(data: InfiniteData<ConversationPage> | undefined
 	return newest?.role === 'user' ? { id: newest.id, selection: newest.selection, text: newest.content } : null;
 }
 
+/**
+ * The documents of the newest question of the loaded history, to reopen them
+ * as tabs; `null` when it has none (e.g. questions sent before documents were selected).
+ *
+ * @param data - The loaded history; its first page holds the newest messages, oldest first.
+ */
+export function lastQuestionDocuments(data: InfiniteData<ConversationPage> | undefined): readonly string[] | null {
+	for (const page of data?.pages ?? []) {
+		const question = page.messages.items.findLast(message => message.role === 'user');
+		if (question) return question.documentIds?.length ? question.documentIds : null;
+	}
+	return null;
+}
+
 /** The text of an entry, to compare a live message with its stored copy. */
 function entryText(entry: ChatEntry): string {
 	return entry.parts
@@ -84,14 +98,16 @@ export function chatErrorCode(error: Error | undefined): ClientErrorCode | null 
 	}
 }
 
-const selectionMetadataSchema = z.object({ selection: chatSelectionSchema });
+const questionMetadataSchema = z.object({ documentIds: z.array(z.string()).readonly(), selection: chatSelectionSchema.nullable() });
 
-/** The body of sending the last user message: its text, and the selection in its metadata. */
-function lastUserBody(messages: readonly UIMessage[]): { readonly content: string; readonly selection?: SelectionInput } {
+/** The body of sending the last user message: its text, and its documents and selection from its metadata. */
+function lastUserBody(messages: readonly UIMessage[]): { readonly content: string; readonly documentIds: readonly string[]; readonly selection?: SelectionInput } {
 	const last = messages.findLast(message => message.role === 'user');
 	const content = last?.parts.flatMap(part => (part.type === 'text' ? [part.text] : [])).join('') ?? '';
-	const metadata = selectionMetadataSchema.safeParse(last?.metadata);
-	return metadata.success ? { content, selection: selectionInput(metadata.data.selection) } : { content };
+	const metadata = questionMetadataSchema.safeParse(last?.metadata);
+	if (!metadata.success) return { content, documentIds: [] };
+	const { documentIds, selection } = metadata.data;
+	return selection ? { content, documentIds, selection: selectionInput(selection) } : { content, documentIds };
 }
 
 /** The live chat of a conversation. */
@@ -100,8 +116,8 @@ export interface ConversationChat {
 	readonly errorCode: ClientErrorCode | null;
 	/** The live messages of this session, oldest first; merge them with {@link mergeEntries}. */
 	readonly live: readonly ChatEntry[];
-	/** Sends a question, with the selection it is about, if any. */
-	readonly send: (text: string, selection: ChatSelection | null) => void;
+	/** Sends a question about the given documents (the open tabs), with the selection it is about, if any. */
+	readonly send: (text: string, documentIds: readonly string[], selection: ChatSelection | null) => void;
 	readonly status: 'submitted' | 'streaming' | 'ready' | 'error';
 	readonly stop: () => void;
 }
@@ -157,7 +173,7 @@ export function useConversationChat(workspaceId: string, conversationId: string,
 	return {
 		errorCode: chat.status === 'error' ? chatErrorCode(chat.error) : null,
 		live,
-		send: (text, selection) => void sendMessage(selection ? { metadata: { selection }, text } : { text }),
+		send: (text, documentIds, selection) => void sendMessage({ metadata: { documentIds, selection }, text }),
 		status: chat.status,
 		stop: () => void chat.stop(),
 	};

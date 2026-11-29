@@ -1,6 +1,16 @@
 'use client';
 
-import { clearChatSelection, conversationQuery, historyEntries, mergeEntries, pendingQuestion, useChatSelection, useConversationChat, useCreateConversation } from '@paperly/client';
+import {
+	clearChatSelection,
+	conversationQuery,
+	historyEntries,
+	lastQuestionDocuments,
+	mergeEntries,
+	pendingQuestion,
+	useChatSelection,
+	useConversationChat,
+	useCreateConversation,
+} from '@paperly/client';
 import { useTranslation } from '@paperly/i18n/react';
 import { Alert, AlertDescription } from '@paperly/ui/components/alert';
 import { Empty, EmptyHeader, EmptyTitle } from '@paperly/ui/components/empty';
@@ -10,6 +20,8 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { AlertCircleIcon } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
+import { tabsBlock, useDocumentLookup } from '../../../../_lib/use-document-lookup';
+import { useDocumentTabs } from '../../../../_lib/use-document-tabs';
 import { useLoadMore } from '../../../../_lib/use-load-more';
 import { useWorkspaceHref } from '../../../../_lib/use-workspace-href';
 import { ChatComposer } from './chat-composer';
@@ -27,17 +39,29 @@ export function ChatPanel({ workspaceId }: { readonly workspaceId: string }) {
 	return <Conversation conversationId={conversationId} key={conversationId} workspaceId={workspaceId} />;
 }
 
-/** A chat without a conversation yet: the first message creates it, stored with it, and opens it, where it is answered. */
+/**
+ * Why the open tabs cannot be asked about, as the composer shows it; `null`
+ * when they can. Questions are about the open documents only.
+ */
+function useBlocked(workspaceId: string, tabs: readonly string[]): string | null {
+	const { t } = useTranslation();
+	const block = tabsBlock(tabs, useDocumentLookup(workspaceId));
+	return block === 'no_documents' ? t('app.chat.composer.noDocuments') : block === 'processing' ? t('app.chat.composer.processing') : null;
+}
+
+/** A chat without a conversation yet: the first message creates it, stored with it and the open tabs, and opens it, where it is answered. */
 function NewChat({ workspaceId }: { readonly workspaceId: string }) {
 	const { t } = useTranslation();
 	const router = useRouter();
 	const href = useWorkspaceHref();
 	const create = useCreateConversation(workspaceId);
 	const selection = useChatSelection();
+	const { tabs } = useDocumentTabs();
+	const blocked = useBlocked(workspaceId, tabs);
 
 	const start = (text: string) =>
 		create.mutate(
-			{ content: text, selection },
+			{ content: text, documentIds: tabs, selection },
 			{
 				onSuccess: conversation => {
 					clearChatSelection();
@@ -54,7 +78,7 @@ function NewChat({ workspaceId }: { readonly workspaceId: string }) {
 				</EmptyHeader>
 			</Empty>
 			{create.isError ? <SendError code={create.error.code} /> : null}
-			<ChatComposer busy={create.isPending} onClearSelection={clearChatSelection} onSend={start} onStop={() => undefined} selection={selection} />
+			<ChatComposer blocked={blocked} busy={create.isPending} onClearSelection={clearChatSelection} onSend={start} onStop={() => undefined} selection={selection} />
 		</div>
 	);
 }
@@ -69,10 +93,13 @@ function Conversation({ conversationId, workspaceId }: { readonly conversationId
 	const entries = mergeEntries(historyEntries(history.data), chat.live);
 	const busy = chat.status === 'submitted' || chat.status === 'streaming';
 	const selection = useChatSelection();
+	const { replace, tabs } = useDocumentTabs();
+	const blocked = useBlocked(workspaceId, tabs);
 	const send = (text: string) => {
-		chat.send(text, selection);
+		chat.send(text, tabs, selection);
 		clearChatSelection();
 	};
+	useRestoreTabs(history.isSuccess ? lastQuestionDocuments(history.data) : null, replace);
 	const loadOlderRef = useLoadMore(() => void history.fetchNextPage(), history.hasNextPage && !history.isFetchingNextPage);
 	const scrollRef = useFollowBottom(entries);
 
@@ -90,9 +117,23 @@ function Conversation({ conversationId, workspaceId }: { readonly conversationId
 				</MessageGroup>
 			</div>
 			{chat.errorCode ? <SendError code={chat.errorCode} /> : null}
-			<ChatComposer busy={busy} onClearSelection={clearChatSelection} onSend={send} onStop={chat.stop} selection={selection} />
+			<ChatComposer blocked={blocked} busy={busy} onClearSelection={clearChatSelection} onSend={send} onStop={chat.stop} selection={selection} />
 		</div>
 	);
+}
+
+/**
+ * Reopens the documents of the conversation's last question once its history
+ * loads, so it continues about them. Done once per conversation: the user
+ * may change the tabs afterwards.
+ */
+function useRestoreTabs(documentIds: readonly string[] | null, replace: (documentIds: readonly string[]) => void) {
+	const restored = useRef(false);
+	useEffect(() => {
+		if (restored.current || documentIds === null) return;
+		restored.current = true;
+		replace(documentIds);
+	}, [documentIds, replace]);
 }
 
 /** Why a message could not be answered. */

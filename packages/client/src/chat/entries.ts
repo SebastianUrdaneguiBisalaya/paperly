@@ -52,7 +52,7 @@ export interface ChatEntry {
 }
 
 /** The metadata of a `useChat` user message: the selection it was sent with. */
-const messageMetadataSchema = z.object({ selection: chatSelectionSchema.optional() });
+const messageMetadataSchema = z.object({ selection: chatSelectionSchema.nullish() });
 
 const REPORT_TOOLS: Readonly<Record<string, ReportActionKind>> = { createReport: 'create', listReports: 'list', reviseReport: 'revise' };
 
