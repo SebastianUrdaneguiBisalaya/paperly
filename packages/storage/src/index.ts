@@ -44,11 +44,13 @@ export {
 	type ReportVersionKeyInput,
 	reportPrefix,
 	reportVersionKey,
+	SELECTIONS_ROOT,
 	selectionImagePrefix,
 	selectionImageUploadPrefix,
 	type UserKeyInput,
 	type WorkspaceKeyInput,
 	workspacePrefix,
+	workspaceSelectionsPrefix,
 } from './keys';
 export {
 	DEFAULT_ALLOWED_CONTENT_TYPES,

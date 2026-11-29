@@ -9,9 +9,11 @@ import {
 	pageRenderKey,
 	reportPrefix,
 	reportVersionKey,
+	SELECTIONS_ROOT,
 	selectionImagePrefix,
 	selectionImageUploadPrefix,
 	workspacePrefix,
+	workspaceSelectionsPrefix,
 } from './keys';
 
 const ids = { documentId: 'doc_1', workspaceId: 'ws_1' };
@@ -36,7 +38,9 @@ describe('key builder', () => {
 		expect(documentTmpPrefix(ids).data?.startsWith(document)).toBe(true);
 		expect(`private/${documentUploadPrefix(ids).data ?? ''}/`).toBe(document);
 		expect(`private/${selectionImageUploadPrefix(ids).data ?? ''}/`).toBe(selectionImagePrefix(ids).data ?? '');
-		expect(selectionImagePrefix(ids).data?.startsWith(document)).toBe(true);
+		expect(selectionImagePrefix(ids).data).toBe('private/selections/ws_1/doc_1/');
+		expect(selectionImagePrefix(ids).data?.startsWith(workspaceSelectionsPrefix(ids).data ?? '-')).toBe(true);
+		expect(workspaceSelectionsPrefix(ids).data?.startsWith(SELECTIONS_ROOT)).toBe(true);
 		expect(reportVersionKey({ reportId: 'rep_9', versionId: 'v_2', workspaceId: 'ws_1' }).data?.startsWith(workspace)).toBe(true);
 		expect(documentPrefix({ documentId: 'doc_10', workspaceId: 'ws_1' }).data?.startsWith(document)).toBe(false);
 	});
