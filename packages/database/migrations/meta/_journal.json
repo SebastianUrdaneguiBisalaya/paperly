@@ -141,6 +141,13 @@
       "when": 1795936743355,
       "tag": "0019_document_scope",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1795939970026,
+      "tag": "0020_document_thumbnail",
+      "breakpoints": true
     }
   ]
 }
