@@ -14,7 +14,7 @@ import { and, asc, count, desc, eq, ilike, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { MessagePart } from '../answers/parts';
 import { attempt, type ChatResult, failure, success } from '../errors';
-import type { ConversationMessagesQuery, CreateConversationBody, ListConversationsQuery, RenameConversationBody } from './schemas';
+import { type ConversationMessagesQuery, type CreateConversationBody, type ListConversationsQuery, type RenameConversationBody, titleFromMessage } from './schemas';
 
 /** Who wrote a message. */
 export type MessageRole = (typeof messageRole.enumValues)[number];
@@ -67,21 +67,26 @@ const summaryColumns = { createdAt: conversations.createdAt, id: conversations.i
 const conversationIdSchema = z.uuid();
 
 /**
- * Creates a conversation owned by the session user.
+ * Creates a conversation owned by the session user with its first message,
+ * in one transaction: neither exists without the other. The conversation is
+ * titled after the message. The answer is asked for afterwards with
+ * `answerPendingMessage`, since it streams for longer than a transaction should last.
  *
  * @param access - From `requireWorkspaceAccess(..., 'chat:write')`.
- * @param body - The optional title.
+ * @param body - The first message.
  */
 export async function createConversation(access: WorkspaceAccess, body: CreateConversationBody): Promise<ChatResult<ConversationSummary>> {
-	const created = await attempt('Could not create the conversation.', () =>
-		db
-			.insert(conversations)
-			.values({ createdBy: access.userId, title: body.title ?? null, workspaceId: access.workspaceId })
-			.returning(summaryColumns)
+	return await attempt('Could not create the conversation.', () =>
+		db.transaction(async tx => {
+			const [conversation] = await tx
+				.insert(conversations)
+				.values({ createdBy: access.userId, title: titleFromMessage(body.content), workspaceId: access.workspaceId })
+				.returning(summaryColumns);
+			if (!conversation) throw new Error('The conversation insert returned no row.');
+			await tx.insert(messages).values({ content: body.content, conversationId: conversation.id, role: 'user' });
+			return conversation;
+		})
 	);
-	if (!created.ok) return created;
-	const [conversation] = created.data;
-	return conversation ? success(conversation) : failure('database_error', 'The conversation insert returned no row.');
 }
 
 /**

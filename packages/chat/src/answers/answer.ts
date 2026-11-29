@@ -1,7 +1,7 @@
 /**
- * Answering a message: checks credits, retrieves sources with `@paperly/rag`,
- * streams the model's answer and, when it ends, stores it with its citations
- * and records the usage.
+ * Answering a message: claims the conversation, checks credits, retrieves
+ * sources with `@paperly/rag`, streams the model's answer and, when it ends,
+ * stores it with its citations, records the usage and releases the claim.
  *
  * @module
  */
@@ -13,9 +13,9 @@ import { db } from '@paperly/database';
 import { conversations, messageCitations, messages } from '@paperly/database/schema';
 import { searchWorkspace } from '@paperly/rag';
 import { createUIMessageStream, createUIMessageStreamResponse, isStepCount, type LanguageModelUsage, type ModelMessage, streamText } from 'ai';
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq, isNull, lt, or, sql } from 'drizzle-orm';
 import { findConversation } from '../conversations/conversations';
-import { attempt, type ChatResult, failure, fromBilling, success } from '../errors';
+import { attempt, type ChatFailure, type ChatResult, failure, fromBilling, success } from '../errors';
 import { type ChatSource, citedSources, toSources } from './citations';
 import { type MessagePart, messagePartsSchema, partsText, stepsToParts, toModelMessages } from './parts';
 import { chatSystem } from './prompts';
@@ -35,6 +35,12 @@ export const SOURCES_PER_ANSWER = 8;
 const STREAM_ERROR_MESSAGE = 'The answer could not be completed. Please try again.';
 
 /**
+ * How long a claimed answer blocks another one. It covers the longest answer;
+ * a claim left behind by a crash is released after it.
+ */
+export const ANSWER_CLAIM_MS = 5 * 60_000;
+
+/**
  * Answers a message of a conversation as a streamed UI message response
  * (AI SDK `useChat` protocol). Before the answer it writes a `data-sources`
  * part with the numbered sources, so the client can resolve every `[n]`.
@@ -50,11 +56,46 @@ const STREAM_ERROR_MESSAGE = 'The answer could not be completed. Please try agai
  * @param access - From `requireWorkspaceAccess(..., 'chat:write')`.
  * @param conversationId - The conversation.
  * @param body - The question.
- * @returns The streamed response, or `not_found`, `quota_exceeded`, or a `*_error`.
+ * @returns The streamed response, or `not_found`, `conflict` (an answer is being generated), `quota_exceeded`, or a `*_error`.
  */
 export async function answerMessage(access: WorkspaceAccess, conversationId: string, body: SendMessageBody): Promise<ChatResult<Response>> {
+	return await answer(access, conversationId, body.content);
+}
+
+/**
+ * Answers the last message of a conversation when it is a question without
+ * an answer: the first message, stored with the conversation, or a question
+ * whose answer was never generated. The message is not stored again; the
+ * response is the same stream as {@link answerMessage}.
+ *
+ * @param access - From `requireWorkspaceAccess(..., 'chat:write')`.
+ * @param conversationId - The conversation.
+ * @returns The streamed response, or `not_found`, `conflict` (an answer is being generated, or no question is waiting), `quota_exceeded`, or a `*_error`.
+ */
+export async function answerPendingMessage(access: WorkspaceAccess, conversationId: string): Promise<ChatResult<Response>> {
+	return await answer(access, conversationId, null);
+}
+
+/**
+ * Claims the conversation, then streams the answer. A claim is held until the
+ * answer is stored, so a reload while it streams does not answer the same
+ * question twice; it is released when the answer cannot start.
+ *
+ * @param content - A new question to store, or `null` to answer the last stored message.
+ */
+async function answer(access: WorkspaceAccess, conversationId: string, content: string | null): Promise<ChatResult<Response>> {
 	const conversation = await findConversation(access, conversationId);
 	if (!conversation.ok) return conversation;
+	const claimed = await claimAnswer(conversationId);
+	if (!claimed.ok) return claimed;
+	const started = await startAnswer(access, conversationId, content);
+	if (!started.ok) await releaseAnswer(conversationId);
+	return started;
+}
+
+async function startAnswer(access: WorkspaceAccess, conversationId: string, content: string | null): Promise<ChatResult<Response>> {
+	const question = content ?? (await pendingQuestion(conversationId));
+	if (typeof question !== 'string') return question;
 
 	const quota = await checkQuota(access.userId, { kind: 'ai_request' });
 	if (!quota.ok) return fromBilling(quota.error);
@@ -64,27 +105,39 @@ export async function answerMessage(access: WorkspaceAccess, conversationId: str
 	const model = languageModel(catalog.data);
 	if (!model.ok) return failure('ai_error', model.error.message, model.error);
 
+	// A pending question is already the last message of the history.
 	const history = await loadHistory(conversationId);
 	if (!history.ok) return history;
 
-	const found = await searchWorkspace({ query: body.content, topK: SOURCES_PER_ANSWER, workspaceId: access.workspaceId });
+	const found = await searchWorkspace({ query: question, topK: SOURCES_PER_ANSWER, workspaceId: access.workspaceId });
 	if (!found.ok) return failure('ai_error', found.error.message, found.error);
 	const recorded = await recordUsage({ cost: found.data.cost, feature: 'embedding', provider: found.data.provider, userId: access.userId, workspaceId: access.workspaceId });
 	if (!recorded.ok) console.error('[chat] Could not record the query embedding usage.', recorded.error);
 
-	const stored = await attempt('Could not store the message.', () => db.insert(messages).values({ content: body.content, conversationId, role: 'user' }));
-	if (!stored.ok) return stored;
+	if (content !== null) {
+		const stored = await attempt('Could not store the message.', () => db.insert(messages).values({ content, conversationId, role: 'user' }));
+		if (!stored.ok) return stored;
+	}
 
 	const sources = toSources(found.data.results);
 	// The report tools are offered only to members who may write reports.
 	const withReports = can(access.role, 'reports:write');
 	const system = chatSystem(found.data.results);
 	const result = streamText({
-		messages: [...history.data, { content: body.content, role: 'user' }],
+		messages: content === null ? [...history.data] : [...history.data, { content, role: 'user' }],
 		model: model.data,
+		onAbort: () => releaseAnswer(conversationId),
 		onEnd: async ({ steps, totalUsage }) => {
-			await saveAnswer(conversationId, stepsToParts(steps.map(step => step.content)), sources);
-			await recordModelUsage(access, catalog.data, totalUsage, 'chat');
+			try {
+				await saveAnswer(conversationId, stepsToParts(steps.map(step => step.content)), sources);
+				await recordModelUsage(access, catalog.data, totalUsage, 'chat');
+			} finally {
+				await releaseAnswer(conversationId);
+			}
+		},
+		onError: async ({ error }) => {
+			console.error('[chat] The answer failed.', error);
+			await releaseAnswer(conversationId);
 		},
 		stopWhen: isStepCount(MAX_ANSWER_STEPS),
 		system: withReports ? `${system}\n\n${REPORT_TOOLS_RULES}` : system,
@@ -105,6 +158,46 @@ export async function answerMessage(access: WorkspaceAccess, conversationId: str
 		},
 	});
 	return success(createUIMessageStreamResponse({ stream }));
+}
+
+/** The last message of the conversation when it is a question without an answer; `conflict` otherwise. */
+async function pendingQuestion(conversationId: string): Promise<string | ChatFailure> {
+	const rows = await attempt('Could not load the last message.', () =>
+		db.select({ content: messages.content, role: messages.role }).from(messages).where(eq(messages.conversationId, conversationId)).orderBy(desc(messages.createdAt), desc(messages.id)).limit(1)
+	);
+	if (!rows.ok) return rows;
+	const [last] = rows.data;
+	return last?.role === 'user' ? last.content : failure('conflict', 'No message is waiting for an answer.');
+}
+
+/**
+ * Marks the conversation as answering, unless another answer holds it (and
+ * started less than {@link ANSWER_CLAIM_MS} ago). Its `updatedAt` is kept, so
+ * the claim does not move the conversation in the list.
+ */
+async function claimAnswer(conversationId: string): Promise<ChatResult<null>> {
+	const now = new Date();
+	const stale = new Date(now.getTime() - ANSWER_CLAIM_MS);
+	const claimed = await attempt('Could not claim the answer.', () =>
+		db
+			.update(conversations)
+			.set({ answeringSince: now, updatedAt: sql`${conversations.updatedAt}` })
+			.where(and(eq(conversations.id, conversationId), or(isNull(conversations.answeringSince), lt(conversations.answeringSince, stale))))
+			.returning({ id: conversations.id })
+	);
+	if (!claimed.ok) return claimed;
+	return claimed.data.length > 0 ? success(null) : failure('conflict', 'An answer is already being generated.');
+}
+
+/** Releases the claim of {@link claimAnswer}, keeping `updatedAt`; failures are logged (the claim expires on its own). */
+async function releaseAnswer(conversationId: string): Promise<void> {
+	const released = await attempt('Could not release the answer.', () =>
+		db
+			.update(conversations)
+			.set({ answeringSince: null, updatedAt: sql`${conversations.updatedAt}` })
+			.where(eq(conversations.id, conversationId))
+	);
+	if (!released.ok) console.error('[chat] Could not release the answer.', released.error);
 }
 
 /** The last {@link HISTORY_MESSAGES} messages, oldest first, as model messages with earlier tool calls and results. */

@@ -17,7 +17,7 @@
  * @packageDocumentation
  */
 
-export { answerMessage, HISTORY_MESSAGES, MAX_ANSWER_STEPS, SOURCES_PER_ANSWER } from './answers/answer';
+export { ANSWER_CLAIM_MS, answerMessage, answerPendingMessage, HISTORY_MESSAGES, MAX_ANSWER_STEPS, SOURCES_PER_ANSWER } from './answers/answer';
 export { type ChatSource, citedSources, toSources } from './answers/citations';
 export { type MessagePart, messagePartSchema, messagePartsSchema, partsText, type StepContent, type StoredMessage, stepsToParts, toModelMessages } from './answers/parts';
 export { type FailedReportAction, LISTED_REPORTS, REPORT_TOOLS_RULES, reportTools, type StartedReportAction } from './answers/report-tools';
@@ -40,11 +40,13 @@ export {
 	conversationMessagesQuerySchema,
 	conversationParamsSchema,
 	createConversationBodySchema,
+	FIRST_MESSAGE_TITLE_LENGTH,
 	type ListConversationsQuery,
 	listConversationsQuerySchema,
 	MAX_CONVERSATION_QUERY_LENGTH,
 	MAX_CONVERSATION_TITLE_LENGTH,
 	type RenameConversationBody,
 	renameConversationBodySchema,
+	titleFromMessage,
 } from './conversations/schemas';
 export { ChatError, type ChatErrorCode, type ChatFailure, type ChatResult, type ChatSuccess } from './errors';
