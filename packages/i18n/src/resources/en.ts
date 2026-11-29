@@ -227,6 +227,7 @@ export const en = {
 				title: 'What do you want to uncover today?',
 			},
 			errors: {
+				conflict: 'An answer is still being written. Reopen the chat in a moment to see it.',
 				generic: 'We couldn’t answer. Try again.',
 				quota_exceeded: 'You’re out of credits for this period.',
 				validation_error: 'That model isn’t available. Pick another one.',
