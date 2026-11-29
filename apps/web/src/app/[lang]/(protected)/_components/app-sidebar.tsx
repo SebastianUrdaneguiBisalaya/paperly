@@ -12,7 +12,7 @@ import { SidebarWorkspaces } from './sidebar-workspaces';
 
 /**
  * The app sidebar: the Paperly brand with the toggle, the workspace switcher and the search (⌘K) go in the header,
- * the documents, chats and reports groups in the content (each filled by its feature), and the usage, a separator
+ * the documents link and the chats and reports groups in the content (each filled by its feature), and the usage, a separator
  * and the user menu in the footer. Collapses to icons (⌘B); collapsed, the toggle sits in the footer.
  */
 export function AppSidebar() {

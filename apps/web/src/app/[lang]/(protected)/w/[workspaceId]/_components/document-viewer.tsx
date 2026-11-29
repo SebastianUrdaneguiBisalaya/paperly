@@ -21,6 +21,8 @@ interface DocumentViewerProps {
 	readonly onPageChange: (page: number) => void;
 	/** The page in the URL; `null` opens the highlight's page, or the first one. */
 	readonly page: number | null;
+	/** Only shows the pages: no text, figure or area selection to ask the chat about. */
+	readonly readOnly?: boolean;
 	readonly workspaceId: string;
 }
 
@@ -29,9 +31,10 @@ interface DocumentViewerProps {
  * blocks highlighted. Blocks of scanned pages have no position, so their text
  * is shown below the page instead. The text and the figures of digital pages
  * can be selected and asked about in the chat (scanned pages have no text or
- * figures to select), and so can any area of a page in "Select area" mode.
+ * figures to select), and so can any area of a page in "Select area" mode,
+ * unless it is read-only.
  */
-export function DocumentViewer({ blocks, document, documentId, onPageChange, page, workspaceId }: DocumentViewerProps) {
+export function DocumentViewer({ blocks, document, documentId, onPageChange, page, readOnly = false, workspaceId }: DocumentViewerProps) {
 	const { t } = useTranslation();
 	if (document?.status === 'uploading' || document?.status === 'processing') {
 		return <ViewerState icon={<Spinner />} title={t('app.viewer.processing.title')} description={t('app.viewer.processing.description')} />;
@@ -47,16 +50,18 @@ export function DocumentViewer({ blocks, document, documentId, onPageChange, pag
 			key={documentId}
 			onPageChange={onPageChange}
 			page={page}
+			readOnly={readOnly}
 			workspaceId={workspaceId}
 		/>
 	);
 }
 
-interface PdfViewerProps extends Omit<DocumentViewerProps, 'document'> {
+interface PdfViewerProps extends Omit<DocumentViewerProps, 'document' | 'readOnly'> {
 	readonly documentName: string;
+	readonly readOnly: boolean;
 }
 
-function PdfViewer({ blocks, documentId, documentName, onPageChange, page, workspaceId }: PdfViewerProps) {
+function PdfViewer({ blocks, documentId, documentName, onPageChange, page, readOnly, workspaceId }: PdfViewerProps) {
 	const { t } = useTranslation();
 	// The URL is read once per open document: a refetch would reload the PDF.
 	const url = useQuery({ ...documentUrlQuery(workspaceId, documentId), refetchOnReconnect: false, refetchOnWindowFocus: false });
@@ -93,17 +98,19 @@ function PdfViewer({ blocks, documentId, documentName, onPageChange, page, works
 				<Button aria-label={t('app.viewer.next')} disabled={current >= pdf.numPages} onClick={() => onPageChange(current + 1)} size='icon-sm' variant='ghost'>
 					<ChevronRightIcon />
 				</Button>
-				<Button
-					aria-pressed={selectingArea}
-					className='absolute right-2'
-					onClick={() => setSelectingArea(value => !value)}
-					size='sm'
-					title={t('app.viewer.selectAreaHint')}
-					variant={selectingArea ? 'secondary' : 'ghost'}
-				>
-					<ScanIcon />
-					{t('app.viewer.selectArea')}
-				</Button>
+				{readOnly ? null : (
+					<Button
+						aria-pressed={selectingArea}
+						className='absolute right-2'
+						onClick={() => setSelectingArea(value => !value)}
+						size='sm'
+						title={t('app.viewer.selectAreaHint')}
+						variant={selectingArea ? 'secondary' : 'ghost'}
+					>
+						<ScanIcon />
+						{t('app.viewer.selectArea')}
+					</Button>
+				)}
 			</div>
 			<div className='min-h-0 flex-1 overflow-auto bg-muted/40 p-4'>
 				<PdfPage
@@ -113,6 +120,7 @@ function PdfViewer({ blocks, documentId, documentName, onPageChange, page, works
 					onAreaDone={() => setSelectingArea(false)}
 					pageNumber={current}
 					pdf={pdf}
+					readOnly={readOnly}
 					selectingArea={selectingArea}
 					workspaceId={workspaceId}
 				/>
@@ -130,6 +138,7 @@ interface PdfPageProps {
 	readonly onAreaDone: () => void;
 	readonly pageNumber: number;
 	readonly pdf: PDFDocumentProxy;
+	readonly readOnly: boolean;
 	/** Whether "Select area" mode is on. */
 	readonly selectingArea: boolean;
 	readonly workspaceId: string;
@@ -140,7 +149,7 @@ interface PdfPageProps {
  * with its text layer (selectable text, empty on scanned pages), its figures
  * (clickable) and the highlight boxes of that page on top.
  */
-function PdfPage({ documentId, documentName, highlight, onAreaDone, pageNumber, pdf, selectingArea, workspaceId }: PdfPageProps) {
+function PdfPage({ documentId, documentName, highlight, onAreaDone, pageNumber, pdf, readOnly, selectingArea, workspaceId }: PdfPageProps) {
 	const { t } = useTranslation();
 	const containerRef = useRef<HTMLDivElement>(null);
 	const pageRef = useRef<HTMLDivElement>(null);
@@ -149,7 +158,7 @@ function PdfPage({ documentId, documentName, highlight, onAreaDone, pageNumber, 
 	const [width, setWidth] = useState(0);
 	const [transform, setTransform] = useState<readonly number[] | null>(null);
 	const selection = usePageSelection(textLayerRef, pageRef);
-	const figures = useQuery(figuresQuery(workspaceId, documentId, pageNumber));
+	const figures = useQuery({ ...figuresQuery(workspaceId, documentId, pageNumber), enabled: !readOnly });
 	const image = useImageSelection({ canvasRef, documentId, documentName, page: pageNumber, workspaceId });
 
 	useEffect(() => {
@@ -232,7 +241,7 @@ function PdfPage({ documentId, documentName, highlight, onAreaDone, pageNumber, 
 							);
 						})
 					: null}
-				{selection ? (
+				{selection && !readOnly ? (
 					<Button
 						className='absolute z-10 shadow-md'
 						onClick={ask}

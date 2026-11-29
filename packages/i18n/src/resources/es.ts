@@ -148,12 +148,19 @@ export const es: Translation = {
 			delete: 'Eliminar',
 			deleteFailed: 'No pudimos eliminar el documento. Inténtalo de nuevo.',
 			dropHere: 'Suelta tus PDF para subirlos',
+			gallery: {
+				empty: {
+					description: 'Sube PDF desde el inicio del workspace para verlos aquí.',
+					title: 'Aún no hay documentos',
+				},
+				title: 'Documentos',
+				view: 'Ver {{name}}',
+			},
 			loadFailed: 'No pudimos cargar los documentos.',
 			retry: 'Reintentar',
 			retryFailed: 'No pudimos reintentar el documento. Inténtalo de nuevo.',
 			retryQuotaExceeded: 'Tu plan no permite procesar este documento de nuevo (créditos o páginas).',
 			menu: 'Acciones del documento',
-			open: 'Abrir',
 			deleteDialog: {
 				cancel: 'Cancelar',
 				confirm: 'Eliminar',
