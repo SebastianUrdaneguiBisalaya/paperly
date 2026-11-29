@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * The data side of the report editor: committing its changes as versions, in
- * order and on top of the last saved one, and its AI adapter, which asks
+ * The data side of the report editor: saving its changes as versions when the
+ * user saves, on top of the last saved one, and its AI adapter, which asks
  * `revise-report` for a change and streams its operations into the editor.
  *
  * @module
@@ -18,31 +18,36 @@ import { requestApi, unwrap } from '../api/request';
 import { refetchReport, reportPath } from './reports';
 import { commitVersion } from './versions';
 
-/** Where the editor's changes are. */
-export type SaveStatus = 'saved' | 'saving' | 'failed' | 'conflict';
+/** Where the editor's changes are: all saved, some not saved yet, being saved, or not saved because of an error. */
+export type SaveStatus = 'saved' | 'unsaved' | 'saving' | 'failed' | 'conflict';
 
-/** The commits of an editor, from {@link useVersionCommits}. */
+/** The versions of an editor, from {@link useVersionCommits}. */
 export interface VersionCommits {
 	/**
-	 * Adopts a version saved outside the commits (an accepted AI change):
+	 * Adopts a version saved outside the editor (an accepted AI change):
 	 * `apply` must apply that change in the editor and emit it synchronously
-	 * (`flushChanges()`); the batch it emits is not committed again.
+	 * (`flushChanges()`); the batch it emits is not kept as unsaved.
 	 */
 	readonly adopt: (version: number, apply: () => void) => void;
-	/** The version the next commit is made on. */
+	/** The version the next save is made on. */
 	readonly baseVersion: () => number;
-	/** Commits a batch of the editor's operations (its `onChange`). */
-	readonly commit: (operations: readonly Operation[]) => void;
-	/** Resolves when every commit sent so far has settled. */
-	readonly settled: () => Promise<void>;
+	/** Whether there are changes to save (unsaved, or a save that failed). */
+	readonly dirty: boolean;
+	/** Keeps a batch of the editor's operations (its `onChange`) until they are saved. */
+	readonly record: (operations: readonly Operation[]) => void;
+	/**
+	 * Saves the kept operations as one new version, after any save in
+	 * progress. Resolves `true` once nothing is left to save.
+	 */
+	readonly save: () => Promise<boolean>;
 	readonly status: SaveStatus;
 }
 
 /**
- * Commits the editor's batches one after the other, each on top of the
- * version the previous one created. A batch that fails is sent again with the
- * next one. A `conflict` (another tab or a restore saved a newer version)
- * stops committing until the editor is reloaded.
+ * Keeps the editor's changes until the user saves them, then saves them as
+ * one new version on top of the last saved one. Saves run one after the
+ * other. A `conflict` (another tab or a restore saved a newer version) stops
+ * saving until the editor is reloaded.
  *
  * @param initialVersion - The version the editor was loaded with.
  */
@@ -55,28 +60,32 @@ export function useVersionCommits(workspaceId: string, reportId: string, initial
 	const adopting = useRef(false);
 	const conflicted = useRef(false);
 
-	const commit = useCallback(
-		(operations: readonly Operation[]) => {
-			if (adopting.current || operations.length === 0 || conflicted.current) return;
-			unsaved.current = [...unsaved.current, ...operations];
+	const record = useCallback((operations: readonly Operation[]) => {
+		if (adopting.current || operations.length === 0 || conflicted.current) return;
+		unsaved.current = [...unsaved.current, ...operations];
+		// A save in progress sets the status when it ends, seeing these operations.
+		setStatus(current => (current === 'saving' ? current : 'unsaved'));
+	}, []);
+
+	const save = useCallback(async () => {
+		queue.current = queue.current.then(async () => {
+			const batch = unsaved.current;
+			if (batch.length === 0 || conflicted.current) return;
 			setStatus('saving');
-			queue.current = queue.current.then(async () => {
-				const batch = unsaved.current;
-				if (batch.length === 0 || conflicted.current) return;
-				const result = await commitVersion(workspaceId, reportId, { baseVersion: base.current, operations: batch });
-				if (!result.ok) {
-					conflicted.current = result.error.code === 'conflict';
-					setStatus(conflicted.current ? 'conflict' : 'failed');
-					return;
-				}
-				base.current = result.data.version;
-				unsaved.current = unsaved.current.slice(batch.length);
-				if (unsaved.current.length === 0) setStatus('saved');
-				void refetchReport(queryClient, workspaceId, reportId);
-			});
-		},
-		[queryClient, reportId, workspaceId]
-	);
+			const result = await commitVersion(workspaceId, reportId, { baseVersion: base.current, operations: batch });
+			if (!result.ok) {
+				conflicted.current = result.error.code === 'conflict';
+				setStatus(conflicted.current ? 'conflict' : 'failed');
+				return;
+			}
+			base.current = result.data.version;
+			unsaved.current = unsaved.current.slice(batch.length);
+			setStatus(unsaved.current.length === 0 ? 'saved' : 'unsaved');
+			void refetchReport(queryClient, workspaceId, reportId);
+		});
+		await queue.current;
+		return unsaved.current.length === 0 && !conflicted.current;
+	}, [queryClient, reportId, workspaceId]);
 
 	const adopt = useCallback((version: number, apply: () => void) => {
 		base.current = version;
@@ -88,9 +97,9 @@ export function useVersionCommits(workspaceId: string, reportId: string, initial
 		}
 	}, []);
 	const baseVersion = useCallback(() => base.current, []);
-	const settled = useCallback(() => queue.current, []);
+	const dirty = status === 'unsaved' || status === 'failed';
 
-	return useMemo(() => ({ adopt, baseVersion, commit, settled, status }), [adopt, baseVersion, commit, settled, status]);
+	return useMemo(() => ({ adopt, baseVersion, dirty, record, save, status }), [adopt, baseVersion, dirty, record, save, status]);
 }
 
 /** A started revision: its id, and the run and token to read its stream. */
