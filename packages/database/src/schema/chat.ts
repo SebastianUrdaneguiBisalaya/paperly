@@ -4,7 +4,7 @@
  * @module
  */
 
-import { index, integer, jsonb, pgEnum, pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
+import { index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { user } from './auth';
 import { createdAt, id, updatedAt } from './columns';
 import { chunks } from './rag';
@@ -43,6 +43,8 @@ export const conversations = pgTable(
 			.references(() => user.id, { onDelete: 'cascade' }),
 		/** `null` until one is generated or set. */
 		title: text('title'),
+		/** When an answer started being generated; `null` when none is. Claimed before generating, so the same question is not answered twice. */
+		answeringSince: timestamp('answering_since', { withTimezone: true }),
 		createdAt: createdAt(),
 		updatedAt: updatedAt(),
 	},
