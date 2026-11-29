@@ -7,6 +7,7 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+	--animate-shimmer: shimmer 2s linear infinite;
 	--color-background: var(--background);
 	--color-foreground: var(--foreground);
 	--font-sans: var(--font-sans);
@@ -133,5 +134,15 @@
 	button:not(:disabled),
 	[role="button"]:not([aria-disabled="true"]) {
 		cursor: pointer;
+	}
+}
+
+/* A light sweeping across text clipped to its background, e.g. "Thinking…" while an answer is prepared. */
+@keyframes shimmer {
+	from {
+		background-position: 100% 0;
+	}
+	to {
+		background-position: -100% 0;
 	}
 }
