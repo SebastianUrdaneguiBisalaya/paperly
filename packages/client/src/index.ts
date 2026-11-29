@@ -52,19 +52,9 @@ export {
 	type ReportActionKind,
 } from './chat/entries';
 export { type ReportRunStatus, useReportRun } from './chat/report-run';
-export {
-	type ChatSelection,
-	chatSelectionSchema,
-	clearChatSelection,
-	type ImageSelection,
-	type SelectionInput,
-	selectedLines,
-	selectForChat,
-	selectionInput,
-	type TextSelection,
-	useChatSelection,
-} from './chat/selection';
+export { clearChatSelection, selectedLines, selectForChat, useChatSelection } from './chat/selection';
 export { uploadSelectionImage } from './chat/selection-images';
+export { type ChatSelection, chatSelectionSchema, type ImageSelection, type SelectionInput, selectionInput, type TextSelection } from './chat/selection-schema';
 export { type ConversationChat, chatErrorCode, historyEntries, lastQuestionDocuments, mergeEntries, type PendingQuestion, pendingQuestion, useConversationChat } from './chat/use-conversation-chat';
 export {
 	boundingBoxSchema,

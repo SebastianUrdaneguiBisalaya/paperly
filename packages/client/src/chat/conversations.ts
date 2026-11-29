@@ -8,7 +8,7 @@ import { infiniteQueryOptions, useMutation, useQueryClient } from '@tanstack/rea
 import { z } from 'zod';
 import { type Page, pageParams, pageSchema } from '../api/page';
 import { requestApi, unwrap } from '../api/request';
-import { type ChatSelection, chatSelectionSchema, selectionInput } from './selection';
+import { type ChatSelection, chatSelectionSchema, selectionInput } from './selection-schema';
 
 /** A conversation as the API sends it. */
 const conversationFields = {
