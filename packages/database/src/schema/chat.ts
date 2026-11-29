@@ -51,6 +51,18 @@ export const conversations = pgTable(
 	table => [index('conversations_workspace_id_idx').on(table.workspaceId, table.updatedAt, table.id)]
 );
 
+/** Text the user selected in the document viewer and asked about, stored with their message. */
+export interface MessageSelection {
+	readonly documentId: string;
+	/** The document's name when the message was sent. */
+	readonly documentName: string;
+	readonly kind: 'text';
+	readonly lines: number;
+	/** The page, from 1. */
+	readonly page: number;
+	readonly text: string;
+}
+
 export const messages = pgTable(
 	'messages',
 	{
@@ -63,6 +75,8 @@ export const messages = pgTable(
 		content: text('content').notNull(),
 		/** The parts of an assistant answer (text and tool calls, in order); `null` for user messages and answers without tools. */
 		parts: jsonb('parts').$type<readonly StoredMessagePart[]>(),
+		/** What the user selected in the viewer and asked about; `null` for other messages. */
+		selection: jsonb('selection').$type<MessageSelection>(),
 		createdAt: createdAt(),
 	},
 	table => [index('messages_conversation_id_idx').on(table.conversationId, table.createdAt, table.id)]
