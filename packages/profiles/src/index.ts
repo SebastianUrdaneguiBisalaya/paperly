@@ -15,6 +15,8 @@
  * @packageDocumentation
  */
 
+export { type AccountOwner, deleteAccount, requestAccountDeletion } from './account/delete-account';
+export { type DeleteAccountBody, deleteAccountBodySchema } from './account/schemas';
 export { type Avatar, confirmAvatar, signAvatarUpload } from './avatar/avatar';
 export { isAvatarKey } from './avatar/keys';
 export { AVATAR_CONTENT_TYPES, type ConfirmAvatarBody, confirmAvatarBodySchema, MAX_AVATAR_BYTES, type SignAvatarBody, signAvatarBodySchema } from './avatar/schemas';

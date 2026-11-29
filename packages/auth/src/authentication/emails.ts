@@ -43,6 +43,20 @@ export async function sendOtpEmail(email: string, otp: string, purpose: OtpPurpo
 }
 
 /**
+ * Sends the code that confirms deleting the account.
+ *
+ * @param email - The account's email.
+ * @param otp - The one-time code.
+ */
+export async function sendDeletionCodeEmail(email: string, otp: string): Promise<MailingResult<SentEmail>> {
+	return await send(
+		email,
+		'Confirm your account deletion',
+		`Your Paperly code to delete your account is ${otp}. It expires in 5 minutes. If you did not ask to delete your account, ignore this email and change your password.`
+	);
+}
+
+/**
  * Sends the welcome email. Failures are logged and never block sign-up.
  *
  * @param user - The newly created user.

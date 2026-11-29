@@ -21,6 +21,7 @@
  */
 
 export { type Auth, auth, type Session } from './authentication/auth';
+export { DELETION_CODE_LENGTH, sendAccountDeletionCode, verifyAccountDeletionCode } from './authentication/deletion-code';
 export { DEFAULT_PLAN_ID, PERSONAL_WORKSPACE_NAME, type ProvisionedUser, provisionUser } from './authentication/provisioning';
 export { requireAccount, requireSession } from './authentication/session';
 export { getSignInMethods, type SignInMethods, signInMethodsOf } from './authentication/sign-in-methods';
