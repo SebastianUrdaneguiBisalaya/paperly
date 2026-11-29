@@ -9,6 +9,9 @@ export const en = {
 	metadata: {
 		description: 'Talk with your documents, with memory.',
 	},
+	landing: {
+		open: 'Open Paperly',
+	},
 	legal: {
 		privacy: 'Privacy policy',
 		terms: 'Terms and conditions',
