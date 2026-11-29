@@ -4,6 +4,7 @@
  * @module
  */
 
+import { documentScopeSchema } from '@paperly/documents/scope';
 import { z } from 'zod';
 
 /** Longest question accepted. */
@@ -44,9 +45,13 @@ export const selectionInputSchema = z.discriminatedUnion('kind', [textSelectionI
 /** A selection sent with a question. */
 export type SelectionInput = z.output<typeof selectionInputSchema>;
 
-/** Body of sending a message: the question, and optionally a selection it is about. The chat model is chosen by the server. */
+/**
+ * Body of sending a message: the question, the documents it is about (the
+ * open tabs) and optionally a selection. The chat model is chosen by the server.
+ */
 export const sendMessageBodySchema = z.object({
 	content: z.string().trim().min(1).max(MAX_MESSAGE_CHARS),
+	documentIds: documentScopeSchema,
 	selection: selectionInputSchema.optional(),
 });
 

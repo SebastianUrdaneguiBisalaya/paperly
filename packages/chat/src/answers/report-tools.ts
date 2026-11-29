@@ -45,17 +45,19 @@ export const REPORT_TOOLS_RULES = [
 ].join('\n');
 
 /**
- * The report tools for one conversation.
+ * The report tools for one question of a conversation: reports are created
+ * and revised from the documents the question is about.
  *
  * @param access - From `requireWorkspaceAccess`; the caller must hold `reports:write`.
  * @param conversationId - The conversation the tools are used in.
+ * @param documentIds - The question's documents, already checked against the workspace.
  */
-export function reportTools(access: WorkspaceAccess, conversationId: string): ToolSet {
+export function reportTools(access: WorkspaceAccess, conversationId: string, documentIds: readonly string[]): ToolSet {
 	return {
 		createReport: tool({
-			description: 'Creates a report about a topic from the workspace documents, written in the background.',
+			description: 'Creates a report about a topic from the documents the user has open, written in the background.',
 			execute: async ({ fromConversation, title }): Promise<StartedReportAction | FailedReportAction> => {
-				const created = await createReport(access, { title, ...(fromConversation ? { conversationId } : {}) });
+				const created = await createReport(access, { documentIds: [...documentIds], title, ...(fromConversation ? { conversationId } : {}) });
 				if (!created.ok) return failed(created.error);
 				return { ok: true, reportId: created.data.report.id, runId: created.data.runId, title: created.data.report.title, token: created.data.token };
 			},
@@ -77,7 +79,7 @@ export function reportTools(access: WorkspaceAccess, conversationId: string): To
 		reviseReport: tool({
 			description: 'Proposes a change to an existing report from an instruction, written in the background; the user accepts or rejects it in the report panel.',
 			execute: async ({ instruction, reportId }): Promise<StartedReportAction | FailedReportAction> => {
-				const started = await requestRevision(access, reportId, { baseVersion: null, instruction, selection: [] }, 'chat');
+				const started = await requestRevision(access, reportId, { baseVersion: null, documentIds, instruction, selection: [] }, 'chat');
 				if (!started.ok) return failed(started.error);
 				return { ok: true, reportId, runId: started.data.runId, token: started.data.token };
 			},

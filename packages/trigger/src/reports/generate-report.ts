@@ -1,6 +1,6 @@
 /**
- * `generate-report`: writes a report about its title from the workspace's
- * documents (`@paperly/rag` retrieval + `@paperly/report` generation) and, for
+ * `generate-report`: writes a report about its title from its selected
+ * documents (those processed by then) (`@paperly/rag` retrieval + `@paperly/report` generation) and, for
  * a report asked from the chat, from its conversation (a digest of the
  * messages, and the chunks they cited as the first sources), and
  * stores it as version 1 (`ai_generate`). PDFs are exported per version.
@@ -48,7 +48,7 @@ export const generateReport = schemaTask({
 async function generateContent(report: ReportRecord): Promise<ReportDocument> {
 	await setReportStatus(report.id, 'generating');
 
-	const found = await searchWorkspace({ query: report.title, topK: MAX_TOP_K, workspaceId: report.workspaceId });
+	const found = await searchWorkspace({ documentIds: report.documentIds, query: report.title, topK: MAX_TOP_K, workspaceId: report.workspaceId });
 	if (!found.ok) {
 		if (found.error.code === 'validation_error') throw new AbortTaskRunError(found.error.message);
 		throw found.error;
@@ -59,7 +59,7 @@ async function generateContent(report: ReportRecord): Promise<ReportDocument> {
 
 	const conversation = report.conversationId ? await loadConversationContext(report.conversationId) : null;
 	const sources = mergeSources(conversation?.cited ?? [], results);
-	if (sources.length === 0) throw new AbortTaskRunError('The workspace has no indexed content to write the report from.');
+	if (sources.length === 0) throw new AbortTaskRunError('The selected documents have no indexed content to write the report from.');
 
 	const catalog = orThrow(await selectModel('structured_output'));
 	const model = orThrow(languageModel(catalog));

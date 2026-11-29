@@ -5,15 +5,17 @@
  */
 
 import { pageQuerySchema } from '@paperly/database/pagination';
+import { documentScopeSchema } from '@paperly/documents/scope';
 import { z } from 'zod';
 
 /** The longest report title. */
 export const MAX_REPORT_TITLE_LENGTH = 300;
 
-/** Body of creating a report: its title is also the topic the model writes about. */
+/** Body of creating a report: its title is also the topic the model writes about, from the documents given (the open tabs). */
 export const createReportBodySchema = z.object({
 	/** A conversation of the workspace whose messages and citations the report is written from; omit for none. */
 	conversationId: z.string().optional(),
+	documentIds: documentScopeSchema,
 	title: z.string().trim().min(1).max(MAX_REPORT_TITLE_LENGTH),
 });
 

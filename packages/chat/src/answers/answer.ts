@@ -1,6 +1,6 @@
 /**
  * Answering a message: claims the conversation, checks credits, retrieves
- * sources with `@paperly/rag`, streams the model's answer and, when it ends,
+ * sources from the documents the question is about with `@paperly/rag`, streams the model's answer and, when it ends,
  * stores it with its citations, records the usage and releases the claim.
  *
  * @module
@@ -17,6 +17,7 @@ import { and, desc, eq, isNull, lt, or, sql } from 'drizzle-orm';
 import { findConversation } from '../conversations/conversations';
 import { attempt, type ChatResult, failure, fromBilling, success } from '../errors';
 import { type ChatSource, citedSources, toSources } from './citations';
+import { type QuestionDocuments, questionDocuments } from './documents';
 import { type MessagePart, messagePartsSchema, partsText, stepsToParts, toModelMessages } from './parts';
 import { chatSystem } from './prompts';
 import { REPORT_TOOLS_RULES, reportTools } from './report-tools';
@@ -58,7 +59,7 @@ export const ANSWER_CLAIM_MS = 5 * 60_000;
  * @param access - From `requireWorkspaceAccess(..., 'chat:write')`.
  * @param conversationId - The conversation.
  * @param body - The question.
- * @returns The streamed response, or `not_found`, `conflict` (an answer is being generated), `quota_exceeded`, or a `*_error`.
+ * @returns The streamed response, or `not_found` (also a document outside the workspace), `conflict` (an answer is being generated, or no selected document is processed yet), `quota_exceeded`, or a `*_error`.
  */
 export async function answerMessage(access: WorkspaceAccess, conversationId: string, body: SendMessageBody): Promise<ChatResult<Response>> {
 	return await answer(access, conversationId, body);
@@ -72,7 +73,7 @@ export async function answerMessage(access: WorkspaceAccess, conversationId: str
  *
  * @param access - From `requireWorkspaceAccess(..., 'chat:write')`.
  * @param conversationId - The conversation.
- * @returns The streamed response, or `not_found`, `conflict` (an answer is being generated, or no question is waiting), `quota_exceeded`, or a `*_error`.
+ * @returns The streamed response, or `not_found`, `conflict` (an answer is being generated, no question is waiting, or none of its documents is processed yet), `quota_exceeded`, or a `*_error`.
  */
 export async function answerPendingMessage(access: WorkspaceAccess, conversationId: string): Promise<ChatResult<Response>> {
 	return await answer(access, conversationId, null);
@@ -95,14 +96,14 @@ async function answer(access: WorkspaceAccess, conversationId: string, body: Sen
 	return started;
 }
 
-/** A question with the selection it is about. */
-interface Question {
+/** A question with the documents and the selection it is about. */
+interface Question extends QuestionDocuments {
 	readonly content: string;
 	readonly selection: MessageSelection | null;
 }
 
 async function startAnswer(access: WorkspaceAccess, conversationId: string, body: SendMessageBody | null): Promise<ChatResult<Response>> {
-	const loaded = body ? await newQuestion(access, body) : await pendingQuestion(conversationId);
+	const loaded = body ? await newQuestion(access, body) : await pendingQuestion(access, conversationId);
 	if (!loaded.ok) return loaded;
 	const question = loaded.data;
 	const asked = await questionMessage(question);
@@ -120,13 +121,20 @@ async function startAnswer(access: WorkspaceAccess, conversationId: string, body
 	const history = await loadHistory(conversationId);
 	if (!history.ok) return history;
 
-	const found = await searchWorkspace({ query: selectionQuery(question.content, question.selection), topK: SOURCES_PER_ANSWER, workspaceId: access.workspaceId });
+	const found = await searchWorkspace({
+		documentIds: question.readyIds,
+		query: selectionQuery(question.content, question.selection),
+		topK: SOURCES_PER_ANSWER,
+		workspaceId: access.workspaceId,
+	});
 	if (!found.ok) return failure('ai_error', found.error.message, found.error);
 	const recorded = await recordUsage({ cost: found.data.cost, feature: 'embedding', provider: found.data.provider, userId: access.userId, workspaceId: access.workspaceId });
 	if (!recorded.ok) console.error('[chat] Could not record the query embedding usage.', recorded.error);
 
 	if (body) {
-		const stored = await attempt('Could not store the message.', () => db.insert(messages).values({ content: question.content, conversationId, role: 'user', selection: question.selection }));
+		const stored = await attempt('Could not store the message.', () =>
+			db.insert(messages).values({ content: question.content, conversationId, documentIds: [...question.documentIds], role: 'user', selection: question.selection })
+		);
 		if (!stored.ok) return stored;
 	}
 
@@ -153,7 +161,7 @@ async function startAnswer(access: WorkspaceAccess, conversationId: string, body
 		},
 		stopWhen: isStepCount(MAX_ANSWER_STEPS),
 		system: withReports ? `${system}\n\n${REPORT_TOOLS_RULES}` : system,
-		...(withReports ? { tools: reportTools(access, conversationId) } : {}),
+		...(withReports ? { tools: reportTools(access, conversationId, question.documentIds) } : {}),
 	});
 	// Keeps generating after a client disconnect, so `onEnd` always stores the answer and its usage.
 	void result.consumeStream();
@@ -193,18 +201,20 @@ async function questionMessage(question: Question): Promise<ChatResult<{ readonl
 	});
 }
 
-/** A new question, with its selection checked against the workspace. */
+/** A new question, with its documents and selection checked against the workspace. */
 async function newQuestion(access: WorkspaceAccess, body: SendMessageBody): Promise<ChatResult<Question>> {
-	if (!body.selection) return success({ content: body.content, selection: null });
+	const documents = await questionDocuments(access, body.documentIds);
+	if (!documents.ok) return documents;
+	if (!body.selection) return success({ content: body.content, ...documents.data, selection: null });
 	const selection = await resolveSelection(access, body.selection);
-	return selection.ok ? success({ content: body.content, selection: selection.data }) : selection;
+	return selection.ok ? success({ content: body.content, ...documents.data, selection: selection.data }) : selection;
 }
 
-/** The last message of the conversation when it is a question without an answer; `conflict` otherwise. */
-async function pendingQuestion(conversationId: string): Promise<ChatResult<Question>> {
+/** The last message of the conversation when it is a question without an answer, with its documents checked again; `conflict` otherwise. */
+async function pendingQuestion(access: WorkspaceAccess, conversationId: string): Promise<ChatResult<Question>> {
 	const rows = await attempt('Could not load the last message.', () =>
 		db
-			.select({ content: messages.content, role: messages.role, selection: messages.selection })
+			.select({ content: messages.content, documentIds: messages.documentIds, role: messages.role, selection: messages.selection })
 			.from(messages)
 			.where(eq(messages.conversationId, conversationId))
 			.orderBy(desc(messages.createdAt), desc(messages.id))
@@ -212,7 +222,10 @@ async function pendingQuestion(conversationId: string): Promise<ChatResult<Quest
 	);
 	if (!rows.ok) return rows;
 	const [last] = rows.data;
-	return last?.role === 'user' ? success({ content: last.content, selection: last.selection }) : failure('conflict', 'No message is waiting for an answer.');
+	// A question stored before questions had documents has none to search.
+	if (last?.role !== 'user' || !last.documentIds?.length) return failure('conflict', 'No message is waiting for an answer.');
+	const documents = await questionDocuments(access, last.documentIds);
+	return documents.ok ? success({ content: last.content, ...documents.data, selection: last.selection }) : documents;
 }
 
 /**

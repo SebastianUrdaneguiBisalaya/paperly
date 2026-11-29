@@ -11,12 +11,13 @@ import { checkQuota } from '@paperly/billing';
 import { db } from '@paperly/database';
 import { afterCursor, countOf, cursorTimestamp, escapeLike, type Page, toPage } from '@paperly/database/pagination';
 import { conversations, type reportStatus, reports } from '@paperly/database/schema';
+import { resolveDocumentScope } from '@paperly/documents';
 import { reportPrefix } from '@paperly/storage';
 import type { GenerateReportTask } from '@paperly/trigger/contracts';
 import { idempotencyKeys, tasks, auth as triggerAuth } from '@trigger.dev/sdk';
 import { and, count, desc, eq, ilike } from 'drizzle-orm';
 import { z } from 'zod';
-import { attempt, failure, fromBilling, fromStorage, type ReportsResult, success } from '../errors';
+import { attempt, failure, fromBilling, fromDocuments, fromStorage, type ReportsResult, success } from '../errors';
 import { getStorage } from '../shared/storage';
 import type { CreateReportBody, ListReportsQuery, RenameReportBody } from './schemas';
 
@@ -58,17 +59,23 @@ const summaryColumns = {
 
 /**
  * Creates a report and starts `generate-report`, if the user has credits left.
- * With a conversation, the report is written from its messages and citations
- * too. If the task cannot be triggered, the report is deleted.
+ * It is written from the given documents (only those processed when it is
+ * generated are searched) and, with a conversation, from its messages and
+ * citations too. If the task cannot be triggered, the report is deleted.
  *
  * @param access - From `requireWorkspaceAccess(..., 'reports:write')`.
- * @param body - The validated title and optional conversation.
+ * @param body - The validated title, documents and optional conversation.
  * @returns The report (`generating`) with its run and a token to follow it,
- * `not_found` for a conversation outside the workspace, `quota_exceeded`, or a `*_error`.
+ * `not_found` for a conversation or a document outside the workspace,
+ * `conflict` when none of the documents is processed yet, `quota_exceeded`, or a `*_error`.
  */
 export async function createReport(access: WorkspaceAccess, body: CreateReportBody): Promise<ReportsResult<CreatedReport>> {
 	const quota = await checkQuota(access.userId, { kind: 'ai_request' });
 	if (!quota.ok) return fromBilling(quota.error);
+
+	const scope = await resolveDocumentScope(access, body.documentIds);
+	if (!scope.ok) return fromDocuments(scope.error);
+	if (scope.data.readyIds.length === 0) return failure('conflict', 'The selected documents are still being processed.');
 
 	if (body.conversationId !== undefined) {
 		const { conversationId } = body;
@@ -87,7 +94,7 @@ export async function createReport(access: WorkspaceAccess, body: CreateReportBo
 	const created = await attempt('database_error', 'Could not create the report.', () =>
 		db
 			.insert(reports)
-			.values({ conversationId: body.conversationId ?? null, createdBy: access.userId, title: body.title, workspaceId: access.workspaceId })
+			.values({ conversationId: body.conversationId ?? null, createdBy: access.userId, documentIds: [...scope.data.documentIds], title: body.title, workspaceId: access.workspaceId })
 			.returning(summaryColumns)
 	);
 	if (!created.ok) return created;
