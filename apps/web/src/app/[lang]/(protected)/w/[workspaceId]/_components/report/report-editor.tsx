@@ -242,7 +242,7 @@ function LoadedEditor({ onReload, reportId, title, version, workspaceId }: Loade
 	return (
 		<RevisionActionsContext.Provider value={actions}>
 			<UnsavedChangesContext.Provider value={dirty}>
-				<header className='flex items-center gap-2 border-b px-3 py-2'>
+				<header className='flex items-center gap-2 px-3 py-2'>
 					<Button onClick={leave} size='icon-sm' title={t('app.reports.editor.back')} variant='ghost'>
 						<ArrowLeftIcon />
 						<span className='sr-only'>{t('app.reports.editor.back')}</span>
