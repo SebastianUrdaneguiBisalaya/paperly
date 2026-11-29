@@ -377,6 +377,7 @@ export const es: Translation = {
 			},
 		},
 		viewer: {
+			askAi: 'Preguntar a la IA',
 			citedText: 'Texto citado (página escaneada)',
 			close: 'Cerrar {{name}}',
 			loading: 'Abriendo el documento…',
