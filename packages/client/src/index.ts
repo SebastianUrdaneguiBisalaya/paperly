@@ -51,7 +51,19 @@ export {
 	type ReportActionKind,
 } from './chat/entries';
 export { type ReportRunStatus, useReportRun } from './chat/report-run';
-export { type ChatSelection, chatSelectionSchema, clearChatSelection, selectedLines, selectForChat, selectionInput, type TextSelection, useChatSelection } from './chat/selection';
+export {
+	type ChatSelection,
+	chatSelectionSchema,
+	clearChatSelection,
+	type ImageSelection,
+	type SelectionInput,
+	selectedLines,
+	selectForChat,
+	selectionInput,
+	type TextSelection,
+	useChatSelection,
+} from './chat/selection';
+export { uploadSelectionImage } from './chat/selection-images';
 export { type ConversationChat, chatErrorCode, historyEntries, mergeEntries, type PendingQuestion, pendingQuestion, useConversationChat } from './chat/use-conversation-chat';
 export {
 	boundingBoxSchema,
@@ -65,9 +77,12 @@ export {
 	documentsQuery,
 	documentUrlQuery,
 	documentUrlSchema,
+	figuresQuery,
 	highlightQuery,
 	highlightSchema,
+	type PageFigure,
 	type ProgressToken,
+	pageFiguresSchema,
 	progressTokenQuery,
 	progressTokenSchema,
 	retryDocument,

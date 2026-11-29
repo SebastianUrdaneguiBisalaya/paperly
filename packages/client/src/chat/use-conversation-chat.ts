@@ -19,7 +19,7 @@ import { accountKeys } from '../account/me';
 import type { ClientErrorCode } from '../api/errors';
 import { type ConversationPage, conversationKeys, conversationPath } from './conversations';
 import { type ChatEntry, fromStoredMessage, fromUIMessage } from './entries';
-import { type ChatSelection, chatSelectionSchema, selectionInput } from './selection';
+import { type ChatSelection, chatSelectionSchema, type SelectionInput, selectionInput } from './selection';
 
 /** A stored question that has no answer yet. */
 export interface PendingQuestion {
@@ -87,7 +87,7 @@ export function chatErrorCode(error: Error | undefined): ClientErrorCode | null 
 const selectionMetadataSchema = z.object({ selection: chatSelectionSchema });
 
 /** The body of sending the last user message: its text, and the selection in its metadata. */
-function lastUserBody(messages: readonly UIMessage[]): { readonly content: string; readonly selection?: ReturnType<typeof selectionInput> } {
+function lastUserBody(messages: readonly UIMessage[]): { readonly content: string; readonly selection?: SelectionInput } {
 	const last = messages.findLast(message => message.role === 'user');
 	const content = last?.parts.flatMap(part => (part.type === 'text' ? [part.text] : [])).join('') ?? '';
 	const metadata = selectionMetadataSchema.safeParse(last?.metadata);
