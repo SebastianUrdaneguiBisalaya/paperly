@@ -26,8 +26,6 @@ export interface DocumentSummary {
 	readonly name: string;
 	readonly sizeBytes: number;
 	readonly status: DocumentStatus;
-	/** A temporary URL of the first page's preview (WebP); `null` until it is rendered, or when it could not be. */
-	readonly thumbnailUrl: string | null;
 	/** Pages; `null` until the file has been read. */
 	readonly unitCount: number | null;
 }
@@ -39,20 +37,18 @@ const summaryColumns = {
 	name: documents.name,
 	sizeBytes: documents.sizeBytes,
 	status: documents.status,
-	thumbnailKey: documents.thumbnailKey,
 	unitCount: documents.unitCount,
 };
 
 /**
- * One page of the documents of the workspace, newest first, each with a
- * signed URL of its thumbnail. Stable while new documents are added: the
- * cursor points at the last row seen.
+ * One page of the documents of the workspace, newest first. Stable while new
+ * documents are added: the cursor points at the last row seen.
  *
  * @param access - From `requireWorkspaceAccess(..., 'documents:read')`.
  * @param query - The page (`cursor`, `limit`) and the optional name filter `q`.
  */
 export async function listDocuments(access: WorkspaceAccess, query: ListDocumentsQuery): Promise<DocumentResult<Page<DocumentSummary>>> {
-	const page = await attempt('database_error', 'Could not list documents.', async () => {
+	return await attempt('database_error', 'Could not list documents.', async () => {
 		// Abandoned uploads are left out, as the plan's document limit leaves them out: `total` is what counts toward it.
 		const filters = and(eq(documents.workspaceId, access.workspaceId), notAbandoned(), query.q ? ilike(documents.name, `%${escapeLike(query.q)}%`) : undefined);
 		const [rows, counted] = await Promise.all([
@@ -66,30 +62,6 @@ export async function listDocuments(access: WorkspaceAccess, query: ListDocument
 		]);
 		return toPage(rows, query.limit, countOf(counted));
 	});
-	if (!page.ok) return page;
-	const urls = await thumbnailUrls(page.data.items.flatMap(item => (item.thumbnailKey ? [item.thumbnailKey] : [])));
-	return success({ ...page.data, items: page.data.items.map(({ thumbnailKey, ...item }) => ({ ...item, thumbnailUrl: thumbnailKey ? (urls.get(thumbnailKey) ?? null) : null })) });
-}
-
-/**
- * Signs the thumbnails of a page in one call (signing makes no request).
- * Best effort: if signing fails, the documents are listed without them.
- */
-async function thumbnailUrls(keys: readonly string[]): Promise<ReadonlyMap<string, string>> {
-	if (keys.length === 0) return new Map();
-	const storage = getStorage();
-	const signed = storage.ok ? await storage.data.createDownloads(keys.map(key => ({ key }))) : storage;
-	if (!signed.ok) {
-		console.error('[documents] Could not sign the thumbnails.', signed.error);
-		return new Map();
-	}
-	// Signed in the same order as the keys.
-	return new Map(
-		keys.flatMap((key, index) => {
-			const url = signed.data[index]?.url;
-			return url ? [[key, url] as const] : [];
-		})
-	);
 }
 
 /**

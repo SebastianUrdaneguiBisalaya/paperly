@@ -1,17 +1,17 @@
 import { Suspense } from 'react';
-import { DocumentsGallery } from '../_components/documents-gallery';
+import { DocumentsTable } from '../_components/documents-table';
 
-/** Every document of the workspace in a gallery; the workspace layout already checked the access. */
+/** Every document of the workspace in a table; the workspace layout already checked the access. */
 export default function DocumentsPage({ params }: PageProps<'/[lang]/w/[workspaceId]/documents'>) {
 	return (
 		// The workspace id is URL data, so with Cache Components it is read inside <Suspense>.
 		<Suspense>
-			<DocumentsGalleryOf params={params} />
+			<DocumentsTableOf params={params} />
 		</Suspense>
 	);
 }
 
-async function DocumentsGalleryOf({ params }: { readonly params: Promise<{ readonly workspaceId: string }> }) {
+async function DocumentsTableOf({ params }: { readonly params: Promise<{ readonly workspaceId: string }> }) {
 	const { workspaceId } = await params;
-	return <DocumentsGallery workspaceId={workspaceId} />;
+	return <DocumentsTable workspaceId={workspaceId} />;
 }

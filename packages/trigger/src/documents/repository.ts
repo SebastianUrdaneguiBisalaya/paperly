@@ -17,8 +17,6 @@ export interface DocumentRecord {
 	/** Hex SHA-256 of the original file; `null` until `ingest-document` computes it. */
 	readonly sha256: string | null;
 	readonly storageKey: string;
-	/** S3 key of the first page's preview; `null` until it is rendered. */
-	readonly thumbnailKey: string | null;
 	/** The workspace owner, charged for the document's AI usage. */
 	readonly userId: string;
 	readonly workspaceId: string;
@@ -38,7 +36,6 @@ export async function loadDocument(documentId: string): Promise<DocumentRecord |
 			id: documents.id,
 			sha256: documents.sha256,
 			storageKey: documents.storageKey,
-			thumbnailKey: documents.thumbnailKey,
 			userId: workspaces.ownerId,
 			workspaceId: documents.workspaceId,
 		})
@@ -60,32 +57,6 @@ export async function setDocumentStatus(documentId: string, status: DocumentStat
 /** Stores the SHA-256 of the original file. */
 export async function setDocumentSha256(documentId: string, sha256: string): Promise<void> {
 	await db.update(documents).set({ sha256 }).where(eq(documents.id, documentId));
-}
-
-/** Processed PDFs without a thumbnail, oldest first, leaving out `skipped` (e.g. those that already failed in this run). */
-export async function documentsWithoutThumbnail(skipped: readonly string[], limit: number): Promise<readonly DocumentRecord[]> {
-	return await db
-		.select({
-			contentType: documents.contentType,
-			id: documents.id,
-			sha256: documents.sha256,
-			storageKey: documents.storageKey,
-			thumbnailKey: documents.thumbnailKey,
-			userId: workspaces.ownerId,
-			workspaceId: documents.workspaceId,
-		})
-		.from(documents)
-		.innerJoin(workspaces, eq(workspaces.id, documents.workspaceId))
-		.where(
-			and(eq(documents.status, 'ready'), eq(documents.contentType, 'application/pdf'), isNull(documents.thumbnailKey), skipped.length > 0 ? notInArray(documents.id, [...skipped]) : undefined)
-		)
-		.orderBy(asc(documents.createdAt), asc(documents.id))
-		.limit(limit);
-}
-
-/** Saves the S3 key of the document's thumbnail. */
-export async function setDocumentThumbnail(documentId: string, thumbnailKey: string): Promise<void> {
-	await db.update(documents).set({ thumbnailKey }).where(eq(documents.id, documentId));
 }
 
 /** Records how a unit was read; a retry overwrites it. */

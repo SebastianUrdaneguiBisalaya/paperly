@@ -121,7 +121,7 @@ export const en = {
 			},
 			collected: {
 				title: 'Data we process',
-				body: 'We process only the data needed to provide the Service:\n\n- Account data: name, email and password, which is stored only as an irreversible hash. If you sign in with Google, we receive your name, your email, your account identifier and your profile picture.\n- Session and security data: IP address, browser and device of each session, its start and expiry dates, and one-time verification codes.\n- Onboarding and preference data: what you will use Paperly for, your field of work or study, the language of answers and of the interface, the kinds of documents you plan to upload, your country and how you heard about us.\n- Content: the PDF files you upload and the data derived from them (text blocks with their position on the page, figure descriptions, thumbnails, chunks and embeddings for search), your conversations with their citations, the images you select in the viewer and your reports with their versions.\n- Usage and billing data: the artificial intelligence operations performed for you, with the model used and the credits spent; your plan and its period; and the information Ko-fi sends us when you purchase a paid plan (name, email, plan and amount).',
+				body: 'We process only the data needed to provide the Service:\n\n- Account data: name, email and password, which is stored only as an irreversible hash. If you sign in with Google, we receive your name, your email, your account identifier and your profile picture.\n- Session and security data: IP address, browser and device of each session, its start and expiry dates, and one-time verification codes.\n- Onboarding and preference data: what you will use Paperly for, your field of work or study, the language of answers and of the interface, the kinds of documents you plan to upload, your country and how you heard about us.\n- Content: the PDF files you upload and the data derived from them (text blocks with their position on the page, figure descriptions, chunks and embeddings for search), your conversations with their citations, the images you select in the viewer and your reports with their versions.\n- Usage and billing data: the artificial intelligence operations performed for you, with the model used and the credits spent; your plan and its period; and the information Ko-fi sends us when you purchase a paid plan (name, email, plan and amount).',
 			},
 			sensitive: {
 				title: 'Sensitive data in your documents',
@@ -308,6 +308,8 @@ export const en = {
 			},
 		},
 		sidebar: {
+			noChats: 'No chats yet.',
+			noReports: 'No reports yet.',
 			chats: 'Chats',
 			documents: 'Documents',
 			reports: 'Reports',
@@ -333,9 +335,19 @@ export const en = {
 					title: 'No documents yet',
 				},
 				title: 'Documents',
-				view: 'View {{name}}',
 			},
 			loadFailed: 'We couldn’t load the documents.',
+			table: {
+				close: 'Close',
+				columns: {
+					added: 'Added',
+					name: 'Name',
+					pages: 'Pages',
+					size: 'Size',
+					status: 'Status',
+					type: 'Type',
+				},
+			},
 			retry: 'Retry',
 			retryFailed: 'We couldn’t retry the document. Try again.',
 			retryQuotaExceeded: 'Your plan doesn’t allow processing this document again (credits or pages).',

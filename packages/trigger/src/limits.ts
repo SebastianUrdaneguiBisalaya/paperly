@@ -20,7 +20,7 @@ export const embedConcurrency = concurrencyLimit({ name: 'embed', total: 3 });
 /** Report generation (PDF export). */
 export const reportConcurrency = concurrencyLimit({ name: 'report', total: 2 });
 
-/** S3 deletions of removed documents and workspaces; `backfill-thumbnails` shares it, as maintenance work. */
+/** S3 deletions of removed documents and workspaces. */
 export const cleanupConcurrency = concurrencyLimit({ name: 'cleanup', total: 2 });
 
 /* Machines (vCPU / GB): micro 0.25/0.25, small-1x 0.5/0.5, small-2x 1/1, medium-2x 2/4. */
@@ -32,8 +32,6 @@ export const PAGE_MACHINE = 'small-1x';
 export const EMBED_MACHINE = 'small-1x';
 export const REPORT_MACHINE = 'small-2x';
 export const CLEANUP_MACHINE = 'micro';
-/** Rendering a first page with pdf.js needs more memory than `micro`. */
-export const BACKFILL_MACHINE = 'small-1x';
 
 /* Maximum compute seconds of one attempt. */
 
@@ -42,4 +40,3 @@ export const PAGE_MAX_DURATION = 600;
 export const EMBED_MAX_DURATION = 1800;
 export const REPORT_MAX_DURATION = 900;
 export const CLEANUP_MAX_DURATION = 600;
-export const BACKFILL_MAX_DURATION = 3600;

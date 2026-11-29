@@ -35,7 +35,6 @@ export {
 	type DocumentKeyInput,
 	documentPrefix,
 	documentSourceKey,
-	documentThumbnailKey,
 	documentTmpPrefix,
 	documentUploadPrefix,
 	figureAssetKey,

@@ -42,8 +42,6 @@ export const documents = pgTable(
 		sha256: text('sha256'),
 		sizeBytes: bigint('size_bytes', { mode: 'number' }).notNull(),
 		contentType: text('content_type').notNull(),
-		/** S3 key of the first page's preview (`documentThumbnailKey`); `null` until it is rendered, or when it could not be. */
-		thumbnailKey: text('thumbnail_key'),
 		/** Pages, slides or sections; `null` until the file has been read. */
 		unitCount: integer('unit_count'),
 		createdAt: createdAt(),
