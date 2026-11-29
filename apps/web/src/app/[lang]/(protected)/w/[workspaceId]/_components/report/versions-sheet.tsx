@@ -28,18 +28,18 @@ import { useLoadMore } from '../../../../_lib/use-load-more';
 interface VersionsSheetProps {
 	/** The version the editor shows; it cannot be restored. */
 	readonly currentVersionId: string | null;
-	/** Saves the editor's pending edits before a restore. */
-	readonly onBeforeRestore: () => Promise<void>;
 	readonly onOpenChange: (open: boolean) => void;
 	/** Reloads the editor with the restored version. */
 	readonly onRestored: () => void;
 	readonly open: boolean;
 	readonly reportId: string;
+	/** Whether the editor has unsaved changes; a restore waits until they are saved. */
+	readonly unsaved: boolean;
 	readonly workspaceId: string;
 }
 
 /** The history of a report, newest first and loading more on scroll; a version opens read-only and can be restored. */
-export function VersionsSheet({ currentVersionId, onBeforeRestore, onOpenChange, onRestored, open, reportId, workspaceId }: VersionsSheetProps) {
+export function VersionsSheet({ currentVersionId, onOpenChange, onRestored, open, reportId, unsaved, workspaceId }: VersionsSheetProps) {
 	const { t } = useTranslation();
 	const [selected, setSelected] = useState<VersionSummary | null>(null);
 
@@ -60,13 +60,13 @@ export function VersionsSheet({ currentVersionId, onBeforeRestore, onOpenChange,
 						<VersionView
 							current={selected.id === currentVersionId}
 							onBack={() => setSelected(null)}
-							onBeforeRestore={onBeforeRestore}
 							onRestored={() => {
 								setSelected(null);
 								onOpenChange(false);
 								onRestored();
 							}}
 							reportId={reportId}
+							unsaved={unsaved}
 							version={selected}
 							workspaceId={workspaceId}
 						/>
@@ -126,22 +126,21 @@ interface VersionViewProps {
 	/** Whether it is the current version, which is not restored. */
 	readonly current: boolean;
 	readonly onBack: () => void;
-	readonly onBeforeRestore: () => Promise<void>;
 	readonly onRestored: () => void;
 	readonly reportId: string;
+	readonly unsaved: boolean;
 	readonly version: VersionSummary;
 	readonly workspaceId: string;
 }
 
 /** A version read-only, with Restore behind a confirmation. */
-function VersionView({ current, onBack, onBeforeRestore, onRestored, reportId, version, workspaceId }: VersionViewProps) {
+function VersionView({ current, onBack, onRestored, reportId, unsaved, version, workspaceId }: VersionViewProps) {
 	const { t } = useTranslation();
 	const detail = useQuery(versionQuery(workspaceId, reportId, version.id));
 	const restore = useRestoreVersion(workspaceId, reportId);
 	const [confirming, setConfirming] = useState(false);
 
-	const confirm = async () => {
-		await onBeforeRestore();
+	const confirm = () => {
 		restore.mutate(version.id, {
 			onError: () => toast.add({ title: t('app.reports.versions.restoreFailed'), type: 'error' }),
 			onSuccess: () => {
@@ -159,7 +158,7 @@ function VersionView({ current, onBack, onBeforeRestore, onRestored, reportId, v
 					{t('app.reports.versions.back')}
 				</Button>
 				{current ? null : (
-					<Button className='ml-auto' onClick={() => setConfirming(true)} size='sm' variant='outline'>
+					<Button className='ml-auto' disabled={unsaved} onClick={() => setConfirming(true)} size='sm' title={unsaved ? t('app.reports.editor.saveFirst') : undefined} variant='outline'>
 						<HistoryIcon />
 						{t('app.reports.versions.restore')}
 					</Button>
@@ -181,7 +180,7 @@ function VersionView({ current, onBack, onBeforeRestore, onRestored, reportId, v
 					</AlertDialogHeader>
 					<AlertDialogFooter>
 						<AlertDialogCancel>{t('app.reports.versions.restoreDialog.cancel')}</AlertDialogCancel>
-						<AlertDialogAction disabled={restore.isPending} onClick={() => void confirm()}>
+						<AlertDialogAction disabled={restore.isPending} onClick={confirm}>
 							{restore.isPending ? <Spinner /> : null}
 							{t('app.reports.versions.restoreDialog.confirm')}
 						</AlertDialogAction>

@@ -269,6 +269,12 @@ export const es: Translation = {
 			newReport: 'Nuevo reporte',
 			rename: 'Renombrar',
 			editor: {
+				leaveWithoutSaving: 'Salir sin guardar',
+				save: 'Guardar',
+				saveAndLeave: 'Guardar y salir',
+				saveFirst: 'Guarda tus cambios primero',
+				unsaved: 'Cambios sin guardar',
+				unsavedTitle: 'Tienes cambios sin guardar',
 				aiFailed: 'La IA no pudo escribir este cambio. Inténtalo de nuevo.',
 				aiPlaceholder: 'Pídele a la IA que cambie la selección…',
 				ask: 'Preguntar a la IA',

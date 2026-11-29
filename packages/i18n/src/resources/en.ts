@@ -268,6 +268,12 @@ export const en = {
 			newReport: 'New report',
 			rename: 'Rename',
 			editor: {
+				leaveWithoutSaving: 'Leave without saving',
+				save: 'Save',
+				saveAndLeave: 'Save and leave',
+				saveFirst: 'Save your changes first',
+				unsaved: 'Unsaved changes',
+				unsavedTitle: 'You have unsaved changes',
 				aiFailed: 'The AI couldn’t write this change. Try again.',
 				aiPlaceholder: 'Ask the AI to change the selection…',
 				ask: 'Ask AI',

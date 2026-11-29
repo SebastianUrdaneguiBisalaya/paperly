@@ -21,6 +21,9 @@ export interface RevisionActions {
 /** The revision actions of the editor, read by the AI popover it renders. */
 export const RevisionActionsContext = createContext<RevisionActions | null>(null);
 
+/** Whether the editor has unsaved changes; the AI works on the saved version, so it waits for a save. */
+export const UnsavedChangesContext = createContext(false);
+
 const POPOVER_CLASS = 'z-50 flex w-96 max-w-[calc(100vw-2rem)] flex-col gap-2 rounded-lg border bg-popover p-2 text-popover-foreground text-sm shadow-md';
 
 /**
@@ -103,13 +106,18 @@ export function EditorAiPopover({ ai, floating }: AiPopoverProps) {
 /** The button above a selection that opens the AI prompt. */
 export function EditorAskAiButton({ ai, floating }: AskAiButtonProps) {
 	const { t } = useTranslation();
+	const unsaved = useContext(UnsavedChangesContext);
 	return (
 		<div {...floating} className='z-50'>
 			<Button
+				// The outline variant is see-through in the dark theme; over the report it needs a solid background.
+				className='bg-popover shadow-md hover:bg-accent dark:bg-popover dark:hover:bg-accent'
+				disabled={unsaved}
 				onClick={() => ai.ask()}
 				// Keeps the editor's selection when clicked.
 				onMouseDown={event => event.preventDefault()}
 				size='sm'
+				title={unsaved ? t('app.reports.editor.saveFirst') : undefined}
 				variant='outline'
 			>
 				<SparklesIcon />
