@@ -68,3 +68,17 @@ describe('titleFromMessage', () => {
 		expect(title.length).toBeLessThanOrEqual(FIRST_MESSAGE_TITLE_LENGTH);
 	});
 });
+
+describe('createConversationBodySchema with a selection', () => {
+	const selection = { documentId: '0b6f1c1e-6a3e-4a8e-9f3b-2f1a7c9d4e5b', kind: 'text', page: 4, text: '  Revenue grew 12%  ' };
+
+	test('accepts a selection and trims its text', () => {
+		expect(createConversationBodySchema.parse({ content: 'Why?', selection }).selection?.text).toBe('Revenue grew 12%');
+	});
+
+	test('rejects a selection with a malformed document, page or empty text', () => {
+		expect(createConversationBodySchema.safeParse({ content: 'Why?', selection: { ...selection, documentId: 'nope' } }).success).toBe(false);
+		expect(createConversationBodySchema.safeParse({ content: 'Why?', selection: { ...selection, page: 0 } }).success).toBe(false);
+		expect(createConversationBodySchema.safeParse({ content: 'Why?', selection: { ...selection, text: '  ' } }).success).toBe(false);
+	});
+});

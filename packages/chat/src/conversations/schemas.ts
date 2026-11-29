@@ -20,8 +20,8 @@ const titleSchema = z.string().trim().min(1).max(MAX_CONVERSATION_TITLE_LENGTH);
 /** Characters of the first message kept as the title of a new conversation. */
 export const FIRST_MESSAGE_TITLE_LENGTH = 80;
 
-/** Body of creating a conversation: its first message, which also titles it. */
-export const createConversationBodySchema = z.object({ content: sendMessageBodySchema.shape.content });
+/** Body of creating a conversation: its first message (with what it is about, if anything), which also titles it. */
+export const createConversationBodySchema = sendMessageBodySchema;
 
 /**
  * The title of a conversation started with a message: its first

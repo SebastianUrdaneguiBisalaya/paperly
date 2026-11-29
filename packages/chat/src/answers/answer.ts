@@ -10,17 +10,19 @@ import { type CatalogModel, computeCost, fromLanguageModelUsage, languageModel, 
 import { can, type WorkspaceAccess } from '@paperly/auth';
 import { checkQuota, recordUsage, type UsageFeature } from '@paperly/billing';
 import { db } from '@paperly/database';
-import { conversations, messageCitations, messages } from '@paperly/database/schema';
+import { conversations, type MessageSelection, messageCitations, messages } from '@paperly/database/schema';
 import { searchWorkspace } from '@paperly/rag';
 import { createUIMessageStream, createUIMessageStreamResponse, isStepCount, type LanguageModelUsage, type ModelMessage, streamText } from 'ai';
 import { and, desc, eq, isNull, lt, or, sql } from 'drizzle-orm';
 import { findConversation } from '../conversations/conversations';
-import { attempt, type ChatFailure, type ChatResult, failure, fromBilling, success } from '../errors';
+import { attempt, type ChatResult, failure, fromBilling, success } from '../errors';
 import { type ChatSource, citedSources, toSources } from './citations';
 import { type MessagePart, messagePartsSchema, partsText, stepsToParts, toModelMessages } from './parts';
 import { chatSystem } from './prompts';
 import { REPORT_TOOLS_RULES, reportTools } from './report-tools';
 import type { SendMessageBody } from './schemas';
+import { resolveSelection } from './selection';
+import { selectionQuery, withSelection } from './selection-text';
 
 /** Previous messages sent to the model with each question. */
 export const HISTORY_MESSAGES = 20;
@@ -59,7 +61,7 @@ export const ANSWER_CLAIM_MS = 5 * 60_000;
  * @returns The streamed response, or `not_found`, `conflict` (an answer is being generated), `quota_exceeded`, or a `*_error`.
  */
 export async function answerMessage(access: WorkspaceAccess, conversationId: string, body: SendMessageBody): Promise<ChatResult<Response>> {
-	return await answer(access, conversationId, body.content);
+	return await answer(access, conversationId, body);
 }
 
 /**
@@ -81,21 +83,28 @@ export async function answerPendingMessage(access: WorkspaceAccess, conversation
  * answer is stored, so a reload while it streams does not answer the same
  * question twice; it is released when the answer cannot start.
  *
- * @param content - A new question to store, or `null` to answer the last stored message.
+ * @param body - A new question to store (with its selection), or `null` to answer the last stored message.
  */
-async function answer(access: WorkspaceAccess, conversationId: string, content: string | null): Promise<ChatResult<Response>> {
+async function answer(access: WorkspaceAccess, conversationId: string, body: SendMessageBody | null): Promise<ChatResult<Response>> {
 	const conversation = await findConversation(access, conversationId);
 	if (!conversation.ok) return conversation;
 	const claimed = await claimAnswer(conversationId);
 	if (!claimed.ok) return claimed;
-	const started = await startAnswer(access, conversationId, content);
+	const started = await startAnswer(access, conversationId, body);
 	if (!started.ok) await releaseAnswer(conversationId);
 	return started;
 }
 
-async function startAnswer(access: WorkspaceAccess, conversationId: string, content: string | null): Promise<ChatResult<Response>> {
-	const question = content ?? (await pendingQuestion(conversationId));
-	if (typeof question !== 'string') return question;
+/** A question with the selection it is about. */
+interface Question {
+	readonly content: string;
+	readonly selection: MessageSelection | null;
+}
+
+async function startAnswer(access: WorkspaceAccess, conversationId: string, body: SendMessageBody | null): Promise<ChatResult<Response>> {
+	const asked = body ? await newQuestion(access, body) : await pendingQuestion(conversationId);
+	if (!asked.ok) return asked;
+	const question = asked.data;
 
 	const quota = await checkQuota(access.userId, { kind: 'ai_request' });
 	if (!quota.ok) return fromBilling(quota.error);
@@ -109,13 +118,13 @@ async function startAnswer(access: WorkspaceAccess, conversationId: string, cont
 	const history = await loadHistory(conversationId);
 	if (!history.ok) return history;
 
-	const found = await searchWorkspace({ query: question, topK: SOURCES_PER_ANSWER, workspaceId: access.workspaceId });
+	const found = await searchWorkspace({ query: selectionQuery(question.content, question.selection), topK: SOURCES_PER_ANSWER, workspaceId: access.workspaceId });
 	if (!found.ok) return failure('ai_error', found.error.message, found.error);
 	const recorded = await recordUsage({ cost: found.data.cost, feature: 'embedding', provider: found.data.provider, userId: access.userId, workspaceId: access.workspaceId });
 	if (!recorded.ok) console.error('[chat] Could not record the query embedding usage.', recorded.error);
 
-	if (content !== null) {
-		const stored = await attempt('Could not store the message.', () => db.insert(messages).values({ content, conversationId, role: 'user' }));
+	if (body) {
+		const stored = await attempt('Could not store the message.', () => db.insert(messages).values({ content: question.content, conversationId, role: 'user', selection: question.selection }));
 		if (!stored.ok) return stored;
 	}
 
@@ -124,7 +133,7 @@ async function startAnswer(access: WorkspaceAccess, conversationId: string, cont
 	const withReports = can(access.role, 'reports:write');
 	const system = chatSystem(found.data.results);
 	const result = streamText({
-		messages: content === null ? [...history.data] : [...history.data, { content, role: 'user' }],
+		messages: body ? [...history.data, { content: withSelection(question.content, question.selection), role: 'user' }] : [...history.data],
 		model: model.data,
 		onAbort: () => releaseAnswer(conversationId),
 		onEnd: async ({ steps, totalUsage }) => {
@@ -160,14 +169,26 @@ async function startAnswer(access: WorkspaceAccess, conversationId: string, cont
 	return success(createUIMessageStreamResponse({ stream }));
 }
 
+/** A new question, with its selection checked against the workspace. */
+async function newQuestion(access: WorkspaceAccess, body: SendMessageBody): Promise<ChatResult<Question>> {
+	if (!body.selection) return success({ content: body.content, selection: null });
+	const selection = await resolveSelection(access, body.selection);
+	return selection.ok ? success({ content: body.content, selection: selection.data }) : selection;
+}
+
 /** The last message of the conversation when it is a question without an answer; `conflict` otherwise. */
-async function pendingQuestion(conversationId: string): Promise<string | ChatFailure> {
+async function pendingQuestion(conversationId: string): Promise<ChatResult<Question>> {
 	const rows = await attempt('Could not load the last message.', () =>
-		db.select({ content: messages.content, role: messages.role }).from(messages).where(eq(messages.conversationId, conversationId)).orderBy(desc(messages.createdAt), desc(messages.id)).limit(1)
+		db
+			.select({ content: messages.content, role: messages.role, selection: messages.selection })
+			.from(messages)
+			.where(eq(messages.conversationId, conversationId))
+			.orderBy(desc(messages.createdAt), desc(messages.id))
+			.limit(1)
 	);
 	if (!rows.ok) return rows;
 	const [last] = rows.data;
-	return last?.role === 'user' ? last.content : failure('conflict', 'No message is waiting for an answer.');
+	return last?.role === 'user' ? success({ content: last.content, selection: last.selection }) : failure('conflict', 'No message is waiting for an answer.');
 }
 
 /**
@@ -204,14 +225,15 @@ async function releaseAnswer(conversationId: string): Promise<void> {
 async function loadHistory(conversationId: string): Promise<ChatResult<readonly ModelMessage[]>> {
 	const rows = await attempt('Could not load the history.', () =>
 		db
-			.select({ content: messages.content, parts: messages.parts, role: messages.role })
+			.select({ content: messages.content, parts: messages.parts, role: messages.role, selection: messages.selection })
 			.from(messages)
 			.where(eq(messages.conversationId, conversationId))
 			.orderBy(desc(messages.createdAt), desc(messages.id))
 			.limit(HISTORY_MESSAGES)
 	);
 	if (!rows.ok) return rows;
-	return success(toModelMessages([...rows.data].reverse()));
+	// Earlier questions keep the text they were about.
+	return success(toModelMessages([...rows.data].reverse().map(row => ({ ...row, content: withSelection(row.content, row.selection) }))));
 }
 
 /**
