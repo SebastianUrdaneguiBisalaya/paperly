@@ -14,6 +14,7 @@ import { useLoadMore } from '../../../../_lib/use-load-more';
 import { useWorkspaceHref } from '../../../../_lib/use-workspace-href';
 import { ChatComposer } from './chat-composer';
 import { ChatEntryView } from './chat-entry';
+import { Thinking } from './thinking';
 
 /** How close to the bottom (px) still counts as following the answer. */
 const FOLLOW_THRESHOLD = 120;
@@ -70,7 +71,7 @@ function Conversation({ conversationId, workspaceId }: { readonly conversationId
 					{entries.map((entry, index) => (
 						<ChatEntryView entry={entry} key={entry.id} streaming={chat.status === 'streaming' && index === entries.length - 1 && entry.role === 'assistant'} />
 					))}
-					{chat.status === 'submitted' ? <Spinner /> : null}
+					{chat.status === 'submitted' ? <Thinking /> : null}
 				</MessageGroup>
 			</div>
 			{chat.errorCode ? <SendError code={chat.errorCode} /> : null}

@@ -7,6 +7,7 @@ import { type ComponentProps, useMemo } from 'react';
 import { Streamdown } from 'streamdown';
 import { CitationLink, CitationSources } from './citation';
 import { ReportTrace } from './report-trace';
+import { Thinking } from './thinking';
 
 interface ChatEntryViewProps {
 	readonly entry: ChatEntry;
@@ -42,6 +43,8 @@ export function ChatEntryView({ entry, streaming }: ChatEntryViewProps) {
 			</Message>
 		);
 	}
+	// The sources arrive before the first words, so a streaming answer can still be empty.
+	if (streaming && entry.parts.every(part => part.type === 'text' && part.text.trim() === '')) return <Thinking />;
 	return (
 		<Message>
 			<MessageContent className='flex min-w-0 flex-col gap-2'>
