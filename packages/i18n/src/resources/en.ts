@@ -19,7 +19,7 @@ export const en = {
 		termsPage: {
 			identification: {
 				title: 'Identification and acceptance',
-				body: 'These Terms and Conditions (the “Terms”) govern access to and use of Paperly, a web platform for talking with documents through artificial intelligence (the “Service”), provided by Paperly (“Paperly” or “we”). By creating an account, signing in or using the Service, you declare that you have read, understood and accepted these Terms and the Privacy Policy, which forms an integral part of them.\n\nIf you do not agree with any of their provisions, you must not use the Service. If you use Paperly on behalf of an organization, you declare that you have sufficient authority to bind it to these Terms.',
+				body: 'These Terms and Conditions (the “Terms”) govern access to and use of Paperly, a web platform for talking with documents through artificial intelligence (the “Service”), operated by an individual domiciled in Peru (“Paperly” or “we”). By creating an account, signing in or using the Service, you declare that you have read, understood and accepted these Terms and the Privacy Policy, which forms an integral part of them.\n\nIf you do not agree with any of their provisions, you must not use the Service. If you use Paperly on behalf of an organization, you declare that you have sufficient authority to bind it to these Terms.',
 			},
 			definitions: {
 				title: 'Definitions',
@@ -39,7 +39,7 @@ export const en = {
 			},
 			confidentiality: {
 				title: 'Privacy and confidentiality of your files',
-				body: 'The files you upload and all the content of your workspaces are private. Only the members of each workspace can access them; today, every workspace has a single member: you. Paperly does not publish, share, sell or transfer your Content to third parties, nor use it for advertising or to train artificial intelligence models.\n\nPaperly staff do not access the content of your documents unless (a) you expressly ask us to in order to provide support, (b) it is necessary to investigate a security incident or a use contrary to these Terms, or (c) a law or an order of a competent authority requires it. In those cases, access is limited to what is strictly necessary.\n\nTo provide the Service, your Content is processed by the providers described in the Privacy Policy, who act on behalf of Paperly under confidentiality and security obligations.',
+				body: 'The files you upload and all the content of your workspaces are private. Only the members of each workspace can access them; today, every workspace has a single member: you. Paperly does not publish, share, sell or transfer your Content to third parties, nor use it for advertising or to train artificial intelligence models.\n\nWe do not access the content of your documents unless (a) you expressly ask us to in order to provide support, (b) it is necessary to investigate a security incident or a use contrary to these Terms, or (c) a law or an order of a competent authority requires it. In those cases, access is limited to what is strictly necessary.\n\nTo provide the Service, your Content is processed by the providers described in the Privacy Policy, who act on behalf of Paperly under confidentiality and security obligations.',
 			},
 			ownership: {
 				title: 'Ownership of Content and permission to use it',
@@ -47,7 +47,7 @@ export const en = {
 			},
 			intellectualProperty: {
 				title: 'Intellectual property of Paperly',
-				body: 'The software, brand, logo, design, interface and other elements of the Service are owned by Paperly or its licensors and are protected by intellectual property law. These Terms grant you no rights over them other than the right to use the Service as set out here.',
+				body: 'The software, name, logo, design, interface and other elements of the Service are owned by the operator of Paperly or its licensors and are protected by intellectual property law. These Terms grant you no rights over them other than the right to use the Service as set out here.',
 			},
 			ai: {
 				title: 'Outputs generated with artificial intelligence',
@@ -113,7 +113,7 @@ export const en = {
 		privacyPage: {
 			controller: {
 				title: 'Data controller',
-				body: 'Paperly is the owner of the personal data bank of its users and the controller of the data described in this Privacy Policy (the “Policy”). You can contact us about any matter related to your personal data at {{emails}}.\n\nThis Policy explains which personal data we process, for what purposes, who processes it on our behalf, where it is stored, how long it is kept and how you can exercise your rights.',
+				body: 'Paperly is operated by an individual domiciled in Peru, who is the controller of the personal data described in this Privacy Policy (the “Policy”). You can contact us about any matter related to your personal data at {{emails}}.\n\nThis Policy explains which personal data we process, for what purposes, who processes it on our behalf, where it is stored, how long it is kept and how you can exercise your rights.',
 			},
 			legalFramework: {
 				title: 'Legal framework',
@@ -137,7 +137,7 @@ export const en = {
 			},
 			confidentiality: {
 				title: 'Confidentiality of your files',
-				body: "Your files and all the content of your workspaces are private and confidential. They are stored separately per workspace and only the members of that workspace can access them; today, every workspace has a single member: you. Any request for resources of someone else's workspace is rejected as if the resource did not exist.\n\nWe do not publish, share, sell or transfer your Content. Paperly staff do not access it unless you ask for support, it is necessary to handle a security incident or misuse, or a law or an order of a competent authority requires it, and always limited to what is strictly necessary.",
+				body: "Your files and all the content of your workspaces are private and confidential. They are stored separately per workspace and only the members of that workspace can access them; today, every workspace has a single member: you. Any request for resources of someone else's workspace is rejected as if the resource did not exist.\n\nWe do not publish, share, sell or transfer your Content. We do not access it unless you ask for support, it is necessary to handle a security incident or misuse, or a law or an order of a competent authority requires it, and always limited to what is strictly necessary.",
 			},
 			ai: {
 				title: 'Processing with artificial intelligence',

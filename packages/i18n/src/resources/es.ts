@@ -21,7 +21,7 @@ export const es: Translation = {
 		termsPage: {
 			identification: {
 				title: 'Identificación y aceptación',
-				body: 'Estos Términos y Condiciones (los «Términos») regulan el acceso y uso de Paperly, una plataforma web que permite conversar con documentos mediante inteligencia artificial (el «Servicio»), prestada por Paperly («Paperly» o «nosotros»). Al crear una cuenta, iniciar sesión o usar el Servicio declaras haber leído, entendido y aceptado estos Términos y la Política de Privacidad, que forma parte integrante de ellos.\n\nSi no estás de acuerdo con alguna de sus disposiciones, no debes usar el Servicio. Si usas Paperly en nombre de una organización, declaras contar con facultades suficientes para obligarla conforme a estos Términos.',
+				body: 'Estos Términos y Condiciones (los «Términos») regulan el acceso y uso de Paperly, una plataforma web que permite conversar con documentos mediante inteligencia artificial (el «Servicio»), operada por una persona natural domiciliada en el Perú («Paperly» o «nosotros»). Al crear una cuenta, iniciar sesión o usar el Servicio declaras haber leído, entendido y aceptado estos Términos y la Política de Privacidad, que forma parte integrante de ellos.\n\nSi no estás de acuerdo con alguna de sus disposiciones, no debes usar el Servicio. Si usas Paperly en nombre de una organización, declaras contar con facultades suficientes para obligarla conforme a estos Términos.',
 			},
 			definitions: {
 				title: 'Definiciones',
@@ -41,7 +41,7 @@ export const es: Translation = {
 			},
 			confidentiality: {
 				title: 'Privacidad y confidencialidad de tus archivos',
-				body: 'Los archivos que subes y todo el contenido de tus espacios de trabajo son privados. Solo pueden acceder a ellos los miembros de cada espacio de trabajo; hoy, cada espacio de trabajo tiene un único miembro: tú. Paperly no publica, no comparte, no vende ni cede tu Contenido a terceros, ni lo usa con fines publicitarios o para entrenar modelos de inteligencia artificial.\n\nEl personal de Paperly no accede al contenido de tus documentos, salvo que (a) nos lo solicites expresamente para brindarte soporte, (b) sea necesario para investigar un incidente de seguridad o un uso contrario a estos Términos, o (c) lo exija una ley o un mandato de autoridad competente. En esos casos, el acceso se limita a lo estrictamente necesario.\n\nPara prestar el Servicio, tu Contenido es procesado por los proveedores descritos en la Política de Privacidad, que actúan por encargo de Paperly y bajo obligaciones de confidencialidad y seguridad.',
+				body: 'Los archivos que subes y todo el contenido de tus espacios de trabajo son privados. Solo pueden acceder a ellos los miembros de cada espacio de trabajo; hoy, cada espacio de trabajo tiene un único miembro: tú. Paperly no publica, no comparte, no vende ni cede tu Contenido a terceros, ni lo usa con fines publicitarios o para entrenar modelos de inteligencia artificial.\n\nNo accedemos al contenido de tus documentos, salvo que (a) nos lo solicites expresamente para brindarte soporte, (b) sea necesario para investigar un incidente de seguridad o un uso contrario a estos Términos, o (c) lo exija una ley o un mandato de autoridad competente. En esos casos, el acceso se limita a lo estrictamente necesario.\n\nPara prestar el Servicio, tu Contenido es procesado por los proveedores descritos en la Política de Privacidad, que actúan por encargo de Paperly y bajo obligaciones de confidencialidad y seguridad.',
 			},
 			ownership: {
 				title: 'Titularidad del Contenido y autorización de uso',
@@ -49,7 +49,7 @@ export const es: Translation = {
 			},
 			intellectualProperty: {
 				title: 'Propiedad intelectual de Paperly',
-				body: 'El software, la marca, el logotipo, el diseño, la interfaz y los demás elementos del Servicio son de titularidad de Paperly o de sus licenciantes y están protegidos por la legislación de propiedad intelectual. Estos Términos no te otorgan ningún derecho sobre ellos, salvo el de usar el Servicio conforme a lo aquí establecido.',
+				body: 'El software, el nombre, el logotipo, el diseño, la interfaz y los demás elementos del Servicio son de titularidad de quien opera Paperly o de sus licenciantes y están protegidos por la legislación de propiedad intelectual. Estos Términos no te otorgan ningún derecho sobre ellos, salvo el de usar el Servicio conforme a lo aquí establecido.',
 			},
 			ai: {
 				title: 'Resultados generados con inteligencia artificial',
@@ -115,7 +115,7 @@ export const es: Translation = {
 		privacyPage: {
 			controller: {
 				title: 'Responsable del tratamiento',
-				body: 'Paperly es el titular del banco de datos personales de sus usuarios y el responsable del tratamiento de los datos descritos en esta Política de Privacidad (la «Política»). Puedes contactarnos para cualquier asunto relacionado con tus datos personales en {{emails}}.\n\nEsta Política explica qué datos personales tratamos, con qué finalidades, quiénes los tratan por nuestro encargo, dónde se almacenan, durante cuánto tiempo se conservan y cómo puedes ejercer tus derechos.',
+				body: 'Paperly es operado por una persona natural domiciliada en el Perú, que es la responsable del tratamiento de los datos personales descritos en esta Política de Privacidad (la «Política»). Puedes contactarnos para cualquier asunto relacionado con tus datos personales en {{emails}}.\n\nEsta Política explica qué datos personales tratamos, con qué finalidades, quiénes los tratan por nuestro encargo, dónde se almacenan, durante cuánto tiempo se conservan y cómo puedes ejercer tus derechos.',
 			},
 			legalFramework: {
 				title: 'Marco legal',
@@ -139,7 +139,7 @@ export const es: Translation = {
 			},
 			confidentiality: {
 				title: 'Confidencialidad de tus archivos',
-				body: 'Tus archivos y todo el contenido de tus espacios de trabajo son privados y confidenciales. Se almacenan separados por espacio de trabajo y solo pueden acceder a ellos los miembros de ese espacio; hoy, cada espacio de trabajo tiene un único miembro: tú. Cualquier solicitud a recursos de un espacio de trabajo ajeno se rechaza como si el recurso no existiera.\n\nNo publicamos, compartimos, vendemos ni cedemos tu Contenido. El personal de Paperly no accede a él salvo que lo solicites para soporte, sea necesario para atender un incidente de seguridad o un uso indebido, o lo exija una ley o un mandato de autoridad competente, y siempre limitado a lo estrictamente necesario.',
+				body: 'Tus archivos y todo el contenido de tus espacios de trabajo son privados y confidenciales. Se almacenan separados por espacio de trabajo y solo pueden acceder a ellos los miembros de ese espacio; hoy, cada espacio de trabajo tiene un único miembro: tú. Cualquier solicitud a recursos de un espacio de trabajo ajeno se rechaza como si el recurso no existiera.\n\nNo publicamos, compartimos, vendemos ni cedemos tu Contenido. No accedemos a él salvo que lo solicites para soporte, sea necesario para atender un incidente de seguridad o un uso indebido, o lo exija una ley o un mandato de autoridad competente, y siempre limitado a lo estrictamente necesario.',
 			},
 			ai: {
 				title: 'Tratamiento con inteligencia artificial',
