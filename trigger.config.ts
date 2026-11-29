@@ -21,6 +21,8 @@ export default defineConfig({
 	dirs: ['packages/trigger'],
 	build: {
 		// Native (canvas), worker-based (pdf.js) and asset-loading (react-pdf: fonts, WASM layout) packages must load from node_modules, not the bundle.
-		external: ['@napi-rs/canvas', 'pdfjs-dist', '@react-pdf/renderer'],
+		// React too: the external react-pdf renderer uses the node_modules copy, so a bundled React would be a second
+		// instance whose hooks the renderer never sets up ("Invalid hook call" in the PDF blocks).
+		external: ['@napi-rs/canvas', 'pdfjs-dist', '@react-pdf/renderer', 'react'],
 	},
 });
