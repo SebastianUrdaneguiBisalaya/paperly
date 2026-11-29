@@ -1,14 +1,14 @@
 'use client';
 
-import { type CitationHighlight, type DocumentSummary, documentUrlQuery, highlightQuery, toViewportRect } from '@paperly/client';
+import { type CitationHighlight, type DocumentSummary, documentUrlQuery, highlightQuery, selectedLines, selectForChat, toViewportRect } from '@paperly/client';
 import { useTranslation } from '@paperly/i18n/react';
 import { Button } from '@paperly/ui/components/button';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@paperly/ui/components/empty';
 import { Spinner } from '@paperly/ui/components/spinner';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeftIcon, ChevronRightIcon, FileWarningIcon } from 'lucide-react';
+import { ChevronLeftIcon, ChevronRightIcon, FileWarningIcon, SparklesIcon } from 'lucide-react';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { loadPdfjs } from '../../../_lib/pdf';
 
 interface DocumentViewerProps {
@@ -26,7 +26,8 @@ interface DocumentViewerProps {
 /**
  * The original file rendered with pdf.js, one page at a time, with the cited
  * blocks highlighted. Blocks of scanned pages have no position, so their text
- * is shown below the page instead.
+ * is shown below the page instead. The text of digital pages can be selected
+ * and asked about in the chat; scanned pages have no text to select.
  */
 export function DocumentViewer({ blocks, document, documentId, onPageChange, page, workspaceId }: DocumentViewerProps) {
 	const { t } = useTranslation();
@@ -36,10 +37,24 @@ export function DocumentViewer({ blocks, document, documentId, onPageChange, pag
 	if (document?.status === 'failed') {
 		return <ViewerState icon={<FileWarningIcon />} title={t('app.viewer.failed.title')} description={t('app.viewer.failed.description')} />;
 	}
-	return <PdfViewer blocks={blocks} documentId={documentId} key={documentId} onPageChange={onPageChange} page={page} workspaceId={workspaceId} />;
+	return (
+		<PdfViewer
+			blocks={blocks}
+			documentId={documentId}
+			documentName={document?.name ?? t('app.viewer.untitled')}
+			key={documentId}
+			onPageChange={onPageChange}
+			page={page}
+			workspaceId={workspaceId}
+		/>
+	);
 }
 
-function PdfViewer({ blocks, documentId, onPageChange, page, workspaceId }: Omit<DocumentViewerProps, 'document'>) {
+interface PdfViewerProps extends Omit<DocumentViewerProps, 'document'> {
+	readonly documentName: string;
+}
+
+function PdfViewer({ blocks, documentId, documentName, onPageChange, page, workspaceId }: PdfViewerProps) {
 	const { t } = useTranslation();
 	// The URL is read once per open document: a refetch would reload the PDF.
 	const url = useQuery({ ...documentUrlQuery(workspaceId, documentId), refetchOnReconnect: false, refetchOnWindowFocus: false });
@@ -77,7 +92,7 @@ function PdfViewer({ blocks, documentId, onPageChange, page, workspaceId }: Omit
 				</Button>
 			</div>
 			<div className='min-h-0 flex-1 overflow-auto bg-muted/40 p-4'>
-				<PdfPage highlight={highlight.data} pageNumber={current} pdf={pdf} />
+				<PdfPage documentId={documentId} documentName={documentName} highlight={highlight.data} pageNumber={current} pdf={pdf} />
 				{highlight.data?.text ? <CitedText text={highlight.data.text} /> : null}
 			</div>
 		</div>
@@ -85,17 +100,27 @@ function PdfViewer({ blocks, documentId, onPageChange, page, workspaceId }: Omit
 }
 
 interface PdfPageProps {
+	readonly documentId: string;
+	readonly documentName: string;
 	readonly highlight: CitationHighlight | undefined;
 	readonly pageNumber: number;
 	readonly pdf: PDFDocumentProxy;
 }
 
-/** One page on a canvas as wide as the panel, sharp on high-density screens, with the highlight boxes of that page on top. */
-function PdfPage({ highlight, pageNumber, pdf }: PdfPageProps) {
+/**
+ * One page on a canvas as wide as the panel, sharp on high-density screens,
+ * with its text layer (selectable text, empty on scanned pages) and the
+ * highlight boxes of that page on top.
+ */
+function PdfPage({ documentId, documentName, highlight, pageNumber, pdf }: PdfPageProps) {
+	const { t } = useTranslation();
 	const containerRef = useRef<HTMLDivElement>(null);
+	const pageRef = useRef<HTMLDivElement>(null);
 	const canvasRef = useRef<HTMLCanvasElement>(null);
+	const textLayerRef = useRef<HTMLDivElement>(null);
 	const [width, setWidth] = useState(0);
 	const [transform, setTransform] = useState<readonly number[] | null>(null);
+	const selection = usePageSelection(textLayerRef, pageRef);
 
 	useEffect(() => {
 		const element = containerRef.current;
@@ -107,12 +132,14 @@ function PdfPage({ highlight, pageNumber, pdf }: PdfPageProps) {
 
 	useEffect(() => {
 		const canvas = canvasRef.current;
-		if (!canvas || width === 0) return;
+		const textLayer = textLayerRef.current;
+		const pageElement = pageRef.current;
+		if (!canvas || !textLayer || !pageElement || width === 0) return;
 		let cancelled = false;
 		let cancelRender: (() => void) | undefined;
-		void pdf
-			.getPage(pageNumber)
-			.then(page => {
+		let cancelText: (() => void) | undefined;
+		void Promise.all([pdf.getPage(pageNumber), loadPdfjs()])
+			.then(([page, pdfjs]) => {
 				if (cancelled) return;
 				const viewport = page.getViewport({ scale: width / page.getViewport({ scale: 1 }).width });
 				const ratio = window.devicePixelRatio || 1;
@@ -123,21 +150,34 @@ function PdfPage({ highlight, pageNumber, pdf }: PdfPageProps) {
 				const task = page.render({ canvas, transform: ratio === 1 ? undefined : [ratio, 0, 0, ratio, 0, 0], viewport });
 				cancelRender = () => task.cancel();
 				setTransform(viewport.transform);
-				return task.promise;
+				// The text layer sizes itself and its text with this variable.
+				pageElement.style.setProperty('--total-scale-factor', String(viewport.scale));
+				textLayer.replaceChildren();
+				const text = new pdfjs.TextLayer({ container: textLayer, textContentSource: page.streamTextContent(), viewport });
+				cancelText = () => text.cancel();
+				return Promise.all([task.promise, text.render()]);
 			})
 			// A cancelled render rejects; the next one replaces it.
 			.catch(() => undefined);
 		return () => {
 			cancelled = true;
 			cancelRender?.();
+			cancelText?.();
 		};
 	}, [pdf, pageNumber, width]);
+
+	const ask = () => {
+		if (!selection) return;
+		selectForChat({ documentId, documentName, kind: 'text', lines: selection.lines, page: pageNumber, text: selection.text });
+		selection.dismiss();
+	};
 
 	const boxes = highlight?.boxes.filter(box => box.page === pageNumber) ?? [];
 	return (
 		<div className='mx-auto w-full max-w-4xl' ref={containerRef}>
-			<div className='relative w-fit bg-white shadow-sm'>
+			<div className='relative w-fit bg-white shadow-sm' ref={pageRef}>
 				<canvas ref={canvasRef} />
+				<div className='textLayer' ref={textLayerRef} />
 				{transform
 					? boxes.map(box => {
 							const rect = toViewportRect(box.bbox, transform);
@@ -151,9 +191,77 @@ function PdfPage({ highlight, pageNumber, pdf }: PdfPageProps) {
 							);
 						})
 					: null}
+				{selection ? (
+					<Button
+						className='absolute z-10 shadow-md'
+						onClick={ask}
+						// Keeps the selection when clicked.
+						onMouseDown={event => event.preventDefault()}
+						size='sm'
+						style={{ left: selection.left, top: selection.top }}
+					>
+						<SparklesIcon />
+						{t('app.viewer.askAi')}
+					</Button>
+				) : null}
 			</div>
 		</div>
 	);
+}
+
+/** Pixels between the selection and the "Ask AI" button below it. */
+const ASK_OFFSET = 6;
+
+interface PageSelection {
+	/** Hides the button until the next selection. */
+	readonly dismiss: () => void;
+	/** Where the button goes, in pixels from the page's top left corner. */
+	readonly left: number;
+	readonly lines: number;
+	readonly text: string;
+	readonly top: number;
+}
+
+/**
+ * The text selected in a page's text layer, with where to show "Ask AI"
+ * (below the last selected line). `null` when nothing in the page is selected.
+ */
+function usePageSelection(textLayerRef: RefObject<HTMLDivElement | null>, pageRef: RefObject<HTMLDivElement | null>): PageSelection | null {
+	const [selection, setSelection] = useState<Omit<PageSelection, 'dismiss'> | null>(null);
+	const dismiss = useCallback(() => setSelection(null), []);
+
+	useEffect(() => {
+		const read = () => {
+			const current = window.getSelection();
+			const layer = textLayerRef.current;
+			const page = pageRef.current;
+			if (!current || current.isCollapsed || current.rangeCount === 0 || !layer || !page) return setSelection(null);
+			const range = current.getRangeAt(0);
+			if (!layer.contains(range.commonAncestorContainer)) return setSelection(null);
+			const picked = selectedLines(current.toString());
+			if (!picked) return setSelection(null);
+			const rects = range.getClientRects();
+			const last = rects[rects.length - 1];
+			if (!last) return setSelection(null);
+			const box = page.getBoundingClientRect();
+			// Under the start of the last line, so the button stays inside the page.
+			setSelection({ ...picked, left: Math.max(0, last.left - box.left), top: last.bottom - box.top + ASK_OFFSET });
+		};
+		// Read once the mouse or the keyboard is done, not on every change while dragging.
+		const clear = () => {
+			if (window.getSelection()?.isCollapsed) setSelection(null);
+		};
+		document.addEventListener('mouseup', read);
+		document.addEventListener('keyup', read);
+		document.addEventListener('selectionchange', clear);
+		return () => {
+			document.removeEventListener('mouseup', read);
+			document.removeEventListener('keyup', read);
+			document.removeEventListener('selectionchange', clear);
+		};
+	}, [pageRef, textLayerRef]);
+
+	return selection ? { ...selection, dismiss } : null;
 }
 
 /** The text of cited blocks on scanned pages, which have no position to highlight. */

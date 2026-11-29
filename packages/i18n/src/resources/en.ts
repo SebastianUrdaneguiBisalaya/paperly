@@ -376,6 +376,7 @@ export const en = {
 			},
 		},
 		viewer: {
+			askAi: 'Ask AI',
 			citedText: 'Cited text (scanned page)',
 			close: 'Close {{name}}',
 			loading: 'Opening the document…',

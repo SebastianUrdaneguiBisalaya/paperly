@@ -51,6 +51,7 @@ export {
 	type ReportActionKind,
 } from './chat/entries';
 export { type ReportRunStatus, useReportRun } from './chat/report-run';
+export { type ChatSelection, clearChatSelection, selectedLines, selectForChat, type TextSelection, useChatSelection } from './chat/selection';
 export { type ConversationChat, chatErrorCode, historyEntries, mergeEntries, type PendingQuestion, pendingQuestion, useConversationChat } from './chat/use-conversation-chat';
 export {
 	boundingBoxSchema,
