@@ -123,7 +123,7 @@ export function OnboardingQuestionnaire() {
 		setPending(true);
 		const saved = await save(answers.data);
 		if (saved) {
-			router.replace('/');
+			router.replace('/home');
 			return;
 		}
 		setPending(false);

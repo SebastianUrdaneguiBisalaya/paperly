@@ -44,7 +44,7 @@ async function OnboardingGate({ children }: { readonly children: ReactNode }) {
 	if (!session.ok) redirect('/auth/sign-in');
 
 	const onboarding = await getOnboarding(session.data.user.id);
-	if (onboarding.ok && onboarding.data.completed) redirect('/');
+	if (onboarding.ok && onboarding.data.completed) redirect('/home');
 
 	return children;
 }

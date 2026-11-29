@@ -11,6 +11,9 @@ export const es: Translation = {
 	metadata: {
 		description: 'Conversa con tus documentos, con memoria.',
 	},
+	landing: {
+		open: 'Abrir Paperly',
+	},
 	legal: {
 		privacy: 'Política de privacidad',
 		terms: 'Términos y condiciones',

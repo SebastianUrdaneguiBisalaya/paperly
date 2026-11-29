@@ -2,11 +2,12 @@ import { isLocale, LOCALE_COOKIE, resolveLocale } from '@paperly/i18n';
 import { getSessionCookie } from 'better-auth/cookies';
 import { type NextRequest, NextResponse } from 'next/server';
 
-/** Pages anyone can open; every other page needs a session. */
+/** Pages anyone can open, with what is under them; every other page needs a session. */
 const PUBLIC_PATHS = ['/auth', '/terms', '/privacy'];
 
+/** The root is public on its own (the landing page), not what is under it. */
 function isPublic(path: string): boolean {
-	return PUBLIC_PATHS.some(prefix => path === prefix || path.startsWith(`${prefix}/`));
+	return path === '/' || PUBLIC_PATHS.some(prefix => path === prefix || path.startsWith(`${prefix}/`));
 }
 
 /**
