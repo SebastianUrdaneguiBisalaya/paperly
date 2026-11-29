@@ -22,17 +22,21 @@ import { toast } from '@paperly/ui/components/toast';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { BlockNotesEditor, type BlockNotesInstance, useBlockNotes } from '@useblocknotes/react';
 import '@useblocknotes/react/styles.css';
-import { AlertCircleIcon, ArrowLeftIcon, HistoryIcon } from 'lucide-react';
+import { AlertCircleIcon, ArrowLeftIcon, HistoryIcon, SaveIcon } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useIsBrowser } from '../../../../_lib/use-is-browser';
-import { EditorAiPopover, EditorAskAiButton, RevisionActionsContext } from './editor-ai';
+import { EditorAiPopover, EditorAskAiButton, RevisionActionsContext, UnsavedChangesContext } from './editor-ai';
 import { EDITOR_BLOCKS, EDITOR_INLINES } from './editor-blocks';
 import { ExportPdfButton } from './export-pdf-button';
 import { RevisionReview } from './revision-review';
 import { VersionsSheet } from './versions-sheet';
 
 const EDITOR_COMPONENTS = { aiPopover: EditorAiPopover, askAiButton: EditorAskAiButton };
+
+/** Milliseconds without edits before the editor emits them (the library default is 500). */
+const CHANGE_DEBOUNCE_MS = 150;
 
 interface ReportEditorProps {
 	readonly reportId: string;
@@ -118,7 +122,8 @@ function LoadedEditor({ onReload, reportId, title, version, workspaceId }: Loade
 	const external = pending.data && pending.data.id !== ownRevisionId && pending.data.baseVersionId === version.id ? pending.data : null;
 	useRevisionFailureToast(pending.isSuccess ? external : undefined);
 	const conflictShown = useRef(false);
-	const { adopt, baseVersion, commit, settled, status } = commits;
+	const { adopt, baseVersion, dirty, record, save: saveChanges, status } = commits;
+	const router = useRouter();
 
 	const showConflict = useCallback(() => {
 		if (conflictShown.current) return;
@@ -126,11 +131,45 @@ function LoadedEditor({ onReload, reportId, title, version, workspaceId }: Loade
 		toast.add({ actionProps: { children: t('app.reports.editor.reload'), onClick: () => void onReload() }, timeout: 0, title: t('app.reports.editor.conflict'), type: 'warning' });
 	}, [onReload, t]);
 
-	/** Sends the pending edits and waits for every commit, so the AI and a restore see them. */
+	/** Saves the edits as a new version, including those the editor has not emitted yet. Resolves `true` once all are saved. */
 	const save = useCallback(async () => {
 		editorRef.current?.flushChanges();
-		await settled();
-	}, [settled]);
+		return await saveChanges();
+	}, [saveChanges]);
+
+	useLeaveWarning(dirty);
+
+	/** Leaves for the workspace; with unsaved changes, a toast asks first. */
+	const leave = useCallback(() => {
+		const href = `/w/${workspaceId}`;
+		if (!dirty) return router.push(href);
+		const id = toast.add({
+			actionProps: {
+				children: t('app.reports.editor.saveAndLeave'),
+				onClick: () => {
+					toast.close(id);
+					// A failed save keeps the user here; the header shows why.
+					void save().then(saved => (saved ? router.push(href) : undefined));
+				},
+			},
+			description: (
+				<Button
+					className='h-auto p-0'
+					onClick={() => {
+						toast.close(id);
+						router.push(href);
+					}}
+					size='sm'
+					variant='link'
+				>
+					{t('app.reports.editor.leaveWithoutSaving')}
+				</Button>
+			),
+			timeout: 0,
+			title: t('app.reports.editor.unsavedTitle'),
+			type: 'warning',
+		});
+	}, [dirty, router, save, t, workspaceId]);
 
 	// Read once by the editor, on mount; its callbacks only read refs.
 	const ai = useMemo(
@@ -142,6 +181,7 @@ function LoadedEditor({ onReload, reportId, title, version, workspaceId }: Loade
 					setOwnRevisionId(id);
 				},
 				prepare: async () => {
+					// "Ask AI" waits for a save; this only saves edits typed right before asking, which the editor had not emitted yet.
 					await save();
 					return baseVersion();
 				},
@@ -149,7 +189,16 @@ function LoadedEditor({ onReload, reportId, title, version, workspaceId }: Loade
 		[baseVersion, reportId, save, showConflict, workspaceId]
 	);
 
-	const editor = useBlockNotes({ ai, blocks: EDITOR_BLOCKS, initialDocument: version.content, inlines: EDITOR_INLINES, locale, onChange: commit });
+	const editor = useBlockNotes({
+		ai,
+		blocks: EDITOR_BLOCKS,
+		// Edits are only kept until the user saves, so they can be emitted soon and enable "Save" right away.
+		changeDebounceMs: CHANGE_DEBOUNCE_MS,
+		initialDocument: version.content,
+		inlines: EDITOR_INLINES,
+		locale,
+		onChange: record,
+	});
 
 	useEffect(() => {
 		editorRef.current = editor;
@@ -189,47 +238,53 @@ function LoadedEditor({ onReload, reportId, title, version, workspaceId }: Loade
 
 	return (
 		<RevisionActionsContext.Provider value={actions}>
-			<header className='flex items-center gap-2 border-b px-3 py-2'>
-				<Button nativeButton={false} render={<Link href={`/w/${workspaceId}`} />} size='icon-sm' title={t('app.reports.editor.back')} variant='ghost'>
-					<ArrowLeftIcon />
-					<span className='sr-only'>{t('app.reports.editor.back')}</span>
-				</Button>
-				<h1 className='min-w-0 flex-1 truncate font-medium text-sm'>{title}</h1>
-				<SaveIndicator status={status} />
-				<Button onClick={() => setVersionsOpen(true)} size='sm' variant='outline'>
-					<HistoryIcon />
-					{t('app.reports.versions.open')}
-				</Button>
-				<ExportPdfButton reportId={reportId} versionId={version.id} workspaceId={workspaceId} />
-			</header>
-			<div className='min-h-0 flex-1 overflow-y-auto'>
-				{external?.status === 'generating' ? (
-					<Alert className='mx-auto mt-4 w-[calc(100%-2rem)] max-w-3xl'>
-						<Spinner />
-						<AlertDescription>{t('app.reports.panel.revising')}</AlertDescription>
-					</Alert>
-				) : null}
-				{external?.status === 'ready' ? (
-					<div className='mx-auto w-full max-w-3xl px-4 py-8'>
-						<RevisionReview base={version.content} onAccepted={() => void onReload()} reportId={reportId} revision={external} workspaceId={workspaceId} />
-					</div>
-				) : null}
-				{/* Hidden, not unmounted, while an AI change is reviewed, so the editor keeps its state. */}
-				<BlockNotesEditor
-					className={`mx-auto w-full max-w-3xl px-4 py-8 [--bn-accent-color:var(--primary)] [--bn-background:transparent] dark:[--bn-color-scheme:dark] ${external?.status === 'ready' ? 'hidden' : ''}`}
-					components={EDITOR_COMPONENTS}
-					editor={editor}
+			<UnsavedChangesContext.Provider value={dirty}>
+				<header className='flex items-center gap-2 border-b px-3 py-2'>
+					<Button onClick={leave} size='icon-sm' title={t('app.reports.editor.back')} variant='ghost'>
+						<ArrowLeftIcon />
+						<span className='sr-only'>{t('app.reports.editor.back')}</span>
+					</Button>
+					<h1 className='min-w-0 flex-1 truncate font-medium text-sm'>{title}</h1>
+					<SaveIndicator status={status} />
+					<Button disabled={!dirty} onClick={() => void save()} size='sm'>
+						{status === 'saving' ? <Spinner /> : <SaveIcon />}
+						{t('app.reports.editor.save')}
+					</Button>
+					<Button onClick={() => setVersionsOpen(true)} size='sm' variant='outline'>
+						<HistoryIcon />
+						{t('app.reports.versions.open')}
+					</Button>
+					<ExportPdfButton reportId={reportId} versionId={version.id} workspaceId={workspaceId} />
+				</header>
+				<div className='min-h-0 flex-1 overflow-y-auto'>
+					{external?.status === 'generating' ? (
+						<Alert className='mx-auto mt-4 w-[calc(100%-2rem)] max-w-3xl'>
+							<Spinner />
+							<AlertDescription>{t('app.reports.panel.revising')}</AlertDescription>
+						</Alert>
+					) : null}
+					{external?.status === 'ready' ? (
+						<div className='mx-auto w-full max-w-3xl px-4 py-8'>
+							<RevisionReview base={version.content} onAccepted={() => void onReload()} reportId={reportId} revision={external} unsaved={dirty} workspaceId={workspaceId} />
+						</div>
+					) : null}
+					{/* Hidden, not unmounted, while an AI change is reviewed, so the editor keeps its state. */}
+					<BlockNotesEditor
+						className={`mx-auto w-full max-w-3xl px-4 py-8 [--bn-accent-color:var(--primary)] [--bn-background:transparent] [--bn-menu-active-background:var(--accent)] [--bn-menu-background:var(--popover)] [--bn-menu-border-color:var(--border)] [--bn-menu-color:var(--popover-foreground)] dark:[--bn-color-scheme:dark] ${external?.status === 'ready' ? 'hidden' : ''}`}
+						components={EDITOR_COMPONENTS}
+						editor={editor}
+					/>
+				</div>
+				<VersionsSheet
+					currentVersionId={version.id}
+					onOpenChange={setVersionsOpen}
+					onRestored={() => void onReload()}
+					open={versionsOpen}
+					reportId={reportId}
+					unsaved={dirty}
+					workspaceId={workspaceId}
 				/>
-			</div>
-			<VersionsSheet
-				currentVersionId={version.id}
-				onBeforeRestore={save}
-				onOpenChange={setVersionsOpen}
-				onRestored={() => void onReload()}
-				open={versionsOpen}
-				reportId={reportId}
-				workspaceId={workspaceId}
-			/>
+			</UnsavedChangesContext.Provider>
 		</RevisionActionsContext.Provider>
 	);
 }
@@ -266,16 +321,21 @@ function Generating() {
 	);
 }
 
+/** While there are unsaved changes, closing or reloading the tab asks first (the browser's own dialog). */
+function useLeaveWarning(unsaved: boolean) {
+	useEffect(() => {
+		if (!unsaved) return;
+		const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+		window.addEventListener('beforeunload', warn);
+		return () => window.removeEventListener('beforeunload', warn);
+	}, [unsaved]);
+}
+
 /** Whether the edits are saved. */
 function SaveIndicator({ status }: { readonly status: SaveStatus }) {
 	const { t } = useTranslation();
-	if (status === 'saving')
-		return (
-			<span className='flex items-center gap-1 text-muted-foreground text-xs'>
-				<Spinner />
-				{t('app.reports.editor.saving')}
-			</span>
-		);
+	if (status === 'saving') return <span className='text-muted-foreground text-xs'>{t('app.reports.editor.saving')}</span>;
+	if (status === 'unsaved') return <span className='text-muted-foreground text-xs'>{t('app.reports.editor.unsaved')}</span>;
 	if (status === 'saved') return <span className='text-muted-foreground text-xs'>{t('app.reports.editor.saved')}</span>;
 	return <span className='text-destructive text-xs'>{status === 'conflict' ? t('app.reports.editor.conflict') : t('app.reports.editor.saveFailed')}</span>;
 }

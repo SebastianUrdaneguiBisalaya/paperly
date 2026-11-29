@@ -19,11 +19,13 @@ interface RevisionReviewProps {
 	readonly onAccepted?: () => void;
 	readonly reportId: string;
 	readonly revision: ReadyRevision;
+	/** Whether the editor has unsaved changes; accepting reloads it, so it waits until they are saved. */
+	readonly unsaved?: boolean;
 	readonly workspaceId: string;
 }
 
 /** An AI change awaiting a decision, as a diff of the current version, with Accept / Reject. */
-export function RevisionReview({ base, onAccepted, reportId, revision, workspaceId }: RevisionReviewProps) {
+export function RevisionReview({ base, onAccepted, reportId, revision, unsaved = false, workspaceId }: RevisionReviewProps) {
 	const { t } = useTranslation();
 	const accept = useAcceptRevision(workspaceId, reportId);
 	const reject = useRejectRevision(workspaceId, reportId);
@@ -39,7 +41,7 @@ export function RevisionReview({ base, onAccepted, reportId, revision, workspace
 					<p>{revision.instruction}</p>
 					<div className='mt-2 flex gap-2'>
 						<Button
-							disabled={busy || diff === null}
+							disabled={busy || diff === null || unsaved}
 							onClick={() => accept.mutate(revision.id, { onError: () => toast.add({ title: t('app.reports.revision.acceptFailed'), type: 'error' }), onSuccess: () => onAccepted?.() })}
 							size='sm'
 						>
