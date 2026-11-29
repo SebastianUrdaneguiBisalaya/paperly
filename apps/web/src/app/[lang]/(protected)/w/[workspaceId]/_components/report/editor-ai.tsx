@@ -6,7 +6,7 @@ import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } fro
 import { Spinner } from '@paperly/ui/components/spinner';
 import type { AiPopoverProps, AskAiButtonProps } from '@useblocknotes/react';
 import { ArrowUpIcon, CheckIcon, SparklesIcon, SquareIcon, XIcon } from 'lucide-react';
-import { createContext, type KeyboardEvent, useContext, useState } from 'react';
+import { createContext, type KeyboardEvent, useCallback, useContext, useEffect, useRef, useState } from 'react';
 
 /** What accepting or rejecting an AI change does: the editor saves or discards its revision. */
 export interface RevisionActions {
@@ -36,6 +36,36 @@ export function EditorAiPopover({ ai, floating }: AiPopoverProps) {
 	const actions = useContext(RevisionActionsContext);
 	const [instruction, setInstruction] = useState('');
 	const running = ai.status === 'loading' || ai.status === 'streaming';
+	const idle = ai.status === 'idle';
+	const box = useRef<HTMLDivElement | null>(null);
+	const { ref: floatingRef } = floating;
+	const ref = useCallback(
+		(node: HTMLDivElement | null) => {
+			floatingRef(node);
+			box.current = node;
+		},
+		[floatingRef]
+	);
+
+	// Before anything is asked, Escape or a click outside closes the prompt, so another text can be selected.
+	useEffect(() => {
+		if (!idle) return;
+		const onKeyDown = (event: globalThis.KeyboardEvent) => {
+			if (event.key !== 'Escape') return;
+			event.preventDefault();
+			ai.reject();
+		};
+		const onPointerDown = (event: PointerEvent) => {
+			if (event.target instanceof Node && box.current?.contains(event.target)) return;
+			ai.reject();
+		};
+		document.addEventListener('keydown', onKeyDown);
+		document.addEventListener('pointerdown', onPointerDown);
+		return () => {
+			document.removeEventListener('keydown', onKeyDown);
+			document.removeEventListener('pointerdown', onPointerDown);
+		};
+	}, [ai, idle]);
 
 	if (ai.status === 'idle') {
 		const send = () => {
@@ -48,12 +78,10 @@ export function EditorAiPopover({ ai, floating }: AiPopoverProps) {
 			if (event.key === 'Enter' && !event.shiftKey) {
 				event.preventDefault();
 				send();
-			} else if (event.key === 'Escape') {
-				ai.reject();
 			}
 		};
 		return (
-			<div {...floating} className={POPOVER_CLASS}>
+			<div {...floating} className={POPOVER_CLASS} ref={ref}>
 				<InputGroup>
 					<InputGroupTextarea
 						autoFocus
@@ -74,7 +102,7 @@ export function EditorAiPopover({ ai, floating }: AiPopoverProps) {
 	}
 
 	return (
-		<div {...floating} className={POPOVER_CLASS}>
+		<div {...floating} className={POPOVER_CLASS} ref={ref}>
 			{running ? (
 				<div className='flex items-center gap-2'>
 					<Spinner />
