@@ -203,11 +203,11 @@ export const en = {
 			loadFailed: 'We couldn’t load the chats.',
 			menu: 'Chat actions',
 			messagesFailed: 'We couldn’t load this chat.',
+			thinking: 'Thinking…',
 			newChat: 'New chat',
 			rename: 'Rename',
 			untitled: 'New chat',
 			citation: {
-				open: 'Open in the viewer',
 				page: 'Page {{page}}',
 				sources: 'Sources',
 			},

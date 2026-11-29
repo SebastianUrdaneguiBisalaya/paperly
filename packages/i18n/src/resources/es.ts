@@ -204,11 +204,11 @@ export const es: Translation = {
 			loadFailed: 'No pudimos cargar los chats.',
 			menu: 'Acciones del chat',
 			messagesFailed: 'No pudimos cargar este chat.',
+			thinking: 'Pensando…',
 			newChat: 'Nuevo chat',
 			rename: 'Renombrar',
 			untitled: 'Nuevo chat',
 			citation: {
-				open: 'Abrir en el visor',
 				page: 'Página {{page}}',
 				sources: 'Fuentes',
 			},
