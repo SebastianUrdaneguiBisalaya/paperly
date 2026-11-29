@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install dev-web test typecheck lint format check clean
+.PHONY: help install dev-web dev-trigger test typecheck lint format check clean
 
 help: ## List available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -9,6 +9,9 @@ install: ## Install all workspace dependencies
 
 dev-web: ## Run the web app (Next dev server, :3000)
 	bun run dev:web
+
+dev-trigger: ## Run the Trigger.dev dev server (keep it running next to dev-web)
+	bun run dev:trigger
 
 build: ## Build every app
 	bun run build
