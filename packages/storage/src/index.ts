@@ -44,6 +44,8 @@ export {
 	type ReportVersionKeyInput,
 	reportPrefix,
 	reportVersionKey,
+	selectionImagePrefix,
+	selectionImageUploadPrefix,
 	type UserKeyInput,
 	type WorkspaceKeyInput,
 	workspacePrefix,

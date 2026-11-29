@@ -102,6 +102,22 @@ export function reportVersionKey(input: ReportVersionKeyInput): StorageResult<st
 }
 
 /**
+ * The `prefix` of a browser upload of an image selected in the viewer (a
+ * figure or an area of a page), relative to the visibility root
+ * (`Storage.createUpload` adds `private/` and a generated file name):
+ * `workspaces/{workspaceId}/documents/{documentId}/selections`. The resulting
+ * key is inside {@link selectionImagePrefix}, so it goes with its document.
+ */
+export function selectionImageUploadPrefix(input: DocumentKeyInput): StorageResult<string> {
+	return build(documentSchema, input, ({ documentId, workspaceId }) => `workspaces/${workspaceId}/documents/${documentId}/selections`);
+}
+
+/** Every image selected in a document, ending with `/`: `private/workspaces/{workspaceId}/documents/{documentId}/selections/`, e.g. to check a key. */
+export function selectionImagePrefix(input: DocumentKeyInput): StorageResult<string> {
+	return build(documentSchema, input, ({ documentId, workspaceId }) => `${documentRoot(workspaceId, documentId)}/selections/`);
+}
+
+/**
  * The `prefix` of a browser upload of a user's avatar, relative to the
  * visibility root (`Storage.createUpload` adds `public/` and a generated file
  * name): `users/{userId}/avatar`. The resulting key is inside {@link avatarPrefix}.
