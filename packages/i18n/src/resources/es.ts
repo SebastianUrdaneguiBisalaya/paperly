@@ -17,6 +17,91 @@ export const es: Translation = {
 	legal: {
 		privacy: 'Política de privacidad',
 		terms: 'Términos y condiciones',
+		lastUpdated: 'Última actualización: {{date}}',
+		termsPage: {
+			acceptance: {
+				title: 'Aceptación',
+				body: 'Al crear una cuenta o usar Paperly aceptas estos términos. Si no los aceptas, no uses el servicio.',
+			},
+			service: {
+				title: 'El servicio',
+				body: 'Paperly te permite subir documentos PDF a un espacio de trabajo y conversar con ellos. Las respuestas citan y resaltan las partes de tus documentos de las que provienen, las conversaciones se guardan como historial y puedes redactar reportes y exportarlos a PDF. Paperly no edita tus PDF.',
+			},
+			account: {
+				title: 'Tu cuenta',
+				body: 'Te registras con tu correo o con tu cuenta de Google. Mantén tus credenciales seguras: eres responsable de lo que se haga con tu cuenta. Brinda información verdadera y avísanos si crees que alguien accedió a tu cuenta sin permiso.',
+			},
+			content: {
+				title: 'Tu contenido',
+				body: 'Los documentos que subes, tus conversaciones y tus reportes siguen siendo tuyos. Nos das permiso para almacenarlos y procesarlos solo para prestarte el servicio: extraer su texto, describir sus figuras, indexarlos para la búsqueda y generar respuestas y reportes.\n\nSube solo documentos que tengas derecho a usar y no subas contenido ilegal o que infrinja derechos de terceros.',
+			},
+			ai: {
+				title: 'Respuestas generadas con IA',
+				body: 'Las respuestas, las descripciones de figuras, el texto leído de páginas escaneadas y los reportes se generan con modelos de inteligencia artificial y pueden contener errores u omisiones. Revisa las fuentes citadas antes de confiar en ellas. Paperly no brinda asesoría legal, médica, financiera ni de ningún otro tipo profesional.',
+			},
+			plans: {
+				title: 'Planes y límites',
+				body: 'Cada plan limita la cantidad de espacios de trabajo, documentos, páginas por documento, el tamaño de los archivos y los créditos mensuales. Los créditos se consumen al procesar documentos y al generar respuestas y reportes. Los límites de tu plan se muestran en la app. Los planes de pago se cobran a través de nuestro proveedor de pagos; no almacenamos los datos de tu tarjeta.',
+			},
+			acceptableUse: {
+				title: 'Uso aceptable',
+				body: 'No uses Paperly para infringir la ley, intentar acceder a cuentas o espacios de trabajo que no son tuyos, sobrecargar o atacar el servicio, evadir los límites de tu plan ni extraer el servicio de forma automatizada.',
+			},
+			deletion: {
+				title: 'Eliminación y terminación',
+				body: 'Eliminar un documento elimina su archivo y los datos extraídos de él. Eliminar un espacio de trabajo elimina todos sus documentos, conversaciones y reportes. Podemos suspender o cerrar las cuentas que infrinjan estos términos.',
+			},
+			liability: {
+				title: 'Disponibilidad y responsabilidad',
+				body: 'Paperly se ofrece tal cual. Trabajamos para mantenerlo disponible y seguro, pero no garantizamos que esté libre de interrupciones o errores. En la medida en que la ley lo permita, no somos responsables por daños indirectos ni por decisiones tomadas a partir de las respuestas generadas. Conserva tus propias copias de los documentos importantes.',
+			},
+			changes: {
+				title: 'Cambios en estos términos',
+				body: 'Podemos actualizar estos términos. La fecha al inicio indica la última versión, y seguir usando Paperly después de un cambio significa que lo aceptas.',
+			},
+		},
+		privacyPage: {
+			scope: {
+				title: 'Alcance',
+				body: 'Esta política explica qué datos recopila Paperly, para qué, quién los procesa en nuestro nombre y cómo puedes eliminarlos.',
+			},
+			collected: {
+				title: 'Datos que recopilamos',
+				body: 'Cuenta: tu nombre, correo, contraseña (guardada solo como hash) o la cuenta de Google con la que inicias sesión, y tu foto de perfil si Google la proporciona. También guardamos tus sesiones, con su dirección IP y navegador.\n\nOnboarding y preferencias: para qué usarás Paperly, tu área, el idioma de las respuestas y de la interfaz, los tipos de documentos que planeas subir, tu país y cómo nos conociste.\n\nContenido: los PDF que subes, los bloques de texto extraídos de ellos, las descripciones de sus figuras, los embeddings usados para buscarlos, tus conversaciones con sus citas y tus reportes con sus versiones.\n\nUso: las llamadas a IA hechas para ti, con el modelo usado y los créditos consumidos, para aplicar los límites de tu plan.',
+			},
+			use: {
+				title: 'Cómo los usamos',
+				body: 'Usamos tus datos solo para prestar Paperly: iniciar tu sesión, procesar y buscar en tus documentos, responder tus preguntas con citas, guardar tu historial, generar y exportar tus reportes, aplicar los límites de tu plan y enviarte correos de tu cuenta, como los códigos de verificación. No vendemos tus datos ni usamos tu contenido para publicidad.',
+			},
+			ai: {
+				title: 'Inteligencia artificial',
+				body: 'Para leer páginas escaneadas, describir figuras, responder preguntas y redactar reportes, las partes relevantes de tus documentos y conversaciones se envían a proveedores de modelos de IA (OpenAI y Groq). Las imágenes de las páginas se comparten mediante enlaces temporales que caducan. No usamos tu contenido para entrenar modelos.',
+			},
+			processors: {
+				title: 'Proveedores de servicios',
+				body: 'Amazon Web Services (S3) almacena tus archivos. Neon almacena la base de datos, incluidos los embeddings. Trigger.dev ejecuta el procesamiento de tus documentos y reportes. OpenAI y Groq ejecutan los modelos de IA. Resend envía nuestros correos. Google gestiona el inicio de sesión cuando lo eliges. Nuestro proveedor de pagos gestiona los planes de pago. Cada uno procesa los datos solo para prestar su servicio a Paperly.',
+			},
+			retention: {
+				title: 'Conservación y eliminación',
+				body: 'Conservamos tus datos mientras tu cuenta exista. Eliminar un documento elimina su archivo del almacenamiento y los datos extraídos de él. Eliminar un espacio de trabajo elimina todos sus archivos, documentos, conversaciones y reportes. Las imágenes generadas para procesar una página son temporales y se eliminan.',
+			},
+			security: {
+				title: 'Seguridad',
+				body: 'Los datos viajan cifrados. Los archivos se suben y descargan mediante enlaces firmados y temporales, y solo los miembros de un espacio de trabajo pueden acceder a su contenido.',
+			},
+			cookies: {
+				title: 'Cookies',
+				body: 'Usamos solo las cookies que Paperly necesita para funcionar: tu sesión, el idioma de la interfaz y el último espacio de trabajo que abriste. No usamos cookies de publicidad ni de seguimiento.',
+			},
+			rights: {
+				title: 'Tus derechos',
+				body: 'Puedes ver y eliminar tus documentos y espacios de trabajo desde la app en cualquier momento. También puedes pedirnos acceder, corregir o eliminar tus datos personales, incluida tu cuenta.',
+			},
+			changes: {
+				title: 'Cambios en esta política',
+				body: 'Podemos actualizar esta política. La fecha al inicio indica la última versión.',
+			},
+		},
 	},
 	auth: {
 		backToSignIn: 'Volver a iniciar sesión',
