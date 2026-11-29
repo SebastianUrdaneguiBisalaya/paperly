@@ -7,7 +7,7 @@ import { Progress } from '@paperly/ui/components/progress';
 import { Spinner } from '@paperly/ui/components/spinner';
 import { createToastManager, Toast, ToastContent, ToastPortal, ToastProvider, ToastViewport, useToastManager } from '@paperly/ui/components/toast';
 import { AlertCircleIcon, CheckIcon, FileTextIcon, XIcon } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 /** What an upload toast shows: the upload and its processing stage. */
 interface UploadToastData {
@@ -25,23 +25,24 @@ const DONE_TIMEOUT = 4000;
 const TOAST_LIMIT = 10;
 
 interface UploadToastsProps {
-	/** Called once a document is processed, e.g. to open its tab. */
-	readonly onReady: (documentId: string) => void;
+	/** Called once a document is uploaded (and while it is processed), e.g. to open its tab. */
+	readonly onUploaded: (documentId: string) => void;
 	readonly workspaceId: string;
 }
 
 /**
  * The uploads of the workspace as toasts in the bottom-right corner, one per
  * file: the progress while uploading, the processing stage, then done or
- * failed. A processed document is handed to `onReady` and its toast closes on
- * its own; a failed one stays until it is dismissed.
+ * failed. An uploaded document is handed to `onUploaded` once, when its
+ * processing starts; a finished toast closes on its own, a failed one stays
+ * until it is dismissed.
  */
-export function UploadToasts({ onReady, workspaceId }: UploadToastsProps) {
+export function UploadToasts({ onUploaded, workspaceId }: UploadToastsProps) {
 	const uploads = useDocumentUploads(workspaceId);
 	return (
 		<ToastProvider limit={TOAST_LIMIT} toastManager={uploadToasts}>
 			{uploads.map(item => (
-				<UploadWatcher item={item} key={item.id} onReady={onReady} />
+				<UploadWatcher item={item} key={item.id} onUploaded={onUploaded} />
 			))}
 			<ToastPortal>
 				<ToastViewport>
@@ -54,7 +55,7 @@ export function UploadToasts({ onReady, workspaceId }: UploadToastsProps) {
 
 interface UploadWatcherProps {
 	readonly item: DocumentUploadItem;
-	readonly onReady: (documentId: string) => void;
+	readonly onUploaded: (documentId: string) => void;
 }
 
 /**
@@ -62,7 +63,7 @@ interface UploadWatcherProps {
  * It lives outside the toast, so the processing is followed even when the
  * toast is hidden in the stack. Renders nothing.
  */
-function UploadWatcher({ item, onReady }: UploadWatcherProps) {
+function UploadWatcher({ item, onUploaded }: UploadWatcherProps) {
 	const remove = useRemoveUpload();
 	const { stage } = useUploadProcessing(item);
 	const { documentId, id, state } = item;
@@ -75,9 +76,13 @@ function UploadWatcher({ item, onReady }: UploadWatcherProps) {
 	// Removed from the queue (e.g. cancelled): its toast closes.
 	useEffect(() => () => uploadToasts.close(id), [id]);
 
+	// Opened once, while it is processed: its tab shows the progress until it is ready.
+	const handed = useRef(false);
 	useEffect(() => {
-		if (state === 'done' && documentId !== null) onReady(documentId);
-	}, [documentId, onReady, state]);
+		if (handed.current || state !== 'processing' || documentId === null) return;
+		handed.current = true;
+		onUploaded(documentId);
+	}, [documentId, onUploaded, state]);
 
 	return null;
 }

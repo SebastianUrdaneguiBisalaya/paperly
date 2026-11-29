@@ -160,10 +160,18 @@ export const es: Translation = {
 				description: '“{{name}}” y todo lo extraído de él se eliminarán de este workspace. No se puede deshacer.',
 				title: '¿Eliminar este documento?',
 			},
-			empty: {
-				action: 'Subir PDF',
-				description: 'Suelta tus PDF aquí o elígelos para empezar a hacerles preguntas.',
-				title: 'Aún no hay documentos',
+			picker: {
+				description: 'El chat responde a partir de los documentos que abras.',
+				empty: 'Aún no hay documentos. Sube PDF para empezar.',
+				loadFailed: 'No pudimos cargar los documentos.',
+				noResults: 'No se encontraron documentos.',
+				open_one: 'Abrir {{count}} documento',
+				open_other: 'Abrir {{count}} documentos',
+				openDocuments: 'Abrir documentos',
+				search: 'Buscar documentos',
+				title: 'Elige tus documentos',
+				upload: 'Subir PDF',
+				uploadHint: 'o suéltalos aquí',
 			},
 			rejected: {
 				dismiss: 'Cerrar',
