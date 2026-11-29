@@ -142,7 +142,8 @@ function CitationChip({ props }: RenderProps) {
 				{documentName}, {page}
 			</HoverCardTrigger>
 			<HoverCardContent className='flex w-64 flex-col gap-1 text-sm'>
-				<span className='font-medium'>{documentName}</span>
+				{/* Names like `REPORT_2024_FINAL.pdf` have no spaces, so they may break anywhere to stay inside the popover. */}
+				<span className='font-medium [overflow-wrap:anywhere]'>{documentName}</span>
 				<span className='text-muted-foreground'>{t('app.reports.editor.citation.page', { page })}</span>
 				<Link className='text-primary underline-offset-4 hover:underline' href={`/w/${params.workspaceId}?${search.toString()}`}>
 					{t('app.reports.editor.citation.open')}

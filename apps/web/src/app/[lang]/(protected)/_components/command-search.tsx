@@ -91,7 +91,7 @@ function WorkspaceSearch({ conversationId, workspaceId }: WorkspaceSearchProps) 
 					/>
 				) : null}
 			</CommandDialog>
-			<NewReportDialog conversationId={conversationId} onCreated={report.open} onOpenChange={setCreatingReport} open={creatingReport} workspaceId={workspaceId} />
+			<NewReportDialog conversationId={conversationId} onOpenChange={setCreatingReport} open={creatingReport} workspaceId={workspaceId} />
 		</SidebarMenu>
 	);
 }

@@ -6,31 +6,26 @@ import { Button } from '@paperly/ui/components/button';
 import { Spinner } from '@paperly/ui/components/spinner';
 import { Trace, TraceCollapsible, TraceCollapsibleContent, TraceCollapsibleTrigger, TraceIcon, TraceLine, TraceTitle } from '@paperly/ui/components/trace';
 import { AlertCircleIcon, FileTextIcon } from 'lucide-react';
-import { useEffect, useRef } from 'react';
-import { useReportParam } from '../../../../_lib/use-report-param';
+import { useParams } from 'next/navigation';
+import { useEffect } from 'react';
+import { useOpenReport } from '../../../../_lib/use-open-report';
 
 /**
  * A report action of the agent. While its run is followed (during the
- * answer's stream), the report panel follows it too and opens when the run
- * finishes; otherwise a button opens it.
+ * answer's stream), it shows its progress and a toast tells when it ends;
+ * once done, a button opens the report in the editor.
  */
 export function ReportTrace({ action }: { readonly action: ReportAction }) {
 	const { t } = useTranslation();
 	const run = useReportRun(action);
-	const [, setReport] = useReportParam();
-	const opened = useRef(false);
+	const params = useParams();
+	const report = useOpenReport(typeof params.workspaceId === 'string' ? params.workspaceId : '');
 	const { kind, reportId, runId, state: actionState, token } = action;
 
 	useEffect(() => {
 		if (actionState !== 'done' || !reportId || !runId || !token || kind === 'list') return;
 		followReportRun(reportId, { kind: kind === 'create' ? 'generate' : 'revise', runId, token });
 	}, [actionState, kind, reportId, runId, token]);
-
-	useEffect(() => {
-		if (run !== 'done' || !action.reportId || opened.current) return;
-		opened.current = true;
-		void setReport(action.reportId);
-	}, [action.reportId, run, setReport]);
 
 	const failed = action.state === 'failed' || run === 'failed';
 	const running = action.state === 'running' || run === 'running';
@@ -60,7 +55,7 @@ export function ReportTrace({ action }: { readonly action: ReportAction }) {
 				<TraceIcon>{running ? <Spinner /> : failed ? <AlertCircleIcon /> : <FileTextIcon />}</TraceIcon>
 				<TraceTitle>{title}</TraceTitle>
 				{state === 'done' && action.reportId ? (
-					<Button onClick={() => void setReport(action.reportId)} size='xs' variant='link'>
+					<Button onClick={() => report.open(action.reportId)} size='xs' variant='link'>
 						{t('app.chat.report.open')}
 					</Button>
 				) : null}

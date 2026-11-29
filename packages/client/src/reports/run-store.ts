@@ -8,6 +8,7 @@
  */
 
 import { create } from 'zustand';
+import { useShallow } from 'zustand/react/shallow';
 
 /** A `generate-report` or `revise-report` run of a report. */
 export interface FollowedRun {
@@ -19,6 +20,11 @@ export interface FollowedRun {
 
 /** The followed run of each report, by report id. */
 export const useRunStore = create<{ readonly runs: Readonly<Record<string, FollowedRun>> }>(() => ({ runs: {} }));
+
+/** The reports whose run is followed in this tab. */
+export function useFollowedReportIds(): readonly string[] {
+	return useRunStore(useShallow(state => Object.keys(state.runs)));
+}
 
 /** Follows a run of a report until it ends. */
 export function followReportRun(reportId: string, run: FollowedRun): void {
