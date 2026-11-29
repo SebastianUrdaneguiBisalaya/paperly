@@ -7,6 +7,7 @@ import { type ComponentProps, useMemo } from 'react';
 import { Streamdown } from 'streamdown';
 import { CitationLink, CitationSources } from './citation';
 import { ReportTrace } from './report-trace';
+import { SelectionChip } from './selection-chip';
 import { Thinking } from './thinking';
 
 interface ChatEntryViewProps {
@@ -37,9 +38,12 @@ export function ChatEntryView({ entry, streaming }: ChatEntryViewProps) {
 		const text = entry.parts.flatMap(part => (part.type === 'text' ? [part.text] : [])).join('');
 		return (
 			<Message align='end'>
-				<Bubble variant='secondary'>
-					<BubbleContent className='whitespace-pre-wrap'>{text}</BubbleContent>
-				</Bubble>
+				<div className='flex min-w-0 flex-col items-end gap-1.5'>
+					{entry.selection ? <SelectionChip selection={entry.selection} /> : null}
+					<Bubble variant='secondary'>
+						<BubbleContent className='whitespace-pre-wrap'>{text}</BubbleContent>
+					</Bubble>
+				</div>
 			</Message>
 		);
 	}

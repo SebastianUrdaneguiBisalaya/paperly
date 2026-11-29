@@ -1,6 +1,6 @@
 'use client';
 
-import { conversationQuery, historyEntries, mergeEntries, pendingQuestion, useConversationChat, useCreateConversation } from '@paperly/client';
+import { clearChatSelection, conversationQuery, historyEntries, mergeEntries, pendingQuestion, useChatSelection, useConversationChat, useCreateConversation } from '@paperly/client';
 import { useTranslation } from '@paperly/i18n/react';
 import { Alert, AlertDescription } from '@paperly/ui/components/alert';
 import { Empty, EmptyHeader, EmptyTitle } from '@paperly/ui/components/empty';
@@ -33,8 +33,18 @@ function NewChat({ workspaceId }: { readonly workspaceId: string }) {
 	const router = useRouter();
 	const href = useWorkspaceHref();
 	const create = useCreateConversation(workspaceId);
+	const selection = useChatSelection();
 
-	const start = (text: string) => create.mutate(text, { onSuccess: conversation => router.push(href(`/w/${workspaceId}/c/${conversation.id}`)) });
+	const start = (text: string) =>
+		create.mutate(
+			{ content: text, selection },
+			{
+				onSuccess: conversation => {
+					clearChatSelection();
+					router.push(href(`/w/${workspaceId}/c/${conversation.id}`));
+				},
+			}
+		);
 
 	return (
 		<div className='flex h-full min-h-0 flex-col'>
@@ -44,7 +54,7 @@ function NewChat({ workspaceId }: { readonly workspaceId: string }) {
 				</EmptyHeader>
 			</Empty>
 			{create.isError ? <SendError code={create.error.code} /> : null}
-			<ChatComposer busy={create.isPending} onSend={start} onStop={() => undefined} />
+			<ChatComposer busy={create.isPending} onClearSelection={clearChatSelection} onSend={start} onStop={() => undefined} selection={selection} />
 		</div>
 	);
 }
@@ -58,6 +68,11 @@ function Conversation({ conversationId, workspaceId }: { readonly conversationId
 	const chat = useConversationChat(workspaceId, conversationId, history.isSuccess ? pendingQuestion(history.data) : null);
 	const entries = mergeEntries(historyEntries(history.data), chat.live);
 	const busy = chat.status === 'submitted' || chat.status === 'streaming';
+	const selection = useChatSelection();
+	const send = (text: string) => {
+		chat.send(text, selection);
+		clearChatSelection();
+	};
 	const loadOlderRef = useLoadMore(() => void history.fetchNextPage(), history.hasNextPage && !history.isFetchingNextPage);
 	const scrollRef = useFollowBottom(entries);
 
@@ -75,7 +90,7 @@ function Conversation({ conversationId, workspaceId }: { readonly conversationId
 				</MessageGroup>
 			</div>
 			{chat.errorCode ? <SendError code={chat.errorCode} /> : null}
-			<ChatComposer busy={busy} onSend={chat.send} onStop={chat.stop} />
+			<ChatComposer busy={busy} onClearSelection={clearChatSelection} onSend={send} onStop={chat.stop} selection={selection} />
 		</div>
 	);
 }

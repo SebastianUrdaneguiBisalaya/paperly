@@ -39,6 +39,7 @@ describe('fromStoredMessage', () => {
 				{ text: 'Done [1].', type: 'text' },
 			],
 			role: 'assistant',
+			selection: null,
 		};
 		const entry = fromStoredMessage(message);
 		expect(entry.parts).toEqual([
@@ -56,6 +57,7 @@ describe('fromStoredMessage', () => {
 			id: 'm2',
 			parts: [{ error: null, input: {}, output: { error: 'No credits left.', ok: false }, toolCallId: 't2', toolName: 'reviseReport', type: 'tool' }],
 			role: 'assistant',
+			selection: null,
 		};
 		expect(fromStoredMessage(message).parts[0]).toEqual({ action: { error: 'No credits left.', kind: 'revise', reportId: null, runId: null, state: 'failed', token: null }, type: 'report' });
 	});
@@ -86,5 +88,13 @@ describe('fromUIMessage', () => {
 			{ action: { error: null, kind: 'create', reportId: null, runId: null, state: 'running', token: null }, type: 'report' },
 			{ text: 'Working on it [1].', type: 'text' },
 		]);
+	});
+});
+
+describe('fromUIMessage with a selection', () => {
+	test('reads the selection a question was sent with from its metadata', () => {
+		const selection = { documentId: 'd1', documentName: 'Q3.pdf', kind: 'text', lines: 1, page: 4, text: 'Revenue grew 12%' } as const;
+		const message: UIMessage = { id: 'u1', metadata: { selection }, parts: [{ text: 'Why?', type: 'text' }], role: 'user' };
+		expect(fromUIMessage(message).selection).toEqual(selection);
 	});
 });

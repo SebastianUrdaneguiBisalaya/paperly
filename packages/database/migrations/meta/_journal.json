@@ -127,6 +127,13 @@
       "when": 1795925215244,
       "tag": "0017_conversation_answering_since",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1795933426786,
+      "tag": "0018_message_selection",
+      "breakpoints": true
     }
   ]
 }

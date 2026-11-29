@@ -211,6 +211,12 @@ export const en = {
 				page: 'Page {{page}}',
 				sources: 'Sources',
 			},
+			selection: {
+				lines_one: '{{count}} line selected',
+				lines_other: '{{count}} lines selected',
+				page: 'p. {{page}}',
+				remove: 'Remove the selection',
+			},
 			composer: {
 				placeholder: 'Ask about your documents…',
 				send: 'Send',

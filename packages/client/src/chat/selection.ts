@@ -8,6 +8,7 @@
  * @module
  */
 
+import { z } from 'zod';
 import { create } from 'zustand';
 
 /** Text selected on a page of a document. */
@@ -24,6 +25,14 @@ export interface TextSelection {
 
 /** Something selected in the viewer to ask the chat about. */
 export type ChatSelection = TextSelection;
+
+/** A selection as the server stores it with a message, and as messages carry it in their metadata. */
+export const chatSelectionSchema = z.object({ documentId: z.string(), documentName: z.string(), kind: z.literal('text'), lines: z.number(), page: z.number(), text: z.string() }).readonly();
+
+/** What the server needs of a selection sent with a message; it reads the document's name itself. */
+export function selectionInput(selection: ChatSelection): { readonly documentId: string; readonly kind: 'text'; readonly page: number; readonly text: string } {
+	return { documentId: selection.documentId, kind: selection.kind, page: selection.page, text: selection.text };
+}
 
 const useSelectionStore = create<{ readonly selection: ChatSelection | null }>(() => ({ selection: null }));
 

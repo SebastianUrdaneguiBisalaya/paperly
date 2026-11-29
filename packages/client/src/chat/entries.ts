@@ -9,6 +9,7 @@
 import { getToolName, isToolUIPart, type UIMessage } from 'ai';
 import { z } from 'zod';
 import type { ChatMessage } from './conversations';
+import { type ChatSelection, chatSelectionSchema } from './selection';
 
 /** A source an answer cites as `[number]`. */
 export interface ChatCitation {
@@ -46,7 +47,12 @@ export interface ChatEntry {
 	readonly id: string;
 	readonly parts: readonly ChatEntryPart[];
 	readonly role: 'user' | 'assistant';
+	/** What a question was about, selected in the viewer; `null` otherwise. */
+	readonly selection: ChatSelection | null;
 }
+
+/** The metadata of a `useChat` user message: the selection it was sent with. */
+const messageMetadataSchema = z.object({ selection: chatSelectionSchema.optional() });
 
 const REPORT_TOOLS: Readonly<Record<string, ReportActionKind>> = { createReport: 'create', listReports: 'list', reviseReport: 'revise' };
 
@@ -90,7 +96,7 @@ export function fromStoredMessage(message: ChatMessage): ChatEntry {
 			{ blockIds: citation.blockIds, documentId: citation.documentId, documentName: citation.documentName, number: citation.position, page: citation.page },
 		])
 	);
-	return { citations, id: message.id, parts: parts.length > 0 ? parts : [{ text: message.content, type: 'text' }], role: message.role };
+	return { citations, id: message.id, parts: parts.length > 0 ? parts : [{ text: message.content, type: 'text' }], role: message.role, selection: message.selection };
 }
 
 /** A `useChat` message as a chat entry; its citations come from the `data-sources` part. */
@@ -115,7 +121,9 @@ export function fromUIMessage(message: UIMessage): ChatEntry {
 	// The server sends every retrieved source first; keep the ones the answer cites.
 	const cited = citedNumbers(parts.flatMap(part => (part.type === 'text' ? [part.text] : [])).join(''));
 	const citedSources = new Map([...citations].filter(([number]) => cited.has(number)));
-	return { citations: citedSources, id: message.id, parts, role: message.role === 'user' ? 'user' : 'assistant' };
+	const metadata = messageMetadataSchema.safeParse(message.metadata ?? {});
+	const selection = metadata.success ? (metadata.data.selection ?? null) : null;
+	return { citations: citedSources, id: message.id, parts, role: message.role === 'user' ? 'user' : 'assistant', selection };
 }
 
 /** The numbers of the `[n]` and `[n, m]` citations of a text. */

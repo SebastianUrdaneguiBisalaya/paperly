@@ -212,6 +212,12 @@ export const es: Translation = {
 				page: 'Página {{page}}',
 				sources: 'Fuentes',
 			},
+			selection: {
+				lines_one: '{{count}} línea seleccionada',
+				lines_other: '{{count}} líneas seleccionadas',
+				page: 'pág. {{page}}',
+				remove: 'Quitar la selección',
+			},
 			composer: {
 				placeholder: 'Pregunta sobre tus documentos…',
 				send: 'Enviar',
