@@ -71,11 +71,11 @@ export const en = {
 			},
 			suspension: {
 				title: 'Suspension and termination',
-				body: 'You can stop using the Service at any time and request the deletion of your account by writing to {{emails}}. Paperly may suspend or close your account, with prior notice where possible, if you breach these Terms, if your use puts the security of the Service or of other users at risk, or if a competent authority requires it. In serious cases, suspension may be immediate.',
+				body: 'You can stop using the Service at any time and delete your account from Settings → Account, confirming with a code we email you. Paperly may suspend or close your account, with prior notice where possible, if you breach these Terms, if your use puts the security of the Service or of other users at risk, or if a competent authority requires it. In serious cases, suspension may be immediate.',
 			},
 			deletion: {
 				title: 'Deletion of Content',
-				body: 'You can delete your documents and workspaces from the app at any time. Deleting a document deletes its file and all the data extracted from it; deleting a workspace deletes all of its files, documents, conversations and reports. Deletion is permanent and cannot be undone, so we recommend keeping your own copies of important documents.',
+				body: 'You can delete your documents, your workspaces and your account from the app at any time. Deleting a document deletes its file and all the data extracted from it; deleting a workspace deletes all of its files, documents, conversations and reports; deleting your account deletes all of your workspaces, your avatar, your profile, your sessions and the rest of your data. Deletion is permanent and cannot be undone, so we recommend keeping your own copies of important documents.',
 			},
 			warranties: {
 				title: 'Disclaimer of warranties',
@@ -95,7 +95,7 @@ export const en = {
 			},
 			changes: {
 				title: 'Changes to these Terms',
-				body: 'Paperly may modify these Terms. The date of the latest update appears at the top. If the changes are substantial, we will notify you by email or in the app at least fifteen (15) calendar days in advance. If you keep using the Service after they take effect, you will be deemed to accept them; if you do not agree, you can stop using it and request the deletion of your account.',
+				body: 'Paperly may modify these Terms. The date of the latest update appears at the top. If the changes are substantial, we will notify you by email or in the app at least fifteen (15) calendar days in advance. If you keep using the Service after they take effect, you will be deemed to accept them; if you do not agree, you can stop using it and delete your account.',
 			},
 			general: {
 				title: 'General provisions',
@@ -153,7 +153,7 @@ export const en = {
 			},
 			retention: {
 				title: 'Retention period',
-				body: 'We keep your data while your account is active and as long as it is needed for the purposes described:\n\n- When you delete a document, its file, its images and the data extracted from it are deleted.\n- When you delete a workspace, all of its files, documents, conversations and reports are deleted.\n- Images rendered to process a page are temporary and are deleted after use.\n- When your account is deleted, your personal data is deleted, except what we must keep to comply with legal obligations or handle claims, for the period the law requires.\n\nDatabase backups may keep deleted information for a limited period until they are overwritten.',
+				body: 'We keep your data while your account is active and as long as it is needed for the purposes described:\n\n- When you delete a document, its file, its images and the data extracted from it are deleted.\n- When you delete a workspace, all of its files, documents, conversations and reports are deleted.\n- Images rendered to process a page are temporary and are deleted after use.\n- When you delete your account from Settings → Account, all of your workspaces with their files, your avatar, your profile, your sessions and the rest of your personal data are deleted, except what we must keep to comply with legal obligations or handle claims, for the period the law requires.\n\nDatabase backups may keep deleted information for a limited period until they are overwritten.',
 			},
 			security: {
 				title: 'Security measures',
@@ -165,7 +165,7 @@ export const en = {
 			},
 			rights: {
 				title: 'Your rights',
-				body: 'As the owner of your personal data, you can exercise the following rights at any time and free of charge:\n\n- Information: know the purpose, recipients and conditions of the processing of your data.\n- Access: obtain the information about your data that we hold.\n- Rectification and update: correct inaccurate, incomplete or outdated data.\n- Cancellation or erasure: request the deletion of your data, including your account, when it is no longer needed or you withdraw your consent.\n- Objection: object to the processing of your data on legitimate and well-founded grounds.\n- Objective processing: not be subject to decisions with legal effects based solely on automated processing.\n- Portability: receive your data in a structured, commonly used format.\n- Withdrawal: withdraw the consent you gave.\n\nYou can also see and delete your documents and workspaces directly from the app.',
+				body: 'As the owner of your personal data, you can exercise the following rights at any time and free of charge:\n\n- Information: know the purpose, recipients and conditions of the processing of your data.\n- Access: obtain the information about your data that we hold.\n- Rectification and update: correct inaccurate, incomplete or outdated data.\n- Cancellation or erasure: request the deletion of your data, including your account, when it is no longer needed or you withdraw your consent.\n- Objection: object to the processing of your data on legitimate and well-founded grounds.\n- Objective processing: not be subject to decisions with legal effects based solely on automated processing.\n- Portability: receive your data in a structured, commonly used format.\n- Withdrawal: withdraw the consent you gave.\n\nYou can also see and delete your documents and workspaces, and delete your account from Settings → Account, directly in the app.',
 			},
 			exercise: {
 				title: 'How to exercise your rights',

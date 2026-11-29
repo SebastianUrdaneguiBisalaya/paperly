@@ -73,11 +73,11 @@ export const es: Translation = {
 			},
 			suspension: {
 				title: 'Suspensión y terminación',
-				body: 'Puedes dejar de usar el Servicio en cualquier momento y solicitar la eliminación de tu cuenta escribiendo a {{emails}}. Paperly puede suspender o cancelar tu cuenta, previa comunicación cuando sea posible, si incumples estos Términos, si tu uso pone en riesgo la seguridad del Servicio o de otros usuarios, o si así lo exige una autoridad competente. En casos graves, la suspensión puede ser inmediata.',
+				body: 'Puedes dejar de usar el Servicio en cualquier momento y eliminar tu cuenta desde Ajustes → Cuenta, confirmando con un código que te enviamos por correo. Paperly puede suspender o cancelar tu cuenta, previa comunicación cuando sea posible, si incumples estos Términos, si tu uso pone en riesgo la seguridad del Servicio o de otros usuarios, o si así lo exige una autoridad competente. En casos graves, la suspensión puede ser inmediata.',
 			},
 			deletion: {
 				title: 'Eliminación del Contenido',
-				body: 'Puedes eliminar tus documentos y espacios de trabajo desde la app en cualquier momento. Eliminar un documento elimina su archivo y todos los datos extraídos de él; eliminar un espacio de trabajo elimina todos sus archivos, documentos, conversaciones y reportes. La eliminación es definitiva y no puede deshacerse, por lo que te recomendamos conservar tus propias copias de los documentos importantes.',
+				body: 'Puedes eliminar tus documentos, tus espacios de trabajo y tu cuenta desde la app en cualquier momento. Eliminar un documento elimina su archivo y todos los datos extraídos de él; eliminar un espacio de trabajo elimina todos sus archivos, documentos, conversaciones y reportes; eliminar tu cuenta elimina todos tus espacios de trabajo, tu avatar, tu perfil, tus sesiones y el resto de tus datos. La eliminación es definitiva y no puede deshacerse, por lo que te recomendamos conservar tus propias copias de los documentos importantes.',
 			},
 			warranties: {
 				title: 'Exclusión de garantías',
@@ -97,7 +97,7 @@ export const es: Translation = {
 			},
 			changes: {
 				title: 'Modificaciones de los Términos',
-				body: 'Paperly puede modificar estos Términos. La fecha de la última actualización figura al inicio. Si los cambios son sustanciales, te los comunicaremos por correo electrónico o dentro de la app con al menos quince (15) días calendario de anticipación. Si continúas usando el Servicio después de su entrada en vigor, se entenderá que los aceptas; si no estás de acuerdo, puedes dejar de usarlo y solicitar la eliminación de tu cuenta.',
+				body: 'Paperly puede modificar estos Términos. La fecha de la última actualización figura al inicio. Si los cambios son sustanciales, te los comunicaremos por correo electrónico o dentro de la app con al menos quince (15) días calendario de anticipación. Si continúas usando el Servicio después de su entrada en vigor, se entenderá que los aceptas; si no estás de acuerdo, puedes dejar de usarlo y eliminar tu cuenta.',
 			},
 			general: {
 				title: 'Disposiciones generales',
@@ -155,7 +155,7 @@ export const es: Translation = {
 			},
 			retention: {
 				title: 'Plazo de conservación',
-				body: 'Conservamos tus datos mientras tu cuenta esté activa y sean necesarios para las finalidades descritas:\n\n- Al eliminar un documento, se eliminan su archivo, sus imágenes y los datos extraídos de él.\n- Al eliminar un espacio de trabajo, se eliminan todos sus archivos, documentos, conversaciones y reportes.\n- Las imágenes generadas para procesar una página son temporales y se eliminan tras su uso.\n- Al eliminarse tu cuenta, se eliminan tus datos personales, salvo los que debamos conservar para cumplir obligaciones legales o atender reclamos, durante el plazo que la ley exija.\n\nLas copias de respaldo de la base de datos pueden conservar información eliminada durante un período limitado, hasta que se sobrescriben.',
+				body: 'Conservamos tus datos mientras tu cuenta esté activa y sean necesarios para las finalidades descritas:\n\n- Al eliminar un documento, se eliminan su archivo, sus imágenes y los datos extraídos de él.\n- Al eliminar un espacio de trabajo, se eliminan todos sus archivos, documentos, conversaciones y reportes.\n- Las imágenes generadas para procesar una página son temporales y se eliminan tras su uso.\n- Al eliminar tu cuenta desde Ajustes → Cuenta, se eliminan todos tus espacios de trabajo con sus archivos, tu avatar, tu perfil, tus sesiones y el resto de tus datos personales, salvo los que debamos conservar para cumplir obligaciones legales o atender reclamos, durante el plazo que la ley exija.\n\nLas copias de respaldo de la base de datos pueden conservar información eliminada durante un período limitado, hasta que se sobrescriben.',
 			},
 			security: {
 				title: 'Medidas de seguridad',
@@ -167,7 +167,7 @@ export const es: Translation = {
 			},
 			rights: {
 				title: 'Tus derechos',
-				body: 'Como titular de tus datos personales, puedes ejercer en cualquier momento y de forma gratuita los siguientes derechos:\n\n- Información: conocer la finalidad, los destinatarios y las condiciones del tratamiento de tus datos.\n- Acceso: obtener la información de tus datos que conservamos.\n- Rectificación y actualización: corregir datos inexactos, incompletos o desactualizados.\n- Cancelación o supresión: solicitar la eliminación de tus datos, incluida tu cuenta, cuando ya no sean necesarios o revoques tu consentimiento.\n- Oposición: oponerte al tratamiento de tus datos por un motivo legítimo y fundado.\n- Tratamiento objetivo: no verte sometido a decisiones con efectos jurídicos basadas únicamente en un tratamiento automatizado.\n- Portabilidad: recibir tus datos en un formato estructurado y de uso común.\n- Revocación: retirar el consentimiento otorgado.\n\nAdemás, puedes ver y eliminar tus documentos y espacios de trabajo directamente desde la app.',
+				body: 'Como titular de tus datos personales, puedes ejercer en cualquier momento y de forma gratuita los siguientes derechos:\n\n- Información: conocer la finalidad, los destinatarios y las condiciones del tratamiento de tus datos.\n- Acceso: obtener la información de tus datos que conservamos.\n- Rectificación y actualización: corregir datos inexactos, incompletos o desactualizados.\n- Cancelación o supresión: solicitar la eliminación de tus datos, incluida tu cuenta, cuando ya no sean necesarios o revoques tu consentimiento.\n- Oposición: oponerte al tratamiento de tus datos por un motivo legítimo y fundado.\n- Tratamiento objetivo: no verte sometido a decisiones con efectos jurídicos basadas únicamente en un tratamiento automatizado.\n- Portabilidad: recibir tus datos en un formato estructurado y de uso común.\n- Revocación: retirar el consentimiento otorgado.\n\nAdemás, puedes ver y eliminar tus documentos y espacios de trabajo, y eliminar tu cuenta desde Ajustes → Cuenta, directamente en la app.',
 			},
 			exercise: {
 				title: 'Cómo ejercer tus derechos',
