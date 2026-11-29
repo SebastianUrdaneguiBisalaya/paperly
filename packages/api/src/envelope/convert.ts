@@ -135,6 +135,7 @@ const CHAT_CODES: Readonly<Record<ChatErrorCode, ApiErrorCode>> = {
 	database_error: 'internal_error',
 	not_found: 'not_found',
 	quota_exceeded: 'quota_exceeded',
+	storage_error: 'internal_error',
 };
 
 /**

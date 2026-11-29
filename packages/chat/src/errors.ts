@@ -5,6 +5,7 @@
  */
 
 import type { BillingError } from '@paperly/billing';
+import type { StorageError } from '@paperly/storage';
 
 /**
  * Machine-readable error categories:
@@ -15,8 +16,9 @@ import type { BillingError } from '@paperly/billing';
  * - `billing_error`: the plan could not be read (e.g. the account has no subscription).
  * - `ai_error`: the model or the retrieval could not be prepared.
  * - `database_error`: the database query failed.
+ * - `storage_error`: an uploaded image could not be signed or read.
  */
-export type ChatErrorCode = 'not_found' | 'conflict' | 'quota_exceeded' | 'billing_error' | 'ai_error' | 'database_error';
+export type ChatErrorCode = 'not_found' | 'conflict' | 'quota_exceeded' | 'billing_error' | 'ai_error' | 'database_error' | 'storage_error';
 
 /** The single error type returned by the chat package. */
 export class ChatError extends Error {
@@ -61,6 +63,11 @@ export function failure(code: ChatErrorCode, message: string, cause?: Error): Ch
 }
 
 /** Keeps a `quota_exceeded` from billing; any other billing failure is a `billing_error`. */
+/** Turns a {@link StorageError} into a `storage_error`. */
+export function fromStorage(error: StorageError): ChatFailure {
+	return failure('storage_error', error.message, error);
+}
+
 export function fromBilling(error: BillingError): ChatFailure {
 	return failure(error.code === 'quota_exceeded' ? 'quota_exceeded' : 'billing_error', error.message, error);
 }

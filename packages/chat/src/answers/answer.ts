@@ -21,7 +21,7 @@ import { type MessagePart, messagePartsSchema, partsText, stepsToParts, toModelM
 import { chatSystem } from './prompts';
 import { REPORT_TOOLS_RULES, reportTools } from './report-tools';
 import type { SendMessageBody } from './schemas';
-import { resolveSelection } from './selection';
+import { resolveSelection, selectionImageUrl } from './selection';
 import { selectionQuery, withSelection } from './selection-text';
 
 /** Previous messages sent to the model with each question. */
@@ -102,9 +102,11 @@ interface Question {
 }
 
 async function startAnswer(access: WorkspaceAccess, conversationId: string, body: SendMessageBody | null): Promise<ChatResult<Response>> {
-	const asked = body ? await newQuestion(access, body) : await pendingQuestion(conversationId);
+	const loaded = body ? await newQuestion(access, body) : await pendingQuestion(conversationId);
+	if (!loaded.ok) return loaded;
+	const question = loaded.data;
+	const asked = await questionMessage(question);
 	if (!asked.ok) return asked;
-	const question = asked.data;
 
 	const quota = await checkQuota(access.userId, { kind: 'ai_request' });
 	if (!quota.ok) return fromBilling(quota.error);
@@ -133,7 +135,8 @@ async function startAnswer(access: WorkspaceAccess, conversationId: string, body
 	const withReports = can(access.role, 'reports:write');
 	const system = chatSystem(found.data.results);
 	const result = streamText({
-		messages: body ? [...history.data, { content: withSelection(question.content, question.selection), role: 'user' }] : [...history.data],
+		// A pending question is the history's last message; it is replaced by its full version, with its image.
+		messages: [...(body ? history.data : history.data.slice(0, -1)), asked.data.message],
 		model: model.data,
 		onAbort: () => releaseAnswer(conversationId),
 		onEnd: async ({ steps, totalUsage }) => {
@@ -167,6 +170,27 @@ async function startAnswer(access: WorkspaceAccess, conversationId: string, body
 		},
 	});
 	return success(createUIMessageStreamResponse({ stream }));
+}
+
+/**
+ * The question as the model receives it: its text with the selection, and a
+ * selected image attached by a short-lived URL. Earlier turns of the history
+ * keep only the text, so an image is not sent again.
+ */
+async function questionMessage(question: Question): Promise<ChatResult<{ readonly message: ModelMessage }>> {
+	const text = withSelection(question.content, question.selection);
+	if (question.selection?.kind !== 'image') return success({ message: { content: text, role: 'user' } });
+	const url = await selectionImageUrl(question.selection.key);
+	if (!url.ok) return url;
+	return success({
+		message: {
+			content: [
+				{ text, type: 'text' },
+				{ image: url.data, type: 'image' },
+			],
+			role: 'user',
+		},
+	});
 }
 
 /** A new question, with its selection checked against the workspace. */

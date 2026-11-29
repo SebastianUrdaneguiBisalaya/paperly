@@ -16,21 +16,26 @@ export function countLines(text: string): number {
 }
 
 /**
- * A question as the model reads it: the selected text first, quoted with its
- * document and page, then the question.
+ * A question as the model reads it: the selection first (the quoted text, or
+ * what the attached image is, with a figure's description), then the question.
  *
  * @param content - The question.
  * @param selection - What the user selected, if anything.
  */
 export function withSelection(content: string, selection: MessageSelection | null): string {
 	if (!selection) return content;
-	return `The user selected this text in "${selection.documentName}", page ${selection.page}:\n"""\n${selection.text}\n"""\n\n${content}`;
+	if (selection.kind === 'text') return `The user selected this text in "${selection.documentName}", page ${selection.page}:\n"""\n${selection.text}\n"""\n\n${content}`;
+	const what = selection.source === 'figure' ? 'a figure' : 'an area';
+	const description = selection.description ? `\nThe figure's description: ${selection.description}` : '';
+	return `The user selected ${what} of "${selection.documentName}", page ${selection.page}, attached as an image.${description}\n\n${content}`;
 }
 
 /**
  * The retrieval query of a question: the question, followed by the start of
- * the selection so the sources around it are found.
+ * the selected text (or a figure's description) so the sources around it are found.
  */
 export function selectionQuery(content: string, selection: MessageSelection | null): string {
-	return selection ? `${content}\n${selection.text.slice(0, SELECTION_QUERY_CHARS)}` : content;
+	if (!selection) return content;
+	const extra = selection.kind === 'text' ? selection.text : (selection.description ?? '');
+	return extra ? `${content}\n${extra.slice(0, SELECTION_QUERY_CHARS)}` : content;
 }

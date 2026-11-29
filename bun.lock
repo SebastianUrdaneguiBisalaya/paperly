@@ -142,6 +142,7 @@
         "@paperly/database": "workspace:*",
         "@paperly/rag": "workspace:*",
         "@paperly/reports": "workspace:*",
+        "@paperly/storage": "workspace:*",
         "ai": "catalog:",
         "drizzle-orm": "catalog:",
         "zod": "catalog:",

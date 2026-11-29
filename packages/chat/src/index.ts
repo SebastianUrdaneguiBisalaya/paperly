@@ -21,7 +21,19 @@ export { ANSWER_CLAIM_MS, answerMessage, answerPendingMessage, HISTORY_MESSAGES,
 export { type ChatSource, citedSources, toSources } from './answers/citations';
 export { type MessagePart, messagePartSchema, messagePartsSchema, partsText, type StepContent, type StoredMessage, stepsToParts, toModelMessages } from './answers/parts';
 export { type FailedReportAction, LISTED_REPORTS, REPORT_TOOLS_RULES, reportTools, type StartedReportAction } from './answers/report-tools';
-export { MAX_MESSAGE_CHARS, MAX_SELECTION_CHARS, type SelectionInput, type SendMessageBody, selectionInputSchema, sendMessageBodySchema } from './answers/schemas';
+export {
+	MAX_MESSAGE_CHARS,
+	MAX_SELECTION_CHARS,
+	MAX_SELECTION_IMAGE_BYTES,
+	SELECTION_IMAGE_CONTENT_TYPE,
+	type SelectionInput,
+	type SendMessageBody,
+	type SignSelectionImageBody,
+	selectionInputSchema,
+	sendMessageBodySchema,
+	signSelectionImageBodySchema,
+} from './answers/schemas';
+export { signSelectionImage } from './answers/selection';
 export { countLines, withSelection } from './answers/selection-text';
 export {
 	type ChatMessage,
