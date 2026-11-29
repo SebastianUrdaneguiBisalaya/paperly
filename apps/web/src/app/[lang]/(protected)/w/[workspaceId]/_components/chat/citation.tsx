@@ -2,13 +2,10 @@
 
 import type { ChatCitation } from '@paperly/client';
 import { useTranslation } from '@paperly/i18n/react';
-import { Button } from '@paperly/ui/components/button';
-import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '@paperly/ui/components/drawer';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@paperly/ui/components/hover-card';
 import { Marker, MarkerContent, MarkerIcon } from '@paperly/ui/components/marker';
 import { useIsMobile } from '@paperly/ui/hooks/use-mobile';
 import { FileTextIcon } from 'lucide-react';
-import { useState } from 'react';
 import { useDocumentTabs } from '../../../../_lib/use-document-tabs';
 
 /** Opens a citation's document in the viewer, at its page, with its blocks highlighted. */
@@ -17,8 +14,8 @@ function useOpenCitation(): (citation: ChatCitation) => void {
 	return citation => tabs.open(citation.documentId, { blocks: citation.blockIds, page: citation.page });
 }
 
-/** The document and page of a citation, with the action to open it. */
-function CitationSummary({ citation, onOpen }: { readonly citation: ChatCitation; readonly onOpen: () => void }) {
+/** The document and page of a citation. */
+function CitationSummary({ citation }: { readonly citation: ChatCitation }) {
 	const { t } = useTranslation();
 	return (
 		<div className='flex flex-col gap-2'>
@@ -27,21 +24,18 @@ function CitationSummary({ citation, onOpen }: { readonly citation: ChatCitation
 				<span className='truncate'>{citation.documentName}</span>
 			</div>
 			<p className='text-muted-foreground text-xs'>{t('app.chat.citation.page', { page: citation.page })}</p>
-			<Button onClick={onOpen} size='sm' variant='outline'>
-				{t('app.chat.citation.open')}
-			</Button>
 		</div>
 	);
 }
 
 /**
- * An inline `[n]` citation. On desktop it previews its source on hover and
- * opens it on click; on mobile a tap shows the preview in a drawer.
+ * An inline `[n]` citation that opens its source in the viewer on click. On
+ * desktop it also previews the source on hover; touch screens have no hover,
+ * so a tap opens it directly.
  */
 export function CitationLink({ citation }: { readonly citation: ChatCitation }) {
 	const isMobile = useIsMobile();
 	const open = useOpenCitation();
-	const [drawer, setDrawer] = useState(false);
 	const label = (
 		<span className='mx-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded bg-muted px-1 align-super font-medium text-[0.65rem] text-muted-foreground tabular-nums hover:bg-accent hover:text-accent-foreground'>
 			{citation.number}
@@ -50,28 +44,9 @@ export function CitationLink({ citation }: { readonly citation: ChatCitation }) 
 
 	if (isMobile) {
 		return (
-			<>
-				<button onClick={() => setDrawer(true)} type='button'>
-					{label}
-				</button>
-				<Drawer onOpenChange={setDrawer} open={drawer}>
-					<DrawerContent>
-						<DrawerHeader>
-							<DrawerTitle>{citation.documentName}</DrawerTitle>
-							<DrawerDescription className='sr-only'>{citation.documentName}</DrawerDescription>
-						</DrawerHeader>
-						<div className='p-4 pt-0'>
-							<CitationSummary
-								citation={citation}
-								onOpen={() => {
-									setDrawer(false);
-									open(citation);
-								}}
-							/>
-						</div>
-					</DrawerContent>
-				</Drawer>
-			</>
+			<button onClick={() => open(citation)} type='button'>
+				{label}
+			</button>
 		);
 	}
 	return (
@@ -80,7 +55,7 @@ export function CitationLink({ citation }: { readonly citation: ChatCitation }) 
 				{label}
 			</HoverCardTrigger>
 			<HoverCardContent className='w-64'>
-				<CitationSummary citation={citation} onOpen={() => open(citation)} />
+				<CitationSummary citation={citation} />
 			</HoverCardContent>
 		</HoverCard>
 	);

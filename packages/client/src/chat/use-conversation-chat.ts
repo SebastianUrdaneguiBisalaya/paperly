@@ -2,7 +2,9 @@
 
 /**
  * The live chat of a conversation: `useChat` over `POST .../messages`
- * (streamed), merged with the stored history so both show as one list.
+ * (streamed), merged with the stored history so both show as one list. A
+ * stored question without an answer (e.g. the first message, stored with the
+ * conversation) is answered with `POST .../answer`.
  *
  * @module
  */
@@ -11,19 +13,28 @@ import { useChat } from '@ai-sdk/react';
 import { API_ERROR_CODES } from '@paperly/api';
 import { type InfiniteData, useQueryClient } from '@tanstack/react-query';
 import { DefaultChatTransport, type UIMessage } from 'ai';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { z } from 'zod';
 import { accountKeys } from '../account/me';
 import type { ClientErrorCode } from '../api/errors';
 import { type ConversationPage, conversationKeys, conversationPath } from './conversations';
 import { type ChatEntry, fromStoredMessage, fromUIMessage } from './entries';
 
-/** First messages of conversations created from the composer, sent once their chat mounts. */
-const firstMessages = new Map<string, string>();
+/** A stored question that has no answer yet. */
+export interface PendingQuestion {
+	readonly id: string;
+	readonly text: string;
+}
 
-/** Queues the first message of a new conversation; its chat sends it when it mounts. */
-export function queueFirstMessage(conversationId: string, text: string): void {
-	firstMessages.set(conversationId, text);
+/**
+ * The newest stored message when it is a question without an answer, e.g.
+ * the first message of a new conversation; `null` otherwise.
+ *
+ * @param data - The loaded history; its first page holds the newest messages, oldest first.
+ */
+export function pendingQuestion(data: InfiniteData<ConversationPage> | undefined): PendingQuestion | null {
+	const newest = data?.pages[0]?.messages.items.at(-1);
+	return newest?.role === 'user' ? { id: newest.id, text: newest.content } : null;
 }
 
 /** The text of an entry, to compare a live message with its stored copy. */
@@ -90,15 +101,19 @@ export interface ConversationChat {
  * Chats in a conversation. When an answer ends, the conversation (marked
  * stale, without refetching while it is open), the conversations lists (their
  * order) and the account (credits) are invalidated.
+ *
+ * @param pending - The stored question without an answer, from {@link pendingQuestion}; it is answered once, when the chat is idle and empty.
  */
-export function useConversationChat(workspaceId: string, conversationId: string): ConversationChat {
+export function useConversationChat(workspaceId: string, conversationId: string, pending: PendingQuestion | null): ConversationChat {
 	const queryClient = useQueryClient();
 
 	const transport = useMemo(
 		() =>
 			new DefaultChatTransport({
 				api: `${conversationPath(workspaceId, conversationId)}/messages`,
-				prepareSendMessagesRequest: ({ messages }) => ({ body: { content: lastUserText(messages) } }),
+				// Answering a stored question (a regenerate of it) does not send it again.
+				prepareSendMessagesRequest: ({ messages, trigger }) =>
+					trigger === 'regenerate-message' ? { api: `${conversationPath(workspaceId, conversationId)}/answer`, body: {} } : { body: { content: lastUserText(messages) } },
 			}),
 		[conversationId, workspaceId]
 	);
@@ -113,15 +128,20 @@ export function useConversationChat(workspaceId: string, conversationId: string)
 			]),
 		transport,
 	});
-	const { sendMessage } = chat;
+	const { regenerate, sendMessage, setMessages } = chat;
+	const answered = useRef<string | null>(null);
+	const idle = chat.status === 'ready' && chat.messages.length === 0;
+	const pendingId = pending?.id ?? null;
+	const pendingText = pending?.text ?? '';
 
 	useEffect(() => {
-		const first = firstMessages.get(conversationId);
-		if (first === undefined) return;
-		// Removed before sending, so a second mount (Strict Mode) does not send it twice.
-		firstMessages.delete(conversationId);
-		void sendMessage({ text: first });
-	}, [conversationId, sendMessage]);
+		// Asked once per question, so a second run of the effect (Strict Mode) does not ask twice.
+		if (pendingId === null || !idle || answered.current === pendingId) return;
+		answered.current = pendingId;
+		// The stored question becomes the chat's message, then regenerating it asks `.../answer` for its answer.
+		setMessages([{ id: pendingId, parts: [{ text: pendingText, type: 'text' }], role: 'user' }]);
+		void regenerate();
+	}, [idle, pendingId, pendingText, regenerate, setMessages]);
 
 	const live = useMemo(() => chat.messages.map(fromUIMessage), [chat.messages]);
 	return {

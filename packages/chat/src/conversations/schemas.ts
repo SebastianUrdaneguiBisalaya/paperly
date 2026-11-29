@@ -6,6 +6,7 @@
 
 import { pageQuerySchema } from '@paperly/database/pagination';
 import { z } from 'zod';
+import { sendMessageBodySchema } from '../answers/schemas';
 
 /** `[workspaceId]/conversations/[conversationId]` route segments. Malformed ids are answered with 404. */
 export const conversationParamsSchema = z.object({ conversationId: z.string(), workspaceId: z.string() });
@@ -16,8 +17,21 @@ export const MAX_CONVERSATION_TITLE_LENGTH = 200;
 /** A conversation title: trimmed, not empty. */
 const titleSchema = z.string().trim().min(1).max(MAX_CONVERSATION_TITLE_LENGTH);
 
-/** Body of creating a conversation; the title is optional. */
-export const createConversationBodySchema = z.object({ title: titleSchema.optional() });
+/** Characters of the first message kept as the title of a new conversation. */
+export const FIRST_MESSAGE_TITLE_LENGTH = 80;
+
+/** Body of creating a conversation: its first message, which also titles it. */
+export const createConversationBodySchema = z.object({ content: sendMessageBodySchema.shape.content });
+
+/**
+ * The title of a conversation started with a message: its first
+ * {@link FIRST_MESSAGE_TITLE_LENGTH} characters, on one line.
+ *
+ * @param content - The first message, already trimmed.
+ */
+export function titleFromMessage(content: string): string {
+	return content.replace(/\s+/g, ' ').slice(0, FIRST_MESSAGE_TITLE_LENGTH).trim();
+}
 
 /** Body of creating a conversation. */
 export type CreateConversationBody = z.output<typeof createConversationBodySchema>;

@@ -1,6 +1,16 @@
 import { describe, expect, test } from 'bun:test';
 import { encodeCursor } from '@paperly/database/pagination';
-import { conversationMessagesQuerySchema, listConversationsQuerySchema, MAX_CONVERSATION_QUERY_LENGTH, MAX_CONVERSATION_TITLE_LENGTH, renameConversationBodySchema } from './schemas';
+import { MAX_MESSAGE_CHARS } from '../answers/schemas';
+import {
+	conversationMessagesQuerySchema,
+	createConversationBodySchema,
+	FIRST_MESSAGE_TITLE_LENGTH,
+	listConversationsQuerySchema,
+	MAX_CONVERSATION_QUERY_LENGTH,
+	MAX_CONVERSATION_TITLE_LENGTH,
+	renameConversationBodySchema,
+	titleFromMessage,
+} from './schemas';
 
 const cursor = { at: '2026-11-26 04:51:33.123456+00', id: '0b6f1c1e-6a3e-4a8e-9f3b-2f1a7c9d4e5b' };
 
@@ -32,5 +42,29 @@ describe('renameConversationBodySchema', () => {
 		expect(renameConversationBodySchema.safeParse({}).success).toBe(false);
 		expect(renameConversationBodySchema.safeParse({ title: '   ' }).success).toBe(false);
 		expect(renameConversationBodySchema.safeParse({ title: 'a'.repeat(MAX_CONVERSATION_TITLE_LENGTH + 1) }).success).toBe(false);
+	});
+});
+
+describe('createConversationBodySchema', () => {
+	test('trims the first message', () => {
+		expect(createConversationBodySchema.parse({ content: '  What changed in Q3?  ' })).toEqual({ content: 'What changed in Q3?' });
+	});
+
+	test('rejects a missing, blank or too long first message', () => {
+		expect(createConversationBodySchema.safeParse({}).success).toBe(false);
+		expect(createConversationBodySchema.safeParse({ content: '   ' }).success).toBe(false);
+		expect(createConversationBodySchema.safeParse({ content: 'a'.repeat(MAX_MESSAGE_CHARS + 1) }).success).toBe(false);
+	});
+});
+
+describe('titleFromMessage', () => {
+	test('keeps a short message on one line', () => {
+		expect(titleFromMessage('What changed\n\nin Q3?')).toBe('What changed in Q3?');
+	});
+
+	test('cuts a long message without a trailing space', () => {
+		const title = titleFromMessage(`${'a'.repeat(FIRST_MESSAGE_TITLE_LENGTH - 1)} and more`);
+		expect(title).toBe('a'.repeat(FIRST_MESSAGE_TITLE_LENGTH - 1));
+		expect(title.length).toBeLessThanOrEqual(FIRST_MESSAGE_TITLE_LENGTH);
 	});
 });

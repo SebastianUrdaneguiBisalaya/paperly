@@ -131,6 +131,7 @@ export function fromDocumentError(error: Pick<DocumentError, 'cause' | 'code' | 
 const CHAT_CODES: Readonly<Record<ChatErrorCode, ApiErrorCode>> = {
 	ai_error: 'internal_error',
 	billing_error: 'internal_error',
+	conflict: 'conflict',
 	database_error: 'internal_error',
 	not_found: 'not_found',
 	quota_exceeded: 'quota_exceeded',

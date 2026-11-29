@@ -16,7 +16,7 @@ export const GET = route({
 	query: listConversationsQuerySchema,
 });
 
-/** Creates a conversation in the workspace. */
+/** Creates a conversation in the workspace with its first message, which titles it. */
 export const POST = route({
 	body: createConversationBodySchema,
 	handler: async ({ body, params, session }) => {

@@ -10,12 +10,13 @@ import type { BillingError } from '@paperly/billing';
  * Machine-readable error categories:
  *
  * - `not_found`: the conversation does not exist in the workspace.
+ * - `conflict`: an answer is already being generated, or there is no question waiting for one.
  * - `quota_exceeded`: the user has no credits left this period.
  * - `billing_error`: the plan could not be read (e.g. the account has no subscription).
  * - `ai_error`: the model or the retrieval could not be prepared.
  * - `database_error`: the database query failed.
  */
-export type ChatErrorCode = 'not_found' | 'quota_exceeded' | 'billing_error' | 'ai_error' | 'database_error';
+export type ChatErrorCode = 'not_found' | 'conflict' | 'quota_exceeded' | 'billing_error' | 'ai_error' | 'database_error';
 
 /** The single error type returned by the chat package. */
 export class ChatError extends Error {

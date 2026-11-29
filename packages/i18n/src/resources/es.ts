@@ -204,11 +204,11 @@ export const es: Translation = {
 			loadFailed: 'No pudimos cargar los chats.',
 			menu: 'Acciones del chat',
 			messagesFailed: 'No pudimos cargar este chat.',
+			thinking: 'Pensando…',
 			newChat: 'Nuevo chat',
 			rename: 'Renombrar',
 			untitled: 'Nuevo chat',
 			citation: {
-				open: 'Abrir en el visor',
 				page: 'Página {{page}}',
 				sources: 'Fuentes',
 			},
@@ -228,6 +228,7 @@ export const es: Translation = {
 				title: '¿Qué quieres descubrir hoy?',
 			},
 			errors: {
+				conflict: 'Todavía se está escribiendo una respuesta. Vuelve a abrir el chat en un momento para verla.',
 				generic: 'No pudimos responder. Inténtalo de nuevo.',
 				quota_exceeded: 'Te quedaste sin créditos en este periodo.',
 				validation_error: 'Ese modelo no está disponible. Elige otro.',
