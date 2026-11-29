@@ -47,6 +47,7 @@ import { useDocumentTabs } from '../_lib/use-document-tabs';
 import { useIsBrowser } from '../_lib/use-is-browser';
 import { useLoadMore } from '../_lib/use-load-more';
 import { useOpenReport } from '../_lib/use-open-report';
+import { collapsedItemClassName, SidebarCollapsedList } from './sidebar-collapsed-list';
 
 /** Matches `MAX_REPORT_TITLE_LENGTH` of `@paperly/reports`, which is not client-safe. */
 const TITLE_MAX = 300;
@@ -80,6 +81,51 @@ function WorkspaceReports({ conversationId, workspaceId }: WorkspaceReportsProps
 	const [renaming, setRenaming] = useState<ReportSummary | null>(null);
 	const [deleting, setDeleting] = useState<ReportSummary | null>(null);
 	const items = reports.data?.pages.flatMap(page => page.items) ?? [];
+	const { isMobile, state } = useSidebar();
+
+	// Collapsed to icons: one icon whose list opens on hover. The mobile sidebar is a sheet, never collapsed.
+	if (state === 'collapsed' && !isMobile) {
+		return (
+			<>
+				<SidebarCollapsedList
+					action={
+						<Button onClick={() => setCreating(true)} size='icon-xs' title={t('app.reports.newReport')} variant='ghost'>
+							<PlusIcon />
+							<span className='sr-only'>{t('app.reports.newReport')}</span>
+						</Button>
+					}
+					active={activeId !== null}
+					icon={<FileTextIcon />}
+					label={t('app.sidebar.reports')}
+				>
+					{!isBrowser || reports.isPending ? (
+						<ReportsSkeleton />
+					) : reports.isError ? (
+						<li className='px-2 py-1 text-destructive text-xs'>{t('app.reports.loadFailed')}</li>
+					) : items.length === 0 ? (
+						<li className='px-2 py-1 text-muted-foreground text-xs'>{t('app.sidebar.noReports')}</li>
+					) : (
+						items.map(report => (
+							<li key={report.id}>
+								<button className={collapsedItemClassName(report.id === activeId)} onClick={() => setActiveId(report.id)} type='button'>
+									{report.status === 'generating' ? <Spinner aria-label={t('app.reports.status.generating')} /> : null}
+									<span className='truncate'>{report.title}</span>
+									{report.status === 'failed' ? (
+										<Badge className='ms-auto' variant='destructive'>
+											{t('app.reports.status.failed')}
+										</Badge>
+									) : null}
+								</button>
+							</li>
+						))
+					)}
+					{reports.isFetchingNextPage ? <ReportsSkeleton /> : null}
+					<li aria-hidden ref={loadMoreRef} />
+				</SidebarCollapsedList>
+				<NewReportDialog conversationId={conversationId} onOpenChange={setCreating} open={creating} workspaceId={workspaceId} />
+			</>
+		);
+	}
 
 	return (
 		// Chats and reports split the free height of the sidebar in half; each scrolls inside.

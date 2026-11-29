@@ -363,7 +363,7 @@ function Notice({ text, workspaceId }: { readonly text: string; readonly workspa
 function EditorSkeleton() {
 	return (
 		<>
-			<div className='flex h-12 items-center gap-2 border-b px-3'>
+			<div className='flex h-12 items-center gap-2 px-3'>
 				<Skeleton className='h-4 w-48' />
 			</div>
 			<div className='mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 py-8'>

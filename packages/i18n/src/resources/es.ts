@@ -123,7 +123,7 @@ export const es: Translation = {
 			},
 			collected: {
 				title: 'Datos que tratamos',
-				body: 'Tratamos únicamente los datos necesarios para prestar el Servicio:\n\n- Datos de cuenta: nombre, correo electrónico y contraseña, que se almacena solo como un hash irreversible. Si inicias sesión con Google, recibimos tu nombre, tu correo, el identificador de tu cuenta y tu foto de perfil.\n- Datos de sesión y seguridad: dirección IP, navegador y dispositivo de cada sesión, sus fechas de inicio y vencimiento, y los códigos de verificación de un solo uso.\n- Datos de onboarding y preferencias: para qué usarás Paperly, tu área de trabajo o estudio, el idioma de las respuestas y de la interfaz, los tipos de documentos que planeas subir, tu país y cómo nos conociste.\n- Contenido: los archivos PDF que subes y los datos derivados de ellos (bloques de texto con su posición en la página, descripciones de figuras, miniaturas, fragmentos y embeddings para la búsqueda), tus conversaciones con sus citas, las imágenes que seleccionas en el visor y tus reportes con sus versiones.\n- Datos de uso y facturación: las operaciones de inteligencia artificial realizadas para ti, con el modelo usado y los créditos consumidos; tu plan y su período; y la información que Ko-fi nos envía al contratar un plan de pago (nombre, correo, plan y monto).',
+				body: 'Tratamos únicamente los datos necesarios para prestar el Servicio:\n\n- Datos de cuenta: nombre, correo electrónico y contraseña, que se almacena solo como un hash irreversible. Si inicias sesión con Google, recibimos tu nombre, tu correo, el identificador de tu cuenta y tu foto de perfil.\n- Datos de sesión y seguridad: dirección IP, navegador y dispositivo de cada sesión, sus fechas de inicio y vencimiento, y los códigos de verificación de un solo uso.\n- Datos de onboarding y preferencias: para qué usarás Paperly, tu área de trabajo o estudio, el idioma de las respuestas y de la interfaz, los tipos de documentos que planeas subir, tu país y cómo nos conociste.\n- Contenido: los archivos PDF que subes y los datos derivados de ellos (bloques de texto con su posición en la página, descripciones de figuras, fragmentos y embeddings para la búsqueda), tus conversaciones con sus citas, las imágenes que seleccionas en el visor y tus reportes con sus versiones.\n- Datos de uso y facturación: las operaciones de inteligencia artificial realizadas para ti, con el modelo usado y los créditos consumidos; tu plan y su período; y la información que Ko-fi nos envía al contratar un plan de pago (nombre, correo, plan y monto).',
 			},
 			sensitive: {
 				title: 'Datos sensibles en tus documentos',
@@ -309,6 +309,8 @@ export const es: Translation = {
 			},
 		},
 		sidebar: {
+			noChats: 'Aún no hay chats.',
+			noReports: 'Aún no hay reportes.',
 			chats: 'Chats',
 			documents: 'Documentos',
 			reports: 'Reportes',
@@ -334,9 +336,19 @@ export const es: Translation = {
 					title: 'Aún no hay documentos',
 				},
 				title: 'Documentos',
-				view: 'Ver {{name}}',
 			},
 			loadFailed: 'No pudimos cargar los documentos.',
+			table: {
+				close: 'Cerrar',
+				columns: {
+					added: 'Agregado',
+					name: 'Nombre',
+					pages: 'Páginas',
+					size: 'Tamaño',
+					status: 'Estado',
+					type: 'Tipo',
+				},
+			},
 			retry: 'Reintentar',
 			retryFailed: 'No pudimos reintentar el documento. Inténtalo de nuevo.',
 			retryQuotaExceeded: 'Tu plan no permite procesar este documento de nuevo (créditos o páginas).',

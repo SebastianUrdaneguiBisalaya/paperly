@@ -148,6 +148,13 @@
       "when": 1795939970026,
       "tag": "0020_document_thumbnail",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1795969795180,
+      "tag": "0021_drop_document_thumbnail",
+      "breakpoints": true
     }
   ]
 }

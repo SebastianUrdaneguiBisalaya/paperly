@@ -43,6 +43,7 @@ import { z } from 'zod';
 import { useIsBrowser } from '../_lib/use-is-browser';
 import { useLoadMore } from '../_lib/use-load-more';
 import { useWorkspaceHref } from '../_lib/use-workspace-href';
+import { collapsedItemClassName, SidebarCollapsedList } from './sidebar-collapsed-list';
 
 /** Matches `MAX_CONVERSATION_TITLE_LENGTH` of `@paperly/chat`, which is not client-safe. */
 const TITLE_MAX = 200;
@@ -74,6 +75,42 @@ function WorkspaceChats({ activeId, workspaceId }: WorkspaceChatsProps) {
 	const [renaming, setRenaming] = useState<ConversationSummary | null>(null);
 	const [deleting, setDeleting] = useState<ConversationSummary | null>(null);
 	const items = conversations.data?.pages.flatMap(page => page.items) ?? [];
+	const { isMobile, state } = useSidebar();
+
+	// Collapsed to icons: one icon whose list opens on hover. The mobile sidebar is a sheet, never collapsed.
+	if (state === 'collapsed' && !isMobile) {
+		return (
+			<SidebarCollapsedList
+				action={
+					<Button nativeButton={false} render={<Link href={href(`/w/${workspaceId}`)} />} size='icon-xs' title={t('app.chat.newChat')} variant='ghost'>
+						<SquarePenIcon />
+						<span className='sr-only'>{t('app.chat.newChat')}</span>
+					</Button>
+				}
+				active={activeId !== null}
+				icon={<MessageSquareIcon />}
+				label={t('app.sidebar.chats')}
+			>
+				{!isBrowser || conversations.isPending ? (
+					<ChatsSkeleton />
+				) : conversations.isError ? (
+					<li className='px-2 py-1 text-destructive text-xs'>{t('app.chat.loadFailed')}</li>
+				) : items.length === 0 ? (
+					<li className='px-2 py-1 text-muted-foreground text-xs'>{t('app.sidebar.noChats')}</li>
+				) : (
+					items.map(conversation => (
+						<li key={conversation.id}>
+							<Link className={collapsedItemClassName(conversation.id === activeId)} href={href(`/w/${workspaceId}/c/${conversation.id}`)}>
+								<span className='truncate'>{conversation.title ?? t('app.chat.untitled')}</span>
+							</Link>
+						</li>
+					))
+				)}
+				{conversations.isFetchingNextPage ? <ChatsSkeleton /> : null}
+				<li aria-hidden ref={loadMoreRef} />
+			</SidebarCollapsedList>
+		);
+	}
 
 	return (
 		// Chats and reports split the free height of the sidebar in half; each scrolls inside.

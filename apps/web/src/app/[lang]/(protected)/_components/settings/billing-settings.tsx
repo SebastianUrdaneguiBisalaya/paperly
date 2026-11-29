@@ -12,7 +12,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { createColumnHelper, type PaginationState, rowPaginationFeature, tableFeatures, useTable } from '@tanstack/react-table';
 import { useMemo, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
-import { TablePagination } from './table-pagination';
+import { TablePagination } from '../table-pagination';
 
 /** Events per page; the server's default page size. */
 const PAGE_SIZE = 20;

@@ -5,7 +5,6 @@
  *
  * ```text
  * private/workspaces/{workspaceId}/documents/{documentId}/source.pdf
- * private/workspaces/{workspaceId}/documents/{documentId}/thumbnail.webp
  * private/workspaces/{workspaceId}/documents/{documentId}/tmp/pages/{page}.png
  * private/workspaces/{workspaceId}/documents/{documentId}/tmp/assets/{assetId}.png
  * private/workspaces/{workspaceId}/reports/{reportId}/versions/{versionId}.pdf
@@ -75,11 +74,6 @@ export function documentUploadPrefix(input: DocumentKeyInput): StorageResult<str
 /** The uploaded original: `.../documents/{documentId}/source.pdf`. */
 export function documentSourceKey(input: DocumentKeyInput): StorageResult<string> {
 	return build(documentSchema, input, ({ documentId, workspaceId }) => `${documentRoot(workspaceId, documentId)}/source.pdf`);
-}
-
-/** The preview of a document's first page, for the gallery: `.../documents/{documentId}/thumbnail.webp`. Deleted with the document's prefix. */
-export function documentThumbnailKey(input: DocumentKeyInput): StorageResult<string> {
-	return build(documentSchema, input, ({ documentId, workspaceId }) => `${documentRoot(workspaceId, documentId)}/thumbnail.webp`);
 }
 
 /** The folder of every temporary object of a document, ending with `/`: `.../documents/{documentId}/tmp/`. */

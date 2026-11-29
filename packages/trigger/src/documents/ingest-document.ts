@@ -18,7 +18,6 @@ import { sha256OfUrl } from './hash';
 import { indexDocument } from './index-document';
 import { processPage } from './process-page';
 import { type DocumentRecord, loadDocument, replacePageBlocks, saveUnit, setDocumentSha256, setDocumentStatus } from './repository';
-import { storeThumbnail } from './thumbnail';
 
 /** Most items in one `batchTriggerAndWait`. */
 const MAX_BATCH_ITEMS = 1000;
@@ -29,9 +28,7 @@ const MAX_BATCH_ITEMS = 1000;
  * deterministic and overwritten, and child runs use idempotency keys scoped
  * to this run, so a retry reuses the pages already processed.
  *
- * The document's SHA-256 is computed first, streaming the stored file, then
- * its thumbnail is rendered from the first page (best effort: a failure only
- * leaves it without one).
+ * The document's SHA-256 is computed first, streaming the stored file.
  *
  * Metadata: `stage` (`extracting` → `pages` → `indexing` → `ready`),
  * `units` (extracted so far), `pages` (units sent to `process-page`).
@@ -69,8 +66,6 @@ export const ingestDocument = schemaTask({
 		const source = orThrow(await getStorage().createDownload({ key: document.storageKey }));
 		// Computed from the stored object, never taken from the client; a retry reuses the stored hash.
 		if (!document.sha256) await setDocumentSha256(documentId, await sha256OfUrl(source.url));
-		// A retry keeps the stored thumbnail.
-		await storeThumbnail(document, source.url);
 		// Only unit numbers are kept; blocks and images leave memory as soon as they are stored.
 		const pages: number[] = [];
 		const extracted = await extractor.extract({ url: source.url }, async unit => {

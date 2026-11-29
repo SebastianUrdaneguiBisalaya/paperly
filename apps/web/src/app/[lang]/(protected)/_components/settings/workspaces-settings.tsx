@@ -30,7 +30,7 @@ import { MoreHorizontalIcon, PencilIcon, TrashIcon } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { TablePagination } from './table-pagination';
+import { TablePagination } from '../table-pagination';
 
 /** Matches `workspaceBodySchema` of `@paperly/workspaces`, which is not client-safe. */
 const NAME_MAX = 100;

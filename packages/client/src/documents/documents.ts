@@ -22,8 +22,6 @@ export const documentSchema = z
 		name: z.string(),
 		sizeBytes: z.number(),
 		status: documentStatusSchema,
-		/** A temporary URL of the first page's preview; `null` until it is rendered. */
-		thumbnailUrl: z.string().nullable(),
 		/** Pages; `null` until the file has been read. */
 		unitCount: z.number().nullable(),
 	})
