@@ -1,12 +1,11 @@
 'use client';
 
-import { DOCUMENT_CONTENT_TYPES, dismissRejections, documentsQuery, meQuery, useAddDocuments, useDocumentUploads, useFileRejections } from '@paperly/client';
+import { DOCUMENT_CONTENT_TYPES, dismissRejections, meQuery, useAddDocuments, useFileRejections } from '@paperly/client';
 import { useTranslation } from '@paperly/i18n/react';
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@paperly/ui/components/alert';
 import { Button } from '@paperly/ui/components/button';
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@paperly/ui/components/empty';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { AlertCircleIcon, FileTextIcon, UploadIcon } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { AlertCircleIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { formatMegabytes } from '../../../_lib/format-bytes';
@@ -15,29 +14,25 @@ import { formatMegabytes } from '../../../_lib/format-bytes';
 const ACCEPT = Object.fromEntries(DOCUMENT_CONTENT_TYPES.map(type => [type, ['.pdf']]));
 
 interface DocumentsPanelProps {
-	/** What the panel shows once the workspace has documents, e.g. the open tabs and the viewer. */
-	readonly children?: ReactNode;
+	/** What the panel shows: the open tabs and the viewer, or the document picker. */
+	readonly children: ReactNode;
 	readonly workspaceId: string;
 }
 
 /**
  * The documents panel of the workspace: PDFs dropped anywhere on it are
  * uploaded (their progress shows in the upload toasts); files the plan does
- * not allow are explained before any request. Without documents it shows the empty state.
+ * not allow are explained before any request.
  */
 export function DocumentsPanel({ children, workspaceId }: DocumentsPanelProps) {
 	const { t } = useTranslation();
 	const { add } = useAddDocuments(workspaceId);
-	const { data: documents } = useInfiniteQuery(documentsQuery(workspaceId));
-	const uploads = useDocumentUploads(workspaceId);
-	const { getInputProps, getRootProps, isDragActive, open } = useDropzone({
+	const { getInputProps, getRootProps, isDragActive } = useDropzone({
 		accept: ACCEPT,
 		noClick: true,
 		noKeyboard: true,
 		onDrop: (accepted, rejected) => add([...accepted, ...rejected.map(rejection => rejection.file)]),
 	});
-
-	const empty = documents?.pages[0]?.total === 0 && uploads.length === 0;
 
 	return (
 		<div {...getRootProps({ className: 'relative flex h-full min-h-0 flex-col outline-none' })}>
@@ -45,35 +40,13 @@ export function DocumentsPanel({ children, workspaceId }: DocumentsPanelProps) {
 			<div className='flex flex-col gap-3 empty:hidden [&:not(:empty)]:p-3'>
 				<FileRejections workspaceId={workspaceId} />
 			</div>
-			{empty ? <DocumentsEmpty onPick={open} /> : <div className='flex min-h-0 flex-1 flex-col'>{children}</div>}
+			<div className='flex min-h-0 flex-1 flex-col'>{children}</div>
 			{isDragActive ? (
 				<div className='pointer-events-none absolute inset-2 z-30 flex items-center justify-center rounded-xl border-2 border-primary border-dashed bg-background/80 font-medium text-sm'>
 					{t('app.documents.dropHere')}
 				</div>
 			) : null}
 		</div>
-	);
-}
-
-/** No documents yet: a button to pick files. */
-function DocumentsEmpty({ onPick }: { readonly onPick: () => void }) {
-	const { t } = useTranslation();
-	return (
-		<Empty className='flex-1'>
-			<EmptyHeader>
-				<EmptyMedia variant='icon'>
-					<FileTextIcon />
-				</EmptyMedia>
-				<EmptyTitle>{t('app.documents.empty.title')}</EmptyTitle>
-				<EmptyDescription>{t('app.documents.empty.description')}</EmptyDescription>
-			</EmptyHeader>
-			<EmptyContent>
-				<Button onClick={onPick}>
-					<UploadIcon />
-					{t('app.documents.empty.action')}
-				</Button>
-			</EmptyContent>
-		</Empty>
 	);
 }
 

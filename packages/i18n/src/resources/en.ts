@@ -159,10 +159,18 @@ export const en = {
 				description: '“{{name}}” and everything extracted from it will be removed from this workspace. This can’t be undone.',
 				title: 'Delete this document?',
 			},
-			empty: {
-				action: 'Upload PDFs',
-				description: 'Drop PDFs here or pick them to start asking questions about them.',
-				title: 'No documents yet',
+			picker: {
+				description: 'The chat answers from the documents you open.',
+				empty: 'No documents yet. Upload PDFs to start.',
+				loadFailed: 'We couldn’t load the documents.',
+				noResults: 'No documents found.',
+				open_one: 'Open {{count}} document',
+				open_other: 'Open {{count}} documents',
+				openDocuments: 'Open documents',
+				search: 'Search documents',
+				title: 'Choose your documents',
+				upload: 'Upload PDFs',
+				uploadHint: 'or drop them here',
 			},
 			rejected: {
 				dismiss: 'Dismiss',

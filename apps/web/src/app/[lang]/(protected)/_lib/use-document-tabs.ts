@@ -22,6 +22,8 @@ export interface DocumentTabs {
 	readonly dismiss: () => void;
 	/** Opens a document as the active tab, optionally at a page with blocks highlighted (e.g. from a citation). */
 	readonly open: (documentId: string, at?: { readonly blocks?: readonly string[]; readonly page?: number }) => void;
+	/** Opens several documents after the open tabs; the first of them becomes active. */
+	readonly openAll: (documentIds: readonly string[]) => void;
 	/** The page of the active document; `null` for the first one or the highlight's. */
 	readonly page: number | null;
 	/** Opens exactly these documents, e.g. those of a conversation; the active tab stays when it is one of them. */
@@ -62,6 +64,16 @@ export function useDocumentTabs(): DocumentTabs {
 		[setState]
 	);
 
+	const openAll = useCallback<DocumentTabs['openAll']>(
+		documentIds =>
+			void setState(current => {
+				const [first] = documentIds;
+				if (first === undefined) return {};
+				return { blocks: [], doc: first, docs: [...current.docs, ...documentIds.filter(id => !current.docs.includes(id))], page: null };
+			}),
+		[setState]
+	);
+
 	const replace = useCallback<DocumentTabs['replace']>(
 		documentIds =>
 			void setState(current => (current.doc && documentIds.includes(current.doc) ? { docs: [...documentIds] } : { blocks: [], doc: documentIds[0] ?? null, docs: [...documentIds], page: null })),
@@ -71,5 +83,5 @@ export function useDocumentTabs(): DocumentTabs {
 	const setPage = useCallback((page: number) => void setState({ page }), [setState]);
 	const dismiss = useCallback(() => void setState({ blocks: [], doc: null, page: null }), [setState]);
 
-	return { active: state.doc, blocks: state.blocks, close, dismiss, open, page: state.page, replace, setPage, tabs };
+	return { active: state.doc, blocks: state.blocks, close, dismiss, open, openAll, page: state.page, replace, setPage, tabs };
 }
