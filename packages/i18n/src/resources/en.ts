@@ -147,12 +147,19 @@ export const en = {
 			delete: 'Delete',
 			deleteFailed: 'We couldn’t delete the document. Try again.',
 			dropHere: 'Drop your PDFs to upload them',
+			gallery: {
+				empty: {
+					description: 'Upload PDFs from the workspace home to see them here.',
+					title: 'No documents yet',
+				},
+				title: 'Documents',
+				view: 'View {{name}}',
+			},
 			loadFailed: 'We couldn’t load the documents.',
 			retry: 'Retry',
 			retryFailed: 'We couldn’t retry the document. Try again.',
 			retryQuotaExceeded: 'Your plan doesn’t allow processing this document again (credits or pages).',
 			menu: 'Document actions',
-			open: 'Open',
 			deleteDialog: {
 				cancel: 'Cancel',
 				confirm: 'Delete',
