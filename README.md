@@ -466,7 +466,7 @@ packages/
 
 ## Running locally
 
-Requirements: Bun, a Neon (Postgres + pgvector) database, an S3 bucket with CORS for the app origin, a Trigger.dev project, and Groq and OpenAI API keys.
+Requirements: Bun, a Neon (Postgres + pgvector) database, an S3 bucket with CORS for the app origin, a Trigger.dev project, an Upstash Redis database (rate limiting), and Groq and OpenAI API keys.
 
 ```bash
 bun install
