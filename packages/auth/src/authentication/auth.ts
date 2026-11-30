@@ -17,6 +17,7 @@
 
 import { db } from '@paperly/database';
 import * as schema from '@paperly/database/schema';
+import { AuthRateLimitStore, RATE_LIMITS } from '@paperly/rate-limit';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
@@ -26,6 +27,9 @@ import { z } from 'zod';
 import { sendOtpEmail, sendWelcomeEmail } from './emails';
 import { env } from './env';
 import { provisionUser } from './provisioning';
+
+const rateLimitStore = AuthRateLimitStore.fromEnv(process.env);
+if (!rateLimitStore.ok) throw new Error(`Invalid auth rate limit environment:\n${rateLimitStore.error.message}`);
 
 const verifyOtpBodySchema = z.object({ trustDevice: z.boolean().optional() });
 
@@ -111,6 +115,13 @@ export const auth = betterAuth({
 		}),
 		nextCookies(),
 	],
+	/**
+	 * Counted per client IP and path in Upstash Redis, so the limit holds across
+	 * serverless instances (the default in-memory store does not). Enabled in
+	 * production only (Better Auth's default); Better Auth keeps its stricter
+	 * built-in rules for sensitive paths such as sign-in.
+	 */
+	rateLimit: { customStorage: rateLimitStore.data, max: RATE_LIMITS.auth.requests, window: RATE_LIMITS.auth.windowSeconds },
 	secret: env.BETTER_AUTH_SECRET,
 	socialProviders: {
 		google: {

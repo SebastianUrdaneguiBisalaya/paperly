@@ -1,6 +1,7 @@
 /**
  * `@paperly/rate-limit`: named request limits (sliding window) backed by
- * Upstash Redis. Every check returns a {@link RateLimitResult}; nothing is thrown.
+ * Upstash Redis, and the Upstash storage of Better Auth's rate limit
+ * ({@link AuthRateLimitStore}). Every check returns a {@link RateLimitResult}; nothing is thrown.
  *
  * @example
  * ```ts
@@ -16,5 +17,6 @@
  * @packageDocumentation
  */
 
+export { type AuthRateLimitDecision, type AuthRateLimitRule, AuthRateLimitStore } from './auth-store';
 export { RateLimitError, type RateLimitErrorCode, type RateLimitErrorOptions, type RateLimitFailure, type RateLimitResult, type RateLimitSuccess } from './errors';
 export { type LimitCounter, type LimitResponse, RATE_LIMITS, RateLimiter, type RateLimitName, type RateLimitRule, type RateLimitStatus } from './limits';

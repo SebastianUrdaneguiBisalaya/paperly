@@ -4,12 +4,10 @@
  * @module
  */
 
-import type { Duration } from '@upstash/ratelimit';
-
 /** How many requests an identifier may make in a sliding window. */
 export interface RateLimitRule {
 	readonly requests: number;
-	readonly window: Duration;
+	readonly windowSeconds: number;
 }
 
 /**
@@ -23,11 +21,11 @@ export interface RateLimitRule {
  * - `default`: every other API route.
  */
 export const RATE_LIMITS = {
-	auth: { requests: 10, window: '1 m' },
-	chat: { requests: 20, window: '1 m' },
-	default: { requests: 120, window: '1 m' },
-	revision: { requests: 10, window: '1 m' },
-	upload: { requests: 30, window: '1 m' },
+	auth: { requests: 10, windowSeconds: 60 },
+	chat: { requests: 20, windowSeconds: 60 },
+	default: { requests: 120, windowSeconds: 60 },
+	revision: { requests: 10, windowSeconds: 60 },
+	upload: { requests: 30, windowSeconds: 60 },
 } as const satisfies Readonly<Record<string, RateLimitRule>>;
 
 /** The name of a limit in {@link RATE_LIMITS}. */
