@@ -1,21 +1,64 @@
-import { Button } from '@paperly/ui/components/button';
-import Link from 'next/link';
-import { getT } from '@/lib/i18n';
+import type { Metadata } from 'next';
+import { getLocale, getT } from '@/lib/i18n';
+import { SITE_URL } from '@/lib/site-url';
+import { SiteFooter, SiteHeader } from './_components/landing/chrome';
+import { Hero } from './_components/landing/hero';
+
+const SITE_NAME = 'Paperly';
+const OPEN_GRAPH_LOCALES = { en: 'en_US', es: 'es_PE' } as const;
 
 /**
- * The public root, a placeholder until the landing page. It never redirects:
- * "Open Paperly" goes to `/home`, which opens the last workspace, or sign-in
- * without a session.
+ * The page is served at `/` in the visitor's language (the proxy picks it); each language also has its own URL
+ * (`/en`, `/es`), which is the canonical one, with `/` as the default for search engines.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+	const locale = await getLocale();
+	const t = await getT();
+	const title = t('landing.seo.title');
+	const description = t('landing.seo.description');
+	return {
+		metadataBase: new URL(SITE_URL),
+		title: { absolute: title },
+		description,
+		keywords: t('landing.seo.keywords').split(', '),
+		applicationName: SITE_NAME,
+		alternates: { canonical: `/${locale}`, languages: { en: '/en', es: '/es', 'x-default': '/' } },
+		openGraph: { type: 'website', url: `/${locale}`, siteName: SITE_NAME, title, description, locale: OPEN_GRAPH_LOCALES[locale] },
+		twitter: { card: 'summary', title, description },
+		robots: { index: true, follow: true },
+	};
+}
+
+/**
+ * The public landing page, always dark: the hero with the app under it, and the footer. It never redirects; the
+ * header links lead to sign-in and sign-up.
  */
 export default async function LandingPage() {
+	const locale = await getLocale();
 	const t = await getT();
+	// Structured data: what Paperly is.
+	const jsonLd = {
+		'@context': 'https://schema.org',
+		'@type': 'WebApplication',
+		name: SITE_NAME,
+		url: SITE_URL,
+		description: t('landing.seo.description'),
+		applicationCategory: 'ProductivityApplication',
+		operatingSystem: 'Web',
+		inLanguage: locale,
+	};
 	return (
-		<main className='flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center'>
-			<h1 className='font-heading font-semibold text-3xl tracking-tight'>Paperly</h1>
-			<p className='text-muted-foreground'>{t('metadata.description')}</p>
-			<Button nativeButton={false} render={<Link href='/home' />}>
-				{t('landing.open')}
-			</Button>
-		</main>
+		<div className='dark relative bg-black text-foreground [color-scheme:dark]'>
+			<script
+				// biome-ignore lint/security/noDangerouslySetInnerHtml: static JSON-LD built from our own constants.
+				dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
+				type='application/ld+json'
+			/>
+			<SiteHeader />
+			<main>
+				<Hero />
+			</main>
+			<SiteFooter />
+		</div>
 	);
 }
