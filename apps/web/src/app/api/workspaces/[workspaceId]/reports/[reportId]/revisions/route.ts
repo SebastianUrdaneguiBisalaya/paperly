@@ -8,6 +8,7 @@ import { reportParamsSchema, requestRevision, requestRevisionBodySchema } from '
  * run and a token to read its operations stream; the change is saved only on accept.
  */
 export const POST = route({
+	rateLimit: 'revision',
 	body: requestRevisionBodySchema,
 	handler: async ({ body, params, session }) => {
 		const access = await requireWorkspaceAccess(session.user.id, params.workspaceId, 'reports:write');

@@ -8,6 +8,7 @@ import { answerMessage, conversationParamsSchema, sendMessageBodySchema } from '
  * `useChat`). Failures before the stream starts use the envelope.
  */
 export const POST = route({
+	rateLimit: 'chat',
 	body: sendMessageBodySchema,
 	handler: async ({ body, params, session }) => {
 		const access = await requireWorkspaceAccess(session.user.id, params.workspaceId, 'chat:write');

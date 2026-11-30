@@ -540,6 +540,7 @@ export const en = {
 				conflict: 'An answer is still being written. Reopen the chat in a moment to see it.',
 				generic: 'We couldn’t answer. Try again.',
 				quota_exceeded: 'You’re out of credits for this period.',
+				rate_limited: 'You’re sending messages too fast. Wait a moment and try again.',
 				validation_error: 'That model isn’t available. Pick another one.',
 			},
 			renameDialog: {
