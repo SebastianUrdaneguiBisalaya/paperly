@@ -147,7 +147,9 @@ function SendError({ code }: { readonly code: string }) {
 				? t('app.chat.errors.validation_error')
 				: code === 'conflict'
 					? t('app.chat.errors.conflict')
-					: t('app.chat.errors.generic');
+					: code === 'rate_limited'
+						? t('app.chat.errors.rate_limited')
+						: t('app.chat.errors.generic');
 	return (
 		<Alert className='mx-3 w-auto' variant='destructive'>
 			<AlertCircleIcon />

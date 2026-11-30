@@ -1,14 +1,15 @@
 /**
  * The typed wrapper every Next.js API route is built with: it authenticates,
- * validates the input with Zod and always answers with the envelope.
+ * rate limits, validates the input with Zod and always answers with the envelope.
  *
  * @module
  */
 
 import { requireAccount, requireSession, type Session } from '@paperly/auth';
+import { RateLimiter, type RateLimitName } from '@paperly/rate-limit';
 import type { z } from 'zod';
 import { fromAuthError, fromZodError, INTERNAL_MESSAGE } from '../envelope/convert';
-import { type ApiResponse, apiFailure, statusOf } from '../envelope/envelope';
+import { type ApiFailure, type ApiResponse, apiFailure, statusOf } from '../envelope/envelope';
 
 /**
  * How a route authenticates:
@@ -48,6 +49,8 @@ export interface RouteOptions<TBody extends z.ZodType, TQuery extends z.ZodType,
 	readonly params?: TParams;
 	/** Schema of the search params (every value is a string; use `z.coerce` for numbers). */
 	readonly query?: TQuery;
+	/** The limit counted per signed-in user (`@paperly/rate-limit`). Defaults to `default`; public routes are not limited here. */
+	readonly rateLimit?: RateLimitName;
 }
 
 /** The second argument Next.js passes to a route handler. */
@@ -59,8 +62,8 @@ export interface RouteContext {
 export type RouteHandler = (request: Request, context: RouteContext) => Promise<Response>;
 
 /**
- * Builds a Next.js route handler. Steps, in order: authenticate (401), parse
- * params, query and body (422 with `issues`), run the handler, and send its
+ * Builds a Next.js route handler. Steps, in order: authenticate (401), count
+ * the request against its rate limit (429), parse params, query and body (422 with `issues`), run the handler, and send its
  * envelope with the status of its error code (a returned `Response`, e.g. a
  * stream, is sent as is). Unexpected exceptions are
  * logged and sent as `internal_error` (500) without details.
@@ -103,6 +106,8 @@ async function run<TData, TBody extends z.ZodType, TQuery extends z.ZodType, TPa
 			const result = mode === 'account' ? await requireAccount(request.headers) : await requireSession(request.headers);
 			if (!result.ok) return fromAuthError(result.error);
 			session = result.data;
+			const limited = await checkRateLimit(options.rateLimit ?? 'default', session.user.id);
+			if (limited) return limited;
 		}
 
 		let params = omitted<z.output<TParams>>();
@@ -139,6 +144,29 @@ async function run<TData, TBody extends z.ZodType, TQuery extends z.ZodType, TPa
 		console.error(`[api] ${request.method} ${new URL(request.url).pathname} failed:`, thrown);
 		return apiFailure('internal_error', INTERNAL_MESSAGE);
 	}
+}
+
+let limiter: RateLimiter | null = null;
+
+/**
+ * Counts the request of `userId` against `name`. Returns the `rate_limited`
+ * envelope when over the limit, and `null` otherwise. When Redis cannot be
+ * reached the request goes through (logged), so an Upstash outage does not
+ * take the API down.
+ *
+ * @throws {Error} When the Upstash environment variables are missing or invalid (sent as `internal_error`).
+ */
+async function checkRateLimit(name: RateLimitName, userId: string): Promise<ApiFailure | null> {
+	if (!limiter) {
+		const created = RateLimiter.fromEnv(process.env);
+		if (!created.ok) throw created.error;
+		limiter = created.data;
+	}
+	const checked = await limiter.check(name, userId);
+	if (checked.ok) return null;
+	if (checked.error.code === 'rate_limited') return apiFailure('rate_limited', `Too many requests. Try again in ${checked.error.retryAfterSeconds ?? 1} seconds.`);
+	console.error(`[api] Rate limit "${name}" skipped:`, checked.error.code, checked.error.message);
+	return null;
 }
 
 /**

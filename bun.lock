@@ -92,6 +92,7 @@
         "@paperly/chat": "workspace:*",
         "@paperly/documents": "workspace:*",
         "@paperly/profiles": "workspace:*",
+        "@paperly/rate-limit": "workspace:*",
         "@paperly/reports": "workspace:*",
         "@paperly/workspaces": "workspace:*",
         "zod": "catalog:",

@@ -9,6 +9,7 @@ import { answerPendingMessage, conversationParamsSchema } from '@paperly/chat';
  * `POST .../messages`; `409` when an answer is being generated or no question is waiting.
  */
 export const POST = route({
+	rateLimit: 'chat',
 	handler: async ({ params, session }) => {
 		const access = await requireWorkspaceAccess(session.user.id, params.workspaceId, 'chat:write');
 		if (!access.ok) return fromAuthError(access.error);

@@ -18,6 +18,7 @@ export const GET = route({
 
 /** Creates a document and signs its browser upload (presigned PUT), if the plan allows it. */
 export const POST = route({
+	rateLimit: 'upload',
 	body: signUploadBodySchema,
 	handler: async ({ body, params, session }) => {
 		const access = await requireWorkspaceAccess(session.user.id, params.workspaceId, 'documents:write');

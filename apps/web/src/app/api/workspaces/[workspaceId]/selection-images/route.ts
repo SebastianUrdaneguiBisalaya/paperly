@@ -6,6 +6,7 @@ import { workspaceParamsSchema } from '@paperly/workspaces';
 
 /** Signs the browser upload of an image selected in the viewer (a figure or an area of a page), to ask the chat about it. */
 export const POST = route({
+	rateLimit: 'upload',
 	body: signSelectionImageBodySchema,
 	handler: async ({ body, params, session }) => {
 		const access = await requireWorkspaceAccess(session.user.id, params.workspaceId, 'chat:write');
