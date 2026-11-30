@@ -5,18 +5,9 @@
  */
 
 import { Ratelimit } from '@upstash/ratelimit';
-import { Redis } from '@upstash/redis';
-import { z } from 'zod';
 import { failure, type RateLimitResult, success } from '../errors';
+import { REDIS_TIMEOUT_MS, redisFromEnv } from '../redis';
 import { RATE_LIMITS, type RateLimitName } from './limits';
-
-/** Milliseconds after which Upstash lets the request through instead of waiting for Redis. */
-const REDIS_TIMEOUT_MS = 1000;
-
-const envSchema = z.object({
-	UPSTASH_REDIS_REST_TOKEN: z.string().min(1, { error: 'UPSTASH_REDIS_REST_TOKEN is required.' }),
-	UPSTASH_REDIS_REST_URL: z.url({ error: 'UPSTASH_REDIS_REST_URL must be a valid URL.' }),
-});
 
 /** The counters of one limit, as `Ratelimit.limit()` returns them. */
 export interface LimitResponse {
@@ -64,12 +55,12 @@ export class RateLimiter {
 	 * @returns The limiter, or `invalid_configuration`.
 	 */
 	static fromEnv(env: Readonly<Record<string, string | undefined>>): RateLimitResult<RateLimiter> {
-		const parsed = envSchema.safeParse(env);
-		if (!parsed.success) return failure('invalid_configuration', z.prettifyError(parsed.error), { cause: parsed.error });
-		const redis = new Redis({ token: parsed.data.UPSTASH_REDIS_REST_TOKEN, url: parsed.data.UPSTASH_REDIS_REST_URL });
+		const created = redisFromEnv(env);
+		if (!created.ok) return created;
+		const redis = created.data;
 		const counter = (name: RateLimitName): LimitCounter => {
 			const rule = RATE_LIMITS[name];
-			return new Ratelimit({ limiter: Ratelimit.slidingWindow(rule.requests, rule.window), prefix: `paperly:rate-limit:${name}`, redis, timeout: REDIS_TIMEOUT_MS });
+			return new Ratelimit({ limiter: Ratelimit.slidingWindow(rule.requests, `${rule.windowSeconds} s`), prefix: `paperly:rate-limit:${name}`, redis, timeout: REDIS_TIMEOUT_MS });
 		};
 		const counters = { auth: counter('auth'), chat: counter('chat'), default: counter('default'), revision: counter('revision'), upload: counter('upload') };
 		return success(new RateLimiter(counters, Date.now));
