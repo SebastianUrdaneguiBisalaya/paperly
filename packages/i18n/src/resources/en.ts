@@ -19,19 +19,41 @@ export const en = {
 		},
 		header: {
 			home: 'Paperly, home',
+			github: 'GitHub',
+			joinWaitlist: 'Join waitlist',
 		},
 		hero: {
 			line1: 'Upload your documents.',
 			line2: 'Ask what you need.',
 			line3: 'Check every answer.',
+			selfHosted: 'Free to self-host for non-commercial use. The hosted version is on the waitlist.',
 			mockupLabel: 'The Paperly workspace: on the left, the office lease open with the cited clause highlighted in yellow; on the right, the chat with answers that cite their sources.',
 			windowTitle: 'Paperly',
+		},
+		waitlist: {
+			title: 'Join the waitlist',
+			description: 'Today Paperly runs on your own server. Leave your name and email and we will let you know when the hosted version opens, with nothing to install.',
+			name: 'Name',
+			email: 'Email',
+			emailPlaceholder: 'you@example.com',
+			submit: 'Join waitlist',
+			code: 'See the code on GitHub',
+			tagline: 'Upload your documents, ask what you need and check every answer in its source.',
+			success: "You're on the list. We'll write to you when the hosted version opens.",
+			validation: {
+				name: 'Enter your name.',
+				nameMax: 'Use at most {{count}} characters.',
+				email: 'Enter a valid email.',
+			},
+			errors: {
+				rejected: 'We could not add this email. Check it and try again.',
+				rateLimited: 'Too many sign-ups right now. Try again in a minute.',
+				failed: 'Something went wrong. Please try again.',
+			},
 		},
 		footer: {
 			rights: '© {{year}} Paperly',
 			builtBy: 'Built by',
-			terms: 'Terms and conditions',
-			privacy: 'Privacy policy',
 			language: 'Language',
 		},
 		tabs: {

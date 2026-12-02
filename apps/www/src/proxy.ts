@@ -3,8 +3,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 
 /**
  * Redirects a page without a language to the visitor's one: `/` to `/es` or
- * `/en`, `/terms` to `/es/terms` or `/en/terms`, so the URL shows the
- * language. The saved cookie wins over the browser's `Accept-Language`.
+ * `/en`, so the URL shows the language. The saved cookie wins over the browser's `Accept-Language`.
  */
 export function proxy(request: NextRequest) {
 	const { pathname } = request.nextUrl;

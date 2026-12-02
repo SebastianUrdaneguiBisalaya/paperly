@@ -495,4 +495,4 @@ Useful commands (also available through `make help`):
 
 ## License
 
-Proprietary commercial software. Copyright (c) 2026 Sebastian Marat Urdanegui Bisalaya. All rights reserved. See [LICENSE](LICENSE).
+[PolyForm Noncommercial License 1.0.0](LICENSE): free to use, change and self-host for noncommercial purposes. Any commercial use needs a separate license from the copyright holder. Copyright (c) 2026 Sebastian Marat Urdanegui Bisalaya.

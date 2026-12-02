@@ -21,6 +21,7 @@ export {
 	fromDocumentError,
 	fromProfileError,
 	fromReportsError,
+	fromWaitlistError,
 	fromWorkspaceError,
 	fromZodError,
 	INTERNAL_MESSAGE,

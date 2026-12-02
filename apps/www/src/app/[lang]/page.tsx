@@ -3,6 +3,7 @@ import { getLocale, getT } from '@/lib/i18n';
 import { SITE_URL } from '@/lib/site-url';
 import { SiteFooter, SiteHeader } from './_components/landing/chrome';
 import { Hero } from './_components/landing/hero';
+import { WaitlistSection } from './_components/landing/waitlist-section';
 
 const SITE_NAME = 'Paperly';
 const OPEN_GRAPH_LOCALES = { en: 'en_US', es: 'es_PE' } as const;
@@ -30,7 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * The public landing page, always dark: the hero with the app under it, and the footer. It never redirects.
+ * The public landing page, always dark: the hero with the app under it, the waitlist and the footer. It never redirects.
  */
 export default async function LandingPage() {
 	const locale = await getLocale();
@@ -56,6 +57,7 @@ export default async function LandingPage() {
 			<SiteHeader />
 			<main>
 				<Hero />
+				<WaitlistSection />
 			</main>
 			<SiteFooter />
 		</div>

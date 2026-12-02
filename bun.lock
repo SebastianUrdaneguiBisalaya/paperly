@@ -73,13 +73,18 @@
       "name": "@paperly/www",
       "version": "0.1.0",
       "dependencies": {
+        "@hookform/resolvers": "catalog:",
+        "@paperly/api": "workspace:*",
         "@paperly/i18n": "workspace:*",
+        "@paperly/mailing": "workspace:*",
         "@paperly/ui": "workspace:*",
+        "@paperly/waitlist": "workspace:*",
         "gsap": "catalog:",
         "lucide-react": "^1.78.0",
         "next": "catalog:",
         "react": "catalog:",
         "react-dom": "catalog:",
+        "react-hook-form": "7.92.0",
         "zod": "catalog:",
       },
       "devDependencies": {
@@ -117,6 +122,7 @@
         "@paperly/profiles": "workspace:*",
         "@paperly/rate-limit": "workspace:*",
         "@paperly/reports": "workspace:*",
+        "@paperly/waitlist": "workspace:*",
         "@paperly/workspaces": "workspace:*",
         "zod": "catalog:",
       },
@@ -425,6 +431,17 @@
       "peerDependencies": {
         "react": "catalog:",
         "react-dom": "catalog:",
+      },
+    },
+    "packages/waitlist": {
+      "name": "@paperly/waitlist",
+      "dependencies": {
+        "@paperly/i18n": "workspace:*",
+        "@paperly/mailing": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
       },
     },
     "packages/workspaces": {
@@ -968,6 +985,8 @@
     "@paperly/trigger": ["@paperly/trigger@workspace:packages/trigger"],
 
     "@paperly/ui": ["@paperly/ui@workspace:packages/ui"],
+
+    "@paperly/waitlist": ["@paperly/waitlist@workspace:packages/waitlist"],
 
     "@paperly/web": ["@paperly/web@workspace:apps/web"],
 

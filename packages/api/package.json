@@ -1,7 +1,6 @@
 {
   "name": "@paperly/api",
   "private": true,
-  "license": "UNLICENSED",
   "author": {
     "name": "Sebastian Marat Urdanegui Bisalaya",
     "url": "https://sebastianurdanegui.com"
@@ -23,6 +22,7 @@
     "@paperly/profiles": "workspace:*",
     "@paperly/rate-limit": "workspace:*",
     "@paperly/reports": "workspace:*",
+    "@paperly/waitlist": "workspace:*",
     "@paperly/workspaces": "workspace:*",
     "zod": "catalog:"
   },

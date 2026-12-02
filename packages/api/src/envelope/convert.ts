@@ -12,6 +12,7 @@ import type { ChatError, ChatErrorCode } from '@paperly/chat';
 import type { DocumentError, DocumentErrorCode } from '@paperly/documents';
 import type { ProfileError, ProfileErrorCode } from '@paperly/profiles';
 import type { ReportsError, ReportsErrorCode } from '@paperly/reports';
+import type { WaitlistError, WaitlistErrorCode } from '@paperly/waitlist';
 import type { WorkspaceError, WorkspaceErrorCode } from '@paperly/workspaces';
 import type { z } from 'zod';
 import { type ApiErrorCode, type ApiFailure, apiFailure } from './envelope';
@@ -196,6 +197,24 @@ const PROFILE_CODES: Readonly<Record<ProfileErrorCode, ApiErrorCode>> = {
  */
 export function fromProfileError(error: Pick<ProfileError, 'cause' | 'code' | 'message'>): ApiFailure {
 	return toFailure(PROFILE_CODES[error.code], error);
+}
+
+const WAITLIST_CODES: Readonly<Record<WaitlistErrorCode, ApiErrorCode>> = {
+	invalid_configuration: 'internal_error',
+	rate_limited: 'rate_limited',
+	rejected: 'validation_error',
+	waitlister_error: 'internal_error',
+};
+
+/**
+ * Turns a `WaitlistError` from `@paperly/waitlist` into an {@link ApiFailure}.
+ * `rejected` (400) keeps Waitlister's message; configuration and Waitlister
+ * failures are logged and sent as a generic `internal_error`.
+ *
+ * @param error - The waitlist error.
+ */
+export function fromWaitlistError(error: Pick<WaitlistError, 'cause' | 'code' | 'message'>): ApiFailure {
+	return toFailure(WAITLIST_CODES[error.code], error);
 }
 
 /** Builds the failure of a mapped code, logging internal errors instead of sending them. */

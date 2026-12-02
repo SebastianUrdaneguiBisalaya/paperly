@@ -21,20 +21,42 @@ export const es: Translation = {
 		},
 		header: {
 			home: 'Paperly, inicio',
+			github: 'GitHub',
+			joinWaitlist: 'Unirme a la lista',
 		},
 		hero: {
 			line1: 'Sube tus documentos.',
 			line2: 'Pregunta lo que necesites.',
 			line3: 'Verifica cada respuesta.',
+			selfHosted: 'Gratis para instalar en tu servidor con fines no comerciales. La versión alojada está en lista de espera.',
 			mockupLabel:
 				'Vista del workspace de Paperly: a la izquierda, el contrato de alquiler de la oficina con la cláusula citada resaltada en amarillo; a la derecha, el chat con respuestas que citan sus fuentes.',
 			windowTitle: 'Paperly',
 		},
+		waitlist: {
+			title: 'Únete a la lista de espera',
+			description: 'Hoy Paperly se instala en tu propio servidor. Deja tu nombre y tu email y te avisaremos cuando abra la versión alojada, sin nada que instalar.',
+			name: 'Nombre',
+			email: 'Email',
+			emailPlaceholder: 'tu@ejemplo.com',
+			submit: 'Unirme a la lista',
+			code: 'Ver el código en GitHub',
+			tagline: 'Sube tus documentos, pregunta lo que necesites y verifica cada respuesta en su fuente.',
+			success: 'Ya estás en la lista. Te escribiremos cuando abra la versión alojada.',
+			validation: {
+				name: 'Escribe tu nombre.',
+				nameMax: 'Usa como máximo {{count}} caracteres.',
+				email: 'Escribe un email válido.',
+			},
+			errors: {
+				rejected: 'No pudimos agregar este email. Revísalo e inténtalo de nuevo.',
+				rateLimited: 'Demasiados registros en este momento. Inténtalo en un minuto.',
+				failed: 'Algo salió mal. Inténtalo de nuevo.',
+			},
+		},
 		footer: {
 			rights: '© {{year}} Paperly',
 			builtBy: 'Construido por',
-			terms: 'Términos y condiciones',
-			privacy: 'Políticas de privacidad',
 			language: 'Idioma',
 		},
 		tabs: {
