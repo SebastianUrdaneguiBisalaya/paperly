@@ -57,8 +57,8 @@ function FileRejections({ workspaceId }: { readonly workspaceId: string }) {
 	const { data: me } = useQuery(meQuery());
 	if (rejections.length === 0) return null;
 
-	const size = formatMegabytes(me?.plan.maxBytesPerFile ?? 0, i18n.language);
-	const max = me?.plan.maxDocuments ?? 0;
+	const size = formatMegabytes(me?.plan?.maxBytesPerFile ?? 0, i18n.language);
+	const max = me?.plan?.maxDocuments ?? 0;
 	return (
 		<Alert variant='destructive'>
 			<AlertCircleIcon />

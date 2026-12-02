@@ -1,0 +1,11 @@
+# Never send secrets, local builds or dependencies to the Docker build.
+**/.env*
+!**/.env.example
+**/node_modules
+**/.next
+**/*.tsbuildinfo
+.git
+.claude
+.agents
+docs
+coverage

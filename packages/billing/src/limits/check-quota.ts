@@ -8,7 +8,8 @@
 import { db } from '@paperly/database';
 import { documents, notAbandoned, workspaces } from '@paperly/database/schema';
 import { and, count, eq } from 'drizzle-orm';
-import { attempt, type BillingResult } from '../errors';
+import { attempt, type BillingResult, success } from '../errors';
+import { isBillingEnabled } from '../plans/enabled';
 import { creditBalance } from '../plans/plan';
 import { getUsedCredits, getUserPlan } from '../plans/repository';
 import { evaluateQuota } from './evaluate';
@@ -22,7 +23,8 @@ export type QuotaRequest =
 	| { readonly kind: 'ai_request' };
 
 /**
- * Checks whether the user's plan allows a request.
+ * Checks whether the user's plan allows a request. With billing off
+ * ({@link isBillingEnabled}) every request is allowed without reading anything.
  *
  * @param userId - The session user's id; never from the client.
  * @param request - What the user wants to do.
@@ -35,6 +37,7 @@ export type QuotaRequest =
  * ```
  */
 export async function checkQuota(userId: string, request: QuotaRequest): Promise<BillingResult<true>> {
+	if (!isBillingEnabled()) return success(true);
 	const userPlan = await getUserPlan(userId);
 	if (!userPlan.ok) return userPlan;
 	const { period, plan } = userPlan.data;

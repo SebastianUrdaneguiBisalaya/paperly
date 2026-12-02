@@ -1,7 +1,8 @@
 import { defineConfig } from '@trigger.dev/sdk';
 
 export default defineConfig({
-	project: 'proj_xlxgrpjzosfpukvqhcvq',
+	/** Your own Trigger.dev project: its ref is on the project's settings page (`proj_…`). */
+	project: process.env.TRIGGER_PROJECT_REF ?? '',
 	runtime: 'node-24',
 	logLevel: 'log',
 	// The max compute seconds a task is allowed to run. If the task run exceeds this duration, it will be stopped.

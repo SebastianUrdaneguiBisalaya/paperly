@@ -35,7 +35,7 @@ export function WorkspaceSwitcher({ initialMe, initialWorkspaces }: WorkspaceSwi
 
 	if (!workspaces) return null;
 
-	const maxWorkspaces = me?.plan.maxWorkspaces ?? null;
+	const maxWorkspaces = me?.plan?.maxWorkspaces ?? null;
 	const canCreate = canCreateWorkspace(workspaces, maxWorkspaces);
 	const currentId = typeof params.workspaceId === 'string' ? params.workspaceId : undefined;
 	const current = workspaces.find(workspace => workspace.id === currentId) ?? workspaces[0];

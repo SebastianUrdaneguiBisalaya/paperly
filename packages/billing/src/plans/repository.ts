@@ -8,6 +8,7 @@ import { db } from '@paperly/database';
 import { plans, subscriptions, usageEvents } from '@paperly/database/schema';
 import { and, eq, gte, lt, sql } from 'drizzle-orm';
 import { attempt, type BillingResult, failure, success } from '../errors';
+import { isBillingEnabled } from './enabled';
 import { type BillingPeriod, type CreditBalance, creditBalance, type Plan, periodAt } from './plan';
 
 /** A user's plan and the billing period in effect. */
@@ -84,9 +85,10 @@ export async function getCreditBalance(userId: string, at: Date = new Date()): P
 }
 
 /** A user's plan and the credit balance of the period in effect. */
+/** The user's plan and credits; both `null` with billing off, when no limit applies. */
 export interface BillingSummary {
-	readonly credits: CreditBalance;
-	readonly plan: Plan;
+	readonly credits: CreditBalance | null;
+	readonly plan: Plan | null;
 }
 
 /**
@@ -94,9 +96,10 @@ export interface BillingSummary {
  *
  * @param userId - The session user's id; never from the client.
  * @param at - The moment to evaluate. Defaults to now.
- * @returns The summary, `no_subscription`, or a `database_error`.
+ * @returns The summary (`null` plan and credits with billing off), `no_subscription`, or a `database_error`.
  */
 export async function getBillingSummary(userId: string, at: Date = new Date()): Promise<BillingResult<BillingSummary>> {
+	if (!isBillingEnabled()) return success({ credits: null, plan: null });
 	const userPlan = await getUserPlan(userId, at);
 	if (!userPlan.ok) return userPlan;
 	const { period, plan } = userPlan.data;

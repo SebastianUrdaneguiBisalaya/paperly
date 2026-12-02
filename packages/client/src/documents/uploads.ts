@@ -210,7 +210,7 @@ export function useAddDocuments(workspaceId: string): { readonly add: (files: re
 	const { data: documents } = useInfiniteQuery(documentsQuery(workspaceId));
 	const inFlight = useUploadsStore(state => state.items.filter(item => item.workspaceId === workspaceId && item.state === 'uploading').length);
 	const total = documents?.pages[0]?.total;
-	const limits = me && total !== undefined ? { documentCount: total + inFlight, maxBytesPerFile: me.plan.maxBytesPerFile, maxDocuments: me.plan.maxDocuments } : null;
+	const limits = me?.plan && total !== undefined ? { documentCount: total + inFlight, maxBytesPerFile: me.plan.maxBytesPerFile, maxDocuments: me.plan.maxDocuments } : null;
 
 	const add = useCallback(
 		(files: readonly File[]) => {

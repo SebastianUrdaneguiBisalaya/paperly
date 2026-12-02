@@ -16,9 +16,10 @@ import { TextField } from './text-field';
 /**
  * Email + password sign-in. A correct password always leads to the emailed
  * second-factor code; an unverified account is sent to email verification
- * (Better Auth emails that code on the sign-in attempt).
+ * (Better Auth emails that code on the sign-in attempt). The Google button
+ * shows only when the server has Google credentials.
  */
-export function SignInForm() {
+export function SignInForm({ google }: { readonly google: boolean }) {
 	const router = useRouter();
 	const { t } = useTranslation();
 	const {
@@ -52,8 +53,12 @@ export function SignInForm() {
 
 	return (
 		<FieldGroup>
-			<GoogleButton />
-			<FieldSeparator>{t('auth.or')}</FieldSeparator>
+			{google ? (
+				<>
+					<GoogleButton />
+					<FieldSeparator>{t('auth.or')}</FieldSeparator>
+				</>
+			) : null}
 			<form noValidate onSubmit={onSubmit}>
 				<FieldGroup>
 					<TextField
