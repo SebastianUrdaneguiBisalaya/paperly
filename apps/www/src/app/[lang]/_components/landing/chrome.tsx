@@ -2,6 +2,7 @@ import { Button } from '@paperly/ui/components/button';
 import Image from 'next/image';
 import Link from 'next/link';
 import { getLocale, getT } from '@/lib/i18n';
+import { REPOSITORY_URL } from '@/lib/repository';
 import { LanguageSwitch } from './language-switch';
 import { WAITLIST_ID } from './waitlist-section';
 
@@ -9,7 +10,7 @@ const AUTHOR = { name: 'Sebastian Urdanegui', url: 'https://sebastianurdanegui.c
 // Read once when the module loads: a prerendered page cannot read the clock while rendering.
 const YEAR = new Date().getFullYear();
 
-/** The page header: the Paperly mark and name, and the way to the waitlist. */
+/** The page header: the Paperly mark and name, the code on GitHub and the way to the waitlist. */
 export async function SiteHeader() {
 	const locale = await getLocale();
 	const t = await getT();
@@ -20,9 +21,20 @@ export async function SiteHeader() {
 					<Image alt='' className='invert' height={24} priority src='/paperly-logo.png' width={24} />
 					<span className='font-heading font-semibold text-base tracking-tight'>Paperly</span>
 				</Link>
-				<Button className='rounded-lg bg-white px-3 font-medium text-black hover:bg-white/85' nativeButton={false} render={<a href={`#${WAITLIST_ID}`} />} size='sm'>
-					{t('landing.header.joinWaitlist')}
-				</Button>
+				<div className='flex items-center gap-1.5'>
+					<Button
+						className='text-white/70 hover:bg-transparent hover:text-white'
+						nativeButton={false}
+						render={<a href={REPOSITORY_URL} rel='noopener' target='_blank' />}
+						size='sm'
+						variant='ghost'
+					>
+						{t('landing.header.github')}
+					</Button>
+					<Button className='rounded-lg bg-white px-3 font-medium text-black hover:bg-white/85' nativeButton={false} render={<a href={`#${WAITLIST_ID}`} />} size='sm'>
+						{t('landing.header.joinWaitlist')}
+					</Button>
+				</div>
 			</div>
 		</header>
 	);

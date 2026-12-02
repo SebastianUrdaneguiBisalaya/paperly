@@ -38,6 +38,21 @@
 	}
 }
 
+/* The ASCII mark of the waitlist: a slow zoom in and out. */
+.landing-breathe {
+	animation: landing-breathe 14s ease-in-out infinite alternate;
+	will-change: transform;
+}
+
+@keyframes landing-breathe {
+	from {
+		transform: scale(1);
+	}
+	to {
+		transform: scale(1.12);
+	}
+}
+
 /* The bar under the active landing tab: when it is full, the next tab takes over. */
 @keyframes landing-progress {
 	from {
@@ -49,7 +64,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.landing-mist::before {
+	.landing-mist::before,
+	.landing-breathe {
 		animation: none;
 	}
 }

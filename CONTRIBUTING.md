@@ -1,6 +1,6 @@
 # Contributing to Paperly
 
-Paperly is proprietary commercial software (see [LICENSE](LICENSE)). Contributions are accepted only from collaborators authorized by the owner. Any contribution becomes the property of the copyright holder.
+Paperly is source-available under the PolyForm Noncommercial License 1.0.0 (see [LICENSE](LICENSE)). Contributions are accepted only from collaborators authorized by the owner. Any contribution becomes the property of the copyright holder.
 
 Read [README.md](README.md) first: it explains how the product works. The rules for automated agents are in [AGENTS.md](AGENTS.md); they apply to humans too.
 

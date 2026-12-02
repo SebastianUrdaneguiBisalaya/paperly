@@ -170,6 +170,7 @@ export function Hero() {
 						</span>
 					))}
 				</h1>
+				<p className='mt-4 max-w-xl text-sm text-white/60 sm:text-base'>{t('landing.hero.selfHosted')}</p>
 			</div>
 
 			<div className='relative mx-auto mt-10 w-full max-w-[75rem] px-5 sm:mt-12 sm:px-8'>
