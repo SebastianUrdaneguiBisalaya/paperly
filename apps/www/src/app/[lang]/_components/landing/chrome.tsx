@@ -1,4 +1,3 @@
-import { Button } from '@paperly/ui/components/button';
 import Image from 'next/image';
 import Link from 'next/link';
 import { getLocale, getT } from '@/lib/i18n';
@@ -8,7 +7,7 @@ const AUTHOR = { name: 'Sebastian Urdanegui', url: 'https://sebastianurdanegui.c
 // Read once when the module loads: a prerendered page cannot read the clock while rendering.
 const YEAR = new Date().getFullYear();
 
-/** The page header: the Paperly mark and name, and the two ways in. */
+/** The page header: the Paperly mark and name. */
 export async function SiteHeader() {
 	const locale = await getLocale();
 	const t = await getT();
@@ -19,14 +18,6 @@ export async function SiteHeader() {
 					<Image alt='' className='invert' height={24} priority src='/paperly-logo.png' width={24} />
 					<span className='font-heading font-semibold text-base tracking-tight'>Paperly</span>
 				</Link>
-				<div className='flex items-center gap-1.5'>
-					<Button className='text-white/70 hover:bg-transparent hover:text-white' nativeButton={false} render={<Link href='/auth/sign-in' />} size='sm' variant='ghost'>
-						{t('landing.header.signIn')}
-					</Button>
-					<Button className='rounded-lg bg-white px-3 font-medium text-black hover:bg-white/85' nativeButton={false} render={<Link href='/auth/sign-up' />} size='sm'>
-						{t('landing.header.signUp')}
-					</Button>
-				</div>
 			</div>
 		</header>
 	);
