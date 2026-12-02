@@ -1,13 +1,15 @@
+import { Button } from '@paperly/ui/components/button';
 import Image from 'next/image';
 import Link from 'next/link';
 import { getLocale, getT } from '@/lib/i18n';
 import { LanguageSwitch } from './language-switch';
+import { WAITLIST_ID } from './waitlist-section';
 
 const AUTHOR = { name: 'Sebastian Urdanegui', url: 'https://sebastianurdanegui.com' } as const;
 // Read once when the module loads: a prerendered page cannot read the clock while rendering.
 const YEAR = new Date().getFullYear();
 
-/** The page header: the Paperly mark and name. */
+/** The page header: the Paperly mark and name, and the way to the waitlist. */
 export async function SiteHeader() {
 	const locale = await getLocale();
 	const t = await getT();
@@ -18,6 +20,9 @@ export async function SiteHeader() {
 					<Image alt='' className='invert' height={24} priority src='/paperly-logo.png' width={24} />
 					<span className='font-heading font-semibold text-base tracking-tight'>Paperly</span>
 				</Link>
+				<Button className='rounded-lg bg-white px-3 font-medium text-black hover:bg-white/85' nativeButton={false} render={<a href={`#${WAITLIST_ID}`} />} size='sm'>
+					{t('landing.header.joinWaitlist')}
+				</Button>
 			</div>
 		</header>
 	);

@@ -27,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
 	const locale = await getLocale();
 	return (
-		<html lang={locale} className={cn('dark h-full antialiased [color-scheme:dark]', 'font-sans', spaceGrotesk.variable, montserratHeading.variable)}>
+		<html lang={locale} className={cn('dark h-full antialiased [color-scheme:dark] motion-safe:scroll-smooth', 'font-sans', spaceGrotesk.variable, montserratHeading.variable)}>
 			<body className='min-h-full flex flex-col'>
 				<I18nProvider locale={locale}>{children}</I18nProvider>
 			</body>
