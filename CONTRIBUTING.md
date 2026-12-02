@@ -1,6 +1,6 @@
 # Contributing to Paperly
 
-Paperly is source-available under the PolyForm Noncommercial License 1.0.0 (see [LICENSE](LICENSE)). Contributions are accepted only from collaborators authorized by the owner. Any contribution becomes the property of the copyright holder.
+Paperly is source-available under the PolyForm Noncommercial License 1.0.0 (see [LICENSE](LICENSE)). Contributions from anyone are welcome; read [Contribution license](#contribution-license) before opening a pull request.
 
 Read [README.md](README.md) first: it explains how the product works. The rules for automated agents are in [AGENTS.md](AGENTS.md); they apply to humans too.
 
@@ -15,6 +15,14 @@ Read [README.md](README.md) first: it explains how the product works. The rules 
 Issues, commits and PRs are written in English.
 
 Before building something large, look for a well-maintained library and propose it in the issue before installing it. Do not add code that was not requested; propose the idea instead.
+
+## Contribution license
+
+By opening a pull request you confirm that you wrote the contribution, or otherwise have the right to submit it, and you agree to these terms:
+
+- You keep the copyright of your contribution.
+- You grant the copyright holder, Sebastian Marat Urdanegui Bisalaya, a perpetual, worldwide, non-exclusive, royalty-free and irrevocable license to use, copy, modify, distribute, sublicense and relicense your contribution, including for commercial purposes and under licenses other than the one of this repository.
+- Everyone else receives your contribution under the repository's license.
 
 ## Commits
 
