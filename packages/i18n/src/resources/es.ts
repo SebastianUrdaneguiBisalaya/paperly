@@ -53,8 +53,6 @@ export const es: Translation = {
 		footer: {
 			rights: '© {{year}} Paperly',
 			builtBy: 'Construido por',
-			terms: 'Términos y condiciones',
-			privacy: 'Políticas de privacidad',
 			language: 'Idioma',
 		},
 		tabs: {

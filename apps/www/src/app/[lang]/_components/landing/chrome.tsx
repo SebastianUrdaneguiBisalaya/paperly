@@ -28,31 +28,22 @@ export async function SiteHeader() {
 	);
 }
 
-/** The footer: the year and the language, who built Paperly, and the legal pages. */
+/** The footer: the year and the language, and who built Paperly. */
 export async function SiteFooter() {
-	const locale = await getLocale();
 	const t = await getT();
 	return (
 		<footer>
-			<div className='mx-auto flex max-w-[75rem] flex-col items-center gap-3 px-5 py-6 text-muted-foreground text-xs sm:grid sm:grid-cols-3 sm:px-8'>
-				<div className='flex items-center gap-4 sm:justify-self-start'>
+			<div className='mx-auto flex max-w-[75rem] flex-col items-center gap-3 px-5 py-6 text-muted-foreground text-xs sm:flex-row sm:justify-between sm:px-8'>
+				<div className='flex items-center gap-4'>
 					<span>{t('landing.footer.rights', { year: YEAR })}</span>
 					<LanguageSwitch />
 				</div>
-				<p className='sm:justify-self-center'>
+				<p>
 					{t('landing.footer.builtBy')}{' '}
 					<a className='text-foreground underline-offset-4 hover:underline' href={AUTHOR.url} rel='noopener' target='_blank'>
 						{AUTHOR.name}
 					</a>
 				</p>
-				<nav aria-label='Legal' className='flex gap-4 sm:justify-self-end'>
-					<Link className='underline-offset-4 hover:text-foreground hover:underline' href={`/${locale}/terms`}>
-						{t('landing.footer.terms')}
-					</Link>
-					<Link className='underline-offset-4 hover:text-foreground hover:underline' href={`/${locale}/privacy`}>
-						{t('landing.footer.privacy')}
-					</Link>
-				</nav>
 			</div>
 		</footer>
 	);

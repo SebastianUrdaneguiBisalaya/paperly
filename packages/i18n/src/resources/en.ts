@@ -50,8 +50,6 @@ export const en = {
 		footer: {
 			rights: '© {{year}} Paperly',
 			builtBy: 'Built by',
-			terms: 'Terms and conditions',
-			privacy: 'Privacy policy',
 			language: 'Language',
 		},
 		tabs: {
