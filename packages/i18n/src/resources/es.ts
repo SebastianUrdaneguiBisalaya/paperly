@@ -21,8 +21,6 @@ export const es: Translation = {
 		},
 		header: {
 			home: 'Paperly, inicio',
-			signIn: 'Iniciar sesión',
-			signUp: 'Crear cuenta',
 		},
 		hero: {
 			line1: 'Sube tus documentos.',

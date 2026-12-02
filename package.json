@@ -75,6 +75,7 @@
     "db:studio": "bun run --filter @paperly/database db:studio",
     "dev:trigger": "bunx trigger.dev@4.8.10 dev",
     "dev:web": "bun run --filter @paperly/web dev",
+    "dev:www": "bun run --filter @paperly/www dev",
     "format": "biome format --write .",
     "lint": "biome check .",
     "prepare": "husky",

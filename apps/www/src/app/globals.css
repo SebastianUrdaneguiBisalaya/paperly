@@ -1,0 +1,55 @@
+@import "@paperly/ui/globals.css";
+
+/*
+ * Landing page. A soft, slowly drifting mist behind the app window; it holds still with reduced motion.
+ */
+.landing-mist {
+	background-color: #000;
+}
+
+.landing-mist::before {
+	content: "";
+	position: absolute;
+	inset: -20%;
+	z-index: -1;
+	background:
+		radial-gradient(38% 42% at 62% 40%, rgb(226 200 146 / 0.5), transparent 70%), radial-gradient(30% 36% at 78% 22%, rgb(246 232 200 / 0.32), transparent 70%),
+		radial-gradient(34% 40% at 30% 70%, rgb(184 148 88 / 0.28), transparent 72%), radial-gradient(60% 50% at 50% 100%, rgb(112 88 48 / 0.25), transparent 75%);
+	filter: blur(40px);
+	animation: landing-mist 22s ease-in-out infinite alternate;
+	will-change: transform;
+}
+
+/* Keeps the headline readable over the brightest part of the mist. */
+.landing-mist::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	background: radial-gradient(50% 40% at 50% 50%, rgb(0 0 0 / 0.45), transparent 80%);
+}
+
+@keyframes landing-mist {
+	from {
+		transform: translate3d(-4%, 2%, 0) scale(1);
+	}
+	to {
+		transform: translate3d(5%, -3%, 0) scale(1.08);
+	}
+}
+
+/* The bar under the active landing tab: when it is full, the next tab takes over. */
+@keyframes landing-progress {
+	from {
+		transform: scaleX(0);
+	}
+	to {
+		transform: scaleX(1);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.landing-mist::before {
+		animation: none;
+	}
+}

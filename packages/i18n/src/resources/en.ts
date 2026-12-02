@@ -19,8 +19,6 @@ export const en = {
 		},
 		header: {
 			home: 'Paperly, home',
-			signIn: 'Sign in',
-			signUp: 'Create account',
 		},
 		hero: {
 			line1: 'Upload your documents.',

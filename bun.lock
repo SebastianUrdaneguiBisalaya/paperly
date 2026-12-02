@@ -69,6 +69,29 @@
         "typescript": "catalog:",
       },
     },
+    "apps/www": {
+      "name": "@paperly/www",
+      "version": "0.1.0",
+      "dependencies": {
+        "@paperly/i18n": "workspace:*",
+        "@paperly/ui": "workspace:*",
+        "gsap": "catalog:",
+        "lucide-react": "^1.78.0",
+        "next": "catalog:",
+        "react": "catalog:",
+        "react-dom": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@tailwindcss/turbopack": "catalog:",
+        "@types/node": "catalog:",
+        "@types/react": "catalog:",
+        "@types/react-dom": "catalog:",
+        "babel-plugin-react-compiler": "catalog:",
+        "tailwindcss": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "packages/ai": {
       "name": "@paperly/ai",
       "dependencies": {
@@ -949,6 +972,8 @@
     "@paperly/web": ["@paperly/web@workspace:apps/web"],
 
     "@paperly/workspaces": ["@paperly/workspaces@workspace:packages/workspaces"],
+
+    "@paperly/www": ["@paperly/www@workspace:apps/www"],
 
     "@prisma/config": ["@prisma/config@6.19.3", "", { "dependencies": { "c12": "3.1.0", "deepmerge-ts": "7.1.5", "effect": "3.21.0", "empathic": "2.0.0" } }, "sha512-CBPT44BjlQxEt8kiMEauji2WHTDoVBOKl7UlewXmUgBPnr/oPRZC3psci5chJnYmH0ivEIog2OU9PGWoki3DLQ=="],
 
