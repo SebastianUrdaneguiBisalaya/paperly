@@ -1,3 +1,4 @@
+import { googleCredentials } from '@paperly/auth';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getT } from '@/lib/i18n';
@@ -21,7 +22,7 @@ export default async function SignInPage() {
 			}
 			title={t('auth.signIn.title')}
 		>
-			<SignInForm />
+			<SignInForm google={googleCredentials !== null} />
 		</AuthCard>
 	);
 }

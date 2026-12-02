@@ -29,6 +29,7 @@ export function UsageMeters({ initialCredits }: UsageMetersProps) {
 	const { data: me } = useQuery(meQuery());
 
 	const credits = me?.credits ?? initialCredits;
+	// Also hidden with billing off, when the plan and the credits are null.
 	if (!credits) return null;
 	const openBilling = () => void openSettings('billing');
 
@@ -58,7 +59,7 @@ export function UsageMeters({ initialCredits }: UsageMetersProps) {
 }
 
 /** The credits, the documents of the open workspace and the workspaces, each against the plan limit. */
-function UsageMeterList({ credits }: { readonly credits: Me['credits'] }) {
+function UsageMeterList({ credits }: { readonly credits: NonNullable<Me['credits']> }) {
 	const { t } = useTranslation();
 	const { data: me } = useQuery(meQuery());
 	const { data: workspaces } = useQuery(workspacesQuery());
@@ -70,8 +71,8 @@ function UsageMeterList({ credits }: { readonly credits: Me['credits'] }) {
 	return (
 		<>
 			<UsageMeter label={t('app.credits.label')} max={credits.granted} used={credits.used} />
-			{hydrated && workspaceId && me ? <WorkspaceDocumentsMeter max={me.plan.maxDocuments} workspaceId={workspaceId} /> : null}
-			{hydrated && workspaces && me ? <UsageMeter label={t('app.usage.workspaces')} max={me.plan.maxWorkspaces} used={workspaces.length} /> : null}
+			{hydrated && workspaceId && me?.plan ? <WorkspaceDocumentsMeter max={me.plan.maxDocuments} workspaceId={workspaceId} /> : null}
+			{hydrated && workspaces && me?.plan ? <UsageMeter label={t('app.usage.workspaces')} max={me.plan.maxWorkspaces} used={workspaces.length} /> : null}
 		</>
 	);
 }

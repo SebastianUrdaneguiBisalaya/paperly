@@ -58,6 +58,7 @@ People who must answer questions _from a body of documents_ and be able to show 
 - [Stack](#stack)
 - [Repository layout](#repository-layout)
 - [Running locally](#running-locally)
+- [Self-hosting](#self-hosting)
 
 ---
 
@@ -358,6 +359,7 @@ flowchart TD
 ```
 
 - **1 credit = $0.001** of real provider cost. Balances are the sum of `usage_events` in the current billing period.
+- **Billing is a switch.** Plans, credits and quotas apply only with `BILLING_ENABLED=true` (the hosted platform). Without it, as when self-hosting, `checkQuota` allows everything and `/api/me` sends no plan or credits; usage is still recorded.
 - **Free plan**: 1 workspace, 10 documents, 30 pages per document, 15 MB per file, 300 credits per month. A new plan is a new row in `plans`.
 - **Credits only need to be left.** The cost of an AI call is known after it runs, so the last call of a period may go slightly over.
 - **Prices have history.** A price change is an insert in `model_prices` (never an update); the price in effect is the latest one not after the call. Every usage event keeps the `model_price_id` it was charged with.
@@ -470,7 +472,7 @@ Requirements: Bun, a Neon (Postgres + pgvector) database, an S3 bucket with CORS
 
 ```bash
 bun install
-cp .env.example .env        # fill in the values
+cp .env.example .env        # fill in the values; TRIGGER_PROJECT_REF is your Trigger.dev project
 bun run db:migrate
 bun run dev:web             # http://localhost:3000
 bunx trigger.dev@latest dev # run the tasks locally, in another terminal
@@ -486,6 +488,81 @@ Useful commands (also available through `make help`):
 | `bun run check`       | Lint, format and organize imports (writes fixes) |
 | `bun run db:generate` | Generate a migration from the schema             |
 | `bun run db:studio`   | Open Drizzle Studio                              |
+
+## Self-hosting
+
+Paperly is free to self-host for noncommercial use ([LICENSE](LICENSE)). You run the web app with Docker from a clone or fork of this repository; the database, the storage and the background tasks are managed services you own. No image is published: the script builds it on your machine.
+
+### What you need
+
+| Service                                                                                      | What for                                    | Notes                                                                                                                               |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| [Docker](https://docs.docker.com/get-docker/) with Compose v2, and Git                       | Builds and runs the web app                 |                                                                                                                                     |
+| PostgreSQL with pgvector (e.g. [Neon](https://neon.com) or [Supabase](https://supabase.com)) | Data, chunks and embeddings                 | Must be reachable from the internet: the Trigger.dev tasks connect to it. Needs a pooled and a direct (unpooled) connection string. |
+| An [AWS S3](https://aws.amazon.com/s3/) bucket and an IAM user's access key                  | Original files, page renders, exported PDFs | Must be reachable from the internet: the tasks and OpenAI read it through presigned URLs. Needs the CORS below.                     |
+| A [Trigger.dev Cloud](https://trigger.dev) project of your own                               | Ingestion, indexing, reports                | Self-hosting Trigger.dev itself is not supported.                                                                                   |
+| [Resend](https://resend.com)                                                                 | Sign-in and sign-up codes                   | A sender on a verified domain.                                                                                                      |
+| [Upstash Redis](https://upstash.com)                                                         | Rate limiting                               | REST URL and token.                                                                                                                 |
+| [OpenAI](https://platform.openai.com) and [Groq](https://console.groq.com) API keys          | Vision, embeddings, reports, chat           |                                                                                                                                     |
+| Google OAuth client                                                                          | Google sign-in                              | Optional.                                                                                                                           |
+
+Leave `BILLING_ENABLED` empty: a self-hosted instance has no plans, credits or quotas.
+
+### 1. Configure
+
+```bash
+git clone https://github.com/SebastianUrdaneguiBisalaya/paperly.git
+cd paperly
+cp .env.example .env   # fill in every value; each one is explained in the file
+```
+
+**S3 CORS.** In the bucket's _Permissions → Cross-origin resource sharing (CORS)_, allow your app's URL (`BETTER_AUTH_URL`):
+
+```json
+[
+	{
+		"AllowedOrigins": ["https://paperly.example.com"],
+		"AllowedMethods": ["GET", "PUT", "HEAD"],
+		"AllowedHeaders": ["*"],
+		"ExposeHeaders": ["ETag", "Content-Length", "Content-Range", "Accept-Ranges"],
+		"MaxAgeSeconds": 3600
+	}
+]
+```
+
+Avatars are stored under `public/`: give that prefix public read access with a bucket policy (or set `STORAGE_PUBLIC_READ_ACL=true` if the bucket uses ACLs).
+
+**Trigger.dev.** Use your own project, never someone else's:
+
+1. Create a project at [cloud.trigger.dev](https://cloud.trigger.dev).
+2. Copy its ref (`proj_...`, on the project's settings page) to `TRIGGER_PROJECT_REF`.
+3. Copy the **Production** secret key (`tr_prod_...`, on the API keys page) to `TRIGGER_SECRET_KEY`. The app uses it to start tasks, and the script uses it to deploy them.
+4. In the project's **Production → Environment Variables**, add the variables the tasks read, with the same values as in `.env`: `DATABASE_URL`, `AWS_REGION`, `AWS_S3_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `STORAGE_PUBLIC_BASE_URL` and `STORAGE_PUBLIC_READ_ACL` (if you set them), `OPENAI_API_KEY` and `GROQ_API_KEY`.
+
+### 2. Install and start
+
+```bash
+scripts/paperly.sh check         # Docker is there and .env is complete
+scripts/paperly.sh migrate       # creates the tables (and enables pgvector)
+scripts/paperly.sh deploy-tasks  # deploys the background tasks to your Trigger.dev project
+scripts/paperly.sh up            # builds and starts Paperly on http://localhost:3000
+```
+
+In production, put a reverse proxy with HTTPS (e.g. Caddy or Nginx) in front of port 3000, and set `BETTER_AUTH_URL` to its public URL.
+
+### Commands
+
+| Command                           | What it does                                                    |
+| --------------------------------- | --------------------------------------------------------------- |
+| `scripts/paperly.sh check`        | Checks Docker and that every required variable in `.env` is set |
+| `scripts/paperly.sh migrate`      | Applies the database migrations                                 |
+| `scripts/paperly.sh deploy-tasks` | Deploys the tasks to your Trigger.dev project (Production)      |
+| `scripts/paperly.sh up`           | Builds the image and starts the app in the background           |
+| `scripts/paperly.sh down`         | Stops the app                                                   |
+| `scripts/paperly.sh logs`         | Follows the app's logs                                          |
+| `scripts/paperly.sh update`       | Pulls the latest code, migrates, deploys the tasks and restarts |
+
+`.env` is never copied into the image: `next build` reads it as a Docker build secret, and the container receives it as environment variables at runtime. After changing `.env`, run `scripts/paperly.sh up` again.
 
 ## Contributing and security
 

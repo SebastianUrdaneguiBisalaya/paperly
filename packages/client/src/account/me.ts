@@ -8,7 +8,7 @@ import { queryOptions } from '@tanstack/react-query';
 import { z } from 'zod';
 import { requestApi, unwrap } from '../api/request';
 
-/** The session user, their plan and credit balance, as `/api/me` sends it. */
+/** The session user, their plan and credit balance, as `/api/me` sends it; plan and credits are `null` with billing off. */
 export const meSchema = z
 	.object({
 		credits: z
@@ -21,7 +21,8 @@ export const meSchema = z
 				/** Credits charged in the period. */
 				used: z.number(),
 			})
-			.readonly(),
+			.readonly()
+			.nullable(),
 		plan: z
 			.object({
 				id: z.string(),
@@ -32,7 +33,8 @@ export const meSchema = z
 				monthlyCredits: z.number(),
 				name: z.string(),
 			})
-			.readonly(),
+			.readonly()
+			.nullable(),
 		user: z
 			.object({
 				email: z.string(),

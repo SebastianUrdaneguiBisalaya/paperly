@@ -19,6 +19,7 @@
 export { BillingError, type BillingErrorCode, type BillingFailure, type BillingResult, type BillingSuccess, type QuotaLimit } from './errors';
 export { checkQuota, type QuotaRequest } from './limits/check-quota';
 export { evaluateQuota, type QuotaCheck } from './limits/evaluate';
+export { type BillingEnvironment, isBillingEnabled } from './plans/enabled';
 export { type BillingPeriod, type CreditBalance, creditBalance, type Plan, type PlanLimits, periodAt } from './plans/plan';
 export { type BillingSummary, getBillingSummary, getCreditBalance, getUsedCredits, getUserPlan, type UserPlan } from './plans/repository';
 export { renewEndedPeriods } from './renewal/renew-periods';

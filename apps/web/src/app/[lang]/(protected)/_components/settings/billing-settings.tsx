@@ -31,17 +31,20 @@ export function BillingSettings() {
 
 	return (
 		<div className='flex flex-col gap-6'>
-			<div className='grid gap-6 md:grid-cols-2'>
-				<PlanCard plan={me.data.plan} />
-				<CreditsCard credits={me.data.credits} />
-			</div>
+			{/* With billing off there is no plan or credits: only the usage is shown. */}
+			{me.data.plan && me.data.credits ? (
+				<div className='grid gap-6 md:grid-cols-2'>
+					<PlanCard plan={me.data.plan} />
+					<CreditsCard credits={me.data.credits} />
+				</div>
+			) : null}
 			<UsageChartCard usage={usage.data?.pages[0]} />
 			<UsageTableCard />
 		</div>
 	);
 }
 
-function PlanCard({ plan }: { readonly plan: Me['plan'] }) {
+function PlanCard({ plan }: { readonly plan: NonNullable<Me['plan']> }) {
 	const { t } = useTranslation();
 	const size = `${Number((plan.maxBytesPerFile / 1024 / 1024).toFixed(1))} MB`;
 	return (
@@ -66,7 +69,7 @@ function PlanCard({ plan }: { readonly plan: Me['plan'] }) {
 	);
 }
 
-function CreditsCard({ credits }: { readonly credits: Me['credits'] }) {
+function CreditsCard({ credits }: { readonly credits: NonNullable<Me['credits']> }) {
 	const { t } = useTranslation();
 	const locale = useLocale();
 	const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 3 });

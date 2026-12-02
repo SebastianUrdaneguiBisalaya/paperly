@@ -25,7 +25,7 @@ import { nextCookies } from 'better-auth/next-js';
 import { emailOTP, twoFactor } from 'better-auth/plugins';
 import { z } from 'zod';
 import { sendOtpEmail, sendWelcomeEmail } from './emails';
-import { env } from './env';
+import { env, googleCredentials } from './env';
 import { provisionUser } from './provisioning';
 
 const rateLimitStore = AuthRateLimitStore.fromEnv(process.env);
@@ -123,12 +123,8 @@ export const auth = betterAuth({
 	 */
 	rateLimit: { customStorage: rateLimitStore.data, max: RATE_LIMITS.auth.requests, window: RATE_LIMITS.auth.windowSeconds },
 	secret: env.BETTER_AUTH_SECRET,
-	socialProviders: {
-		google: {
-			clientId: env.GOOGLE_CLIENT_ID,
-			clientSecret: env.GOOGLE_CLIENT_SECRET,
-		},
-	},
+	/** Google sign-in only when both Google variables are set. */
+	socialProviders: googleCredentials ? { google: googleCredentials } : {},
 });
 
 /** The Better Auth instance type. */

@@ -1,6 +1,10 @@
+import { resolve } from 'node:path';
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+	/** A self-contained server for the Docker image; tracing starts at the monorepo root so workspace packages are included. */
+	output: 'standalone',
+	outputFileTracingRoot: resolve(process.cwd(), '../..'),
 	/** Workspace packages export TypeScript sources. */
 	transpilePackages: [
 		'@paperly/ai',
