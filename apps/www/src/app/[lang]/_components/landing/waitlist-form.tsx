@@ -67,10 +67,10 @@ export function WaitlistForm() {
 
 	if (joined) {
 		return (
-			<p className='flex items-center justify-center gap-2 text-center text-sm text-white/85' role='status'>
-				<CircleCheck aria-hidden className='size-4 shrink-0 text-[rgb(226_200_146)]' />
-				{t('landing.waitlist.success')}
-			</p>
+			<div className='flex flex-col items-center justify-center gap-3 text-center' role='status'>
+				<CircleCheck aria-hidden className='size-10 shrink-0 text-[rgb(226_200_146)]' strokeWidth={1.5} />
+				<p className='text-sm text-white/85'>{t('landing.waitlist.success')}</p>
+			</div>
 		);
 	}
 
